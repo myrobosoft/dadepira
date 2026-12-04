@@ -1,0 +1,357 @@
+import { EditorUndoBar } from '../components/EditorUndoBar';
+import { reportConfig } from '../core/wordConfig';
+import { ShapeTools } from '../components/ShapeView';
+import { sanitizeHtml } from '../core/sanitizeHtml';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { filterRows } from '../core/chartData';
+import { widgetInsert } from '../core/reportInsert';
+import type { ReportInsert } from '../core/reportInsert';
+import { loadEditorPlugins, loadWordEditor } from '../core/wordEditor';
+import type { WdApp, WdEditor } from '../core/wordEditor';
+import type { Dashboard, Widget } from '../core/types';
+import { engine } from '../core/appEngine';
+import { buildSql } from '../core/sqlBuilder';
+import { Icon } from '../components/Icon';
+import { WidgetBody } from '../components/WidgetBody';
+import { Modal } from '../components/ui';
+import { useNumLocale } from '../components/charts/chartUtils';
+import { useT } from '../i18n';
+import type { Key } from '../i18n';
+import { askConfirm, deleteReport, newReport, setActiveReport, setLang, toast, updateReport } from '../store/actions';
+import { takeHandoff } from '../core/analyzeHandoff';
+import { getState, useStore } from '../store/store';
+import { pickableTables } from '../core/surveyIo';
+import { useQueryResults } from './useQueryResults';
+
+export function ReportView() {
+  const t = useT();
+  const reports = useStore((s) => s.reports);
+  const activeId = useStore((s) => s.activeReportId);
+  const lang = useStore((s) => s.lang);
+  const dashboards = useStore((s) => s.dashboards);
+  const report = reports.find((r) => r.id === activeId) ?? reports[0] ?? null;
+  const reportId = report?.id ?? null;
+
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<WdEditor | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [inserting, setInserting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [nonce, setNonce] = useState(0); // bump to remount the editor (plugins read their stored data at start)
+
+  // a table queued from another page (Analysis) opens straight in the assistant
+  useEffect(() => {
+    if (!reportId) return;
+    const tsv = takeHandoff();
+    if (tsv) sendToAssistant(tsv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportId]);
+
+  // Mount the editor for the active report (remounts on report or language change). The editor owns the text while open.
+  useEffect(() => {
+    if (!reportId) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let app: WdApp | null = null;
+    let ed: WdEditor | null = null;
+    const save = () => {
+      if (!ed) return;
+      clearTimeout(timer);
+      updateReport(reportId, { html: ed.getHtml(), page: ed.getPage() });
+    };
+    setStatus('loading');
+    Promise.all([loadWordEditor(), loadEditorPlugins()])
+      .then(([wd, plugins]) => {
+        if (cancelled || !host.current) return;
+        const cur = getState().reports.find((r) => r.id === reportId);
+        app = wd.mountWordApp(host.current, {
+          html: sanitizeHtml(cur?.html ?? ''),
+          page: cur?.page,
+          lang,
+          plugins,
+          // DadePira saves the report itself (project file + IndexedDB), so the editor's own localStorage copy is off,
+          // and its few keys are namespaced so they never clash with the app's.
+          config: reportConfig(lang, {
+            insertFromDashboard: () => (getState().dashboards.length ? setInserting(true) : toast('info', t('report.noDashboards'))),
+            analyze: () => setAnalyzing(true),
+          }),
+          onLang: (l) => (l === 'fa' || l === 'en') && l !== getState().lang && setLang(l),
+          onChange: () => {
+            clearTimeout(timer);
+            timer = setTimeout(save, 500);
+          },
+        });
+        ed = app.editor;
+        editor.current = ed;
+        setStatus('ready');
+      })
+      .catch(() => !cancelled && setStatus('error'));
+    return () => {
+      cancelled = true;
+      save(); // flush unsaved typing
+      try {
+        app?.destroy();
+      } catch {
+        /* ignore */
+      }
+      if (host.current) host.current.innerHTML = '';
+      editor.current = null;
+    };
+  }, [reportId, lang, nonce]);
+
+  if (!report) {
+    return (
+      <div className="empty-state">
+        <Icon name="file" size={40} />
+        <h2>{t('report.emptyTitle')}</h2>
+        <p>{t('report.emptyText')}</p>
+        <button className="btn primary" data-testid="new-report" onClick={() => newReport(t('report.defaultName', { n: 1 }))}>
+          <Icon name="plus" size={16} /> {t('report.new')}
+        </button>
+      </div>
+    );
+  }
+
+  const askDelete = () =>
+    askConfirm({
+      title: t('report.delete'),
+      message: t('report.deleteConfirm', { name: report.name }),
+      confirmLabel: t('common.delete'),
+      danger: true,
+      onConfirm: () => deleteReport(report.id),
+    });
+
+  const append = (html: string) => {
+    const ed = editor.current;
+    if (!ed) return;
+    ed.setHtml(ed.getHtml() + html);
+    updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() });
+  };
+
+  const sendToAssistant = (tsv: string) => {
+    try {
+      localStorage.setItem('wdp_wd.data-analyst_raw', tsv.slice(0, 400000));
+    } catch {
+      toast('error', t('report.analyzeFail'));
+      return;
+    }
+    setNonce((n) => n + 1);
+    toast('success', t('report.analyzeReady'));
+    // best effort: once the editor is back, switch to the Insert tab and open the assistant
+    let tries = 0;
+    let popped = false;
+    const iv = setInterval(() => {
+      const root = host.current;
+      const all = (sel: string) => Array.from(root?.querySelectorAll<HTMLElement>(sel) ?? []);
+      const visible = (re: RegExp, sel: string) => all(sel).find((x) => x.offsetParent !== null && re.test((x.textContent ?? '').trim()));
+      const open = visible(/دستیار تحلیل داده|Data assistant/, 'button');
+      if (open) {
+        clearInterval(iv);
+        open.click();
+      } else if (!popped) {
+        const trig = visible(/^[▾\s]*(Data analysis|تحلیل داده)[▾\s]*$/, '.wd-ribbon .wd-grp');
+        if (trig) {
+          popped = true; // open the collapsed ribbon group once (its trigger is the group's own button)
+          (trig.querySelector<HTMLElement>(':scope > .wd-b') ?? trig).click();
+        } else visible(/^(Insert|درج)$/, '[role=tab], .wd-tab')?.click();
+      }
+      if (++tries > 30) clearInterval(iv);
+    }, 300);
+  };
+
+  return (
+    <div className="report">
+      <div className="dash-bar">
+        <EditorUndoBar ed={status === 'ready' ? editor.current : null} />
+        <select className="select dash-select" aria-label={t('report.select')} dir="auto" value={report.id} onChange={(e) => setActiveReport(e.target.value)}>
+          {reports.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+        <input className="input dash-name" dir="auto" aria-label={t('report.name')} value={report.name} onChange={(e) => updateReport(report.id, { name: e.target.value })} />
+        <button className="btn ghost icon-only" title={t('report.new')} aria-label={t('report.new')} onClick={() => newReport(t('report.defaultName', { n: reports.length + 1 }))}><Icon name="plus" size={16} /></button>
+        <button className="btn ghost icon-only" title={t('report.delete')} aria-label={t('report.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
+        <span className="spacer" />
+        {dashboards.length === 0 && <span className="sv-note" data-testid="nodash-note" style={{ maxWidth: 360 }}>{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
+        <button className="btn primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)}>
+          <Icon name="dashboard" size={16} /> {t('report.insert')}
+        </button>
+        <ShapeTools testId="report-shapes" host={host} disabled={status !== 'ready'} getEditor={() => editor.current} onSaved={() => { const ed = editor.current; if (ed) updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() }); }} />
+        <button className="btn" data-testid="report-analyze" disabled={status !== 'ready'} title={t('report.analyzeHint')} onClick={() => setAnalyzing(true)}>
+          <Icon name="chartScatter" size={16} /> {t('report.analyze')}
+        </button>
+      </div>
+      <div className="report-host-wrap">
+        <div ref={host} className="report-host" data-testid="report-host" />
+        {status === 'loading' && <div className="report-note">{t('report.loading')}</div>}
+        {status === 'error' && <div className="report-note error">{t('report.loadFail')}</div>}
+      </div>
+      {analyzing && (
+        <AnalyzeModal
+          onClose={() => setAnalyzing(false)}
+          onSend={(tsv) => { setAnalyzing(false); sendToAssistant(tsv); }}
+        />
+      )}
+      {inserting && (
+        <InsertModal
+          dashboards={dashboards}
+          onClose={() => setInserting(false)}
+          onInsert={(fragments) => {
+            setInserting(false);
+            const ed = editor.current;
+            if (!ed) return;
+            const html = fragments
+              .map((f) => {
+                if (f.insert.kind === 'html') return (f.title ? `<h3>${escapeHtml(f.title)}</h3>` : '') + f.insert.html;
+                const img = document.createElement('img');
+                img.className = 'wd-chart';
+                ed.setChart(img, f.insert.spec);
+                img.style.maxWidth = '100%';
+                return `<p>${img.outerHTML}</p>`;
+              })
+              .join('');
+            append(html);
+            toast('success', t('report.added', { n: fragments.length }));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Pick a saved query or a table; hands its rows to the data-analysis plugin as tab-separated text. */
+function AnalyzeModal({ onClose, onSend }: { onClose: () => void; onSend: (tsv: string) => void }) {
+  const t = useT();
+  const queries = useStore((s) => s.queries);
+  const tables = useStore((s) => s.tables);
+  const surveys = useStore((s) => s.surveys);
+  const [src, setSrc] = useState(queries[0] ? `q:${queries[0].id}` : tables[0] ? `t:${tables[0].name}` : '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const go = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      const [kind, id] = [src.slice(0, 1), src.slice(2)];
+      let sql = '';
+      if (kind === 'q') {
+        const q = queries.find((x) => x.id === id);
+        sql = q ? (q.manualSql ?? buildSql(q, tables)) : '';
+      } else {
+        const tb = tables.find((x) => x.name === id);
+        sql = tb ? `SELECT * FROM "${tb.name.replace(/"/g, '""')}"` : '';
+      }
+      if (!sql.trim()) throw new Error(t('report.analyzeEmpty'));
+      const res = await engine.run(sql, tables, getState().tablesVersion, 20000);
+      const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v).replace(/[\t\r\n]+/g, ' '));
+      const tsv = [res.columns.join('\t'), ...res.rows.map((r) => r.map(cell).join('\t'))].join('\n');
+      onSend(tsv);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={t('report.analyze')}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+          <button className="btn primary" disabled={!src || busy} onClick={go} data-testid="analyze-go">{t('report.analyzeGo')}</button>
+        </>
+      }
+    >
+      <p className="hint">{t('report.analyzeHint')}</p>
+      <div className="field">
+        <label className="label" htmlFor="an-src">{t('report.analyzeSource')}</label>
+        <select id="an-src" className="select" dir="auto" value={src} onChange={(e) => setSrc(e.target.value)} data-testid="analyze-src">
+          {queries.map((q) => <option key={q.id} value={`q:${q.id}`}>{t('report.analyzeQuery')}: {q.name}</option>)}
+          {pickableTables(tables, surveys).map((tb) => <option key={tb.name} value={`t:${tb.name}`}>{t('report.analyzeTable')}: {tb.name}</option>)}
+        </select>
+      </div>
+      {err && <p className="error-text" role="alert">{err}</p>}
+    </Modal>
+  );
+}
+
+type Fragment = { title: string; insert: ReportInsert };
+
+function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[]; onClose: () => void; onInsert: (f: Fragment[]) => void }) {
+  const t = useT();
+  const locale = useNumLocale();
+  const [dashId, setDashId] = useState(dashboards[0]?.id ?? '');
+  const dash = dashboards.find((d) => d.id === dashId) ?? dashboards[0];
+  const widgets = dash?.widgets ?? [];
+  const [widgetId, setWidgetId] = useState('');
+  const widget = widgets.find((w) => w.id === widgetId) ?? widgets[0] ?? null;
+
+  const ids = useMemo(() => widgets.map((w) => w.queryId), [widgets]);
+  const results = useQueryResults(ids);
+
+  const build = (w: Widget): Fragment | null => {
+    if ((w.type === 'note' || w.type === 'diagram' || w.type === 'shape') && dash) {
+      const ins = widgetInsert(w, { columns: [] }, [], { otherLabel: '', totalLabel: '', tables: getState().tables });
+      return ins ? { title: w.title, insert: ins } : null;
+    }
+    const st = w.queryId ? results.get(w.queryId) : undefined;
+    if (st?.status !== 'ok' || !dash) return null;
+    const rows = filterRows(st.result, dash.filters, w.id);
+    const insert = widgetInsert(w, st.result, rows, { otherLabel: t('chart.other'), totalLabel: t('pivot.total'), locale, countLabel: t('hist.count'), targetLabel: t('widget.target') });
+    return insert ? { title: w.title, insert } : null;
+  };
+
+  const one = widget ? build(widget) : null;
+  const all = () =>
+    widgets
+      .slice()
+      .sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x)
+      .map(build)
+      .filter((f): f is Fragment => f !== null);
+  const allFragments = all();
+
+  return (
+    <Modal
+      title={t('report.insertTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+          <button className="btn" disabled={allFragments.length === 0} onClick={() => onInsert(allFragments)} data-testid="insert-all">{t('report.addAll', { n: allFragments.length })}</button>
+          <button className="btn primary" disabled={!one} onClick={() => one && onInsert([one])} data-testid="insert-one">{t('report.add')}</button>
+        </>
+      }
+    >
+      <div className="widget-editor">
+        <div className="col" style={{ gap: 14 }}>
+          <div className="field">
+            <label className="label" htmlFor="ri-dash">{t('slide.dashboard')}</label>
+            <select id="ri-dash" className="select" dir="auto" value={dash?.id ?? ''} onChange={(e) => { setDashId(e.target.value); setWidgetId(''); }}>
+              {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label className="label" htmlFor="ri-widget">{t('slide.widget')}</label>
+            <select id="ri-widget" className="select" dir="auto" value={widget?.id ?? ''} onChange={(e) => setWidgetId(e.target.value)}>
+              {widgets.map((w) => <option key={w.id} value={w.id}>{w.title || t(`wtype.${w.type}` as Key)}</option>)}
+            </select>
+          </div>
+          <p className="hint">{t('report.insertHint')}</p>
+        </div>
+        <div className="widget-preview">
+          <div className="label">{t('widget.preview')}</div>
+          <div className="widget-preview-box card">
+            {widget && dash && (
+              <WidgetBody widget={widget} state={widget.queryId ? results.get(widget.queryId) : undefined} filters={dash.filters} asTable={false} />
+            )}
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}

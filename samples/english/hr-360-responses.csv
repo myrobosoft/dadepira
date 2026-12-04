@@ -1,0 +1,151 @@
+﻿Rater ID,Manager being rated,Your relationship,Rater weight,Communicates clearly,Gives useful feedback,Delegates well,Makes good decisions,Develops people,Acts with integrity,Collaborates across teams,Stays calm under pressure,Thinks strategically,Recognises good work,Takes credit for other people’s work,"To show you read this, choose “Agree”","Overall, how effective is this manager? (1–7)",Would you want to work for this person again?,Top strengths (up to 3),Where could this manager grow? (up to 3),"One thing to start, stop or continue"
+1,Manager B,Direct report,1.2,3,4,4,4,4,4,3,4,4,5,2,Agree,6,Yes,Listening;Decisiveness,Feedback,
+2,Manager D,Peer,1,3,4,3,4,3,4,4,4,3,4,1,Agree,4,Yes,Coaching;Vision;Listening,Prioritising;Visibility,Share the context behind decisions more often.
+3,Manager C,Direct report,1.2,4,2,2,2,,3,4,3,3,3,3,Agree,4,No,Coaching;Vision,Feedback,
+4,Manager A,Peer,1,3,4,4,4,4,3,4,4,3,4,2,Agree,5,Yes,Listening,Managing conflict;Prioritising,
+5,Manager D,Direct report,1.2,4,4,4,4,3,,4,4,4,3,3,Agree,5,Yes,Listening;Coaching;Decisiveness,Prioritising,
+6,Manager A,Peer,1,4,3,4,3,3,2,4,3,3,3,3,Disagree,4,Only if needed,Decisiveness;Reliability,Delegation,Share the context behind decisions more often.
+7,Manager B,Direct report,1.2,4,4,3,5,4,4,4,,5,4,2,Agree,5,Definitely,Decisiveness;Listening;Coaching,Feedback,Share the context behind decisions more often.
+8,Manager C,Manager,1.5,4,5,3,3,4,5,4,4,4,3,3,Agree,,,Coaching;Reliability;Technical depth,Feedback;Delegation;Managing conflict,Share the context behind decisions more often.
+9,Manager C,Direct report,1.2,4,4,3,3,2,4,3,3,2,2,4,Agree,5,Only if needed,Technical depth;Coaching;Vision,Managing conflict;Feedback,
+10,Manager B,Peer,1,4,4,3,3,4,3,3,4,3,3,4,Agree,5,Only if needed,Technical depth;Listening,Listening,
+11,Manager A,Self,0.5,4,4,4,4,3,4,,5,5,5,2,Agree,6,,Technical depth;Vision,Managing conflict;Prioritising,Keep giving us clear priorities and credit.
+12,Manager D,Self,0.5,5,4,5,5,5,5,4,4,5,,,Agree,7,,Vision,Managing conflict;Prioritising,
+13,Manager A,Self,0.5,4,5,5,4,5,5,5,4,5,5,1,Agree,6,,Reliability,Delegation;Visibility;Managing conflict,
+14,Manager A,Manager,1.5,4,3,3,4,4,4,3,3,4,4,3,Agree,5,,Reliability;Vision,Managing conflict,
+15,Manager B,Direct report,1.2,3,4,4,3,,3,4,4,3,3,5,Agree,6,Yes,Decisiveness;Technical depth,Feedback;Managing conflict;Delegation,Share the context behind decisions more often.
+16,Manager B,Direct report,1.2,5,3,4,5,3,3,4,5,4,3,3,Agree,6,Yes,Coaching;Reliability,Visibility;Managing conflict,Share the context behind decisions more often.
+17,Manager C,Direct report,1.2,2,3,,4,3,2,2,2,3,2,5,Agree,4,No,Technical depth,Delegation;Visibility,
+18,Manager C,Direct report,1.2,3,3,2,,4,4,2,3,3,2,3,Agree,3,Only if needed,Listening;Technical depth;Coaching,Prioritising;Delegation;Managing conflict,Start delegating; everything waits for you.
+19,Manager A,Peer,1,4,4,3,4,4,4,4,3,4,5,1,Agree,6,Yes,Vision;Technical depth,Prioritising;Visibility;Delegation,
+20,Manager A,Self,0.5,4,4,4,4,4,4,4,4,5,4,2,Agree,6,,Technical depth,Visibility;Prioritising,Continue the weekly one-to-ones; they help.
+21,Manager C,Direct report,1.2,3,2,3,3,4,3,1,4,4,2,4,Agree,4,Only if needed,Listening;Vision;Reliability,Managing conflict;Feedback,
+22,Manager D,Peer,1,2,4,4,3,4,4,3,4,4,4,1,Agree,,Yes,Vision;Coaching,Visibility;Managing conflict;Delegation,Share the context behind decisions more often.
+23,Manager A,Peer,1,5,5,5,4,4,4,5,4,4,5,1,Agree,7,Definitely,Vision;Listening,Visibility,
+24,Manager C,Peer,1,3,2,4,,5,,3,4,4,3,3,Agree,7,Only if needed,Reliability;Vision;Technical depth,Listening;Visibility,Share the context behind decisions more often.
+25,Manager D,Peer,1,4,4,4,5,3,5,4,4,3,,,Agree,5,Only if needed,Reliability;Decisiveness,Managing conflict;Listening,Share the context behind decisions more often.
+26,Manager B,Peer,1,5,4,4,3,4,4,3,3,4,4,2,Agree,6,Yes,Coaching,Delegation,Share the context behind decisions more often.
+27,Manager A,Peer,1,4,3,5,3,3,4,4,4,4,4,2,Agree,6,Yes,Vision;Reliability,Prioritising;Delegation;Visibility,Keep giving us clear priorities and credit.
+28,Manager D,Direct report,1.2,4,5,4,5,5,4,3,5,5,4,2,Agree,6,Yes,Technical depth;Decisiveness;Vision,Prioritising;Managing conflict,
+29,Manager D,Peer,1,4,3,3,4,3,2,3,4,3,3,2,Agree,5,No,Coaching;Technical depth;Reliability,Visibility,Share the context behind decisions more often.
+30,Manager A,Self,0.5,4,4,4,4,4,4,4,5,4,4,2,Agree,5,,Technical depth;Coaching,Feedback;Listening,Keep giving us clear priorities and credit.
+31,Manager D,Peer,1,4,3,4,4,3,4,4,4,3,4,2,Agree,5,Yes,Decisiveness;Reliability,Feedback,Share the context behind decisions more often.
+32,Manager C,Direct report,1.2,3,4,3,3,,3,2,4,2,3,4,Agree,4,Yes,Reliability;Listening;Decisiveness,Listening,Stop presenting our work as your own.
+33,Manager A,Direct report,1.2,5,5,4,4,4,4,4,5,4,4,2,Agree,6,Yes,Vision;Technical depth,Delegation;Prioritising,Share the context behind decisions more often.
+34,Manager A,Direct report,1.2,,5,4,5,3,4,3,5,5,4,3,Agree,6,Yes,Decisiveness,Prioritising;Visibility,
+35,Manager A,Peer,1,5,5,5,4,4,5,4,4,5,5,1,Agree,6,Definitely,Listening;Decisiveness;Vision,Feedback,Keep giving us clear priorities and credit.
+36,Manager A,Self,0.5,5,5,5,4,5,5,5,5,5,5,1,Agree,7,,Vision;Reliability,Prioritising;Visibility;Feedback,Continue the weekly one-to-ones; they help.
+37,Manager A,Manager,1.5,4,5,3,4,3,5,5,4,5,4,1,Agree,7,,Technical depth;Reliability;Listening,Delegation,Continue the weekly one-to-ones; they help.
+38,Manager B,Direct report,1.2,3,4,4,,4,3,5,3,4,4,1,Agree,5,Yes,Decisiveness,Delegation;Prioritising,
+39,Manager C,Peer,1,4,3,4,3,3,4,3,4,4,2,5,Agree,4,Yes,Technical depth;Listening;Reliability,Delegation,
+40,Manager A,Peer,1,5,5,5,5,5,5,5,5,5,5,1,Agree,6,Definitely,Reliability;Decisiveness,Listening;Feedback;Managing conflict,Continue the weekly one-to-ones; they help.
+41,Manager A,Self,0.5,3,4,4,4,3,4,4,5,4,3,3,Agree,5,,Listening;Technical depth,Delegation;Prioritising,Share the context behind decisions more often.
+42,Manager A,Manager,1.5,5,5,4,,4,4,5,4,4,5,1,Agree,6,,Coaching,Prioritising;Managing conflict,
+43,Manager A,Peer,1,2,4,3,3,,2,3,2,2,3,2,Agree,4,Yes,Technical depth;Vision,Visibility;Prioritising,Start delegating; everything waits for you.
+44,Manager A,Peer,1,4,5,5,5,4,4,5,5,5,5,1,Agree,6,Definitely,Listening,Delegation,
+45,Manager C,Peer,1,2,2,2,1,1,2,3,2,2,1,5,Agree,3,Only if needed,Coaching;Technical depth;Decisiveness,Managing conflict,
+46,Manager B,Direct report,1.2,4,4,4,,5,4,3,3,4,3,5,Agree,4,Only if needed,Technical depth,Delegation;Feedback,
+47,Manager D,Self,0.5,5,4,5,5,5,5,5,4,5,5,1,Agree,6,,Vision;Reliability,Feedback,Keep giving us clear priorities and credit.
+48,Manager C,Peer,1,3,3,4,2,3,3,3,3,2,2,4,Agree,3,No,Technical depth;Vision;Listening,Prioritising;Listening;Managing conflict,
+49,Manager B,Peer,1,4,4,4,5,4,4,,5,5,4,2,Agree,6,Yes,Technical depth;Decisiveness;Vision,Feedback;Delegation;Prioritising,Keep giving us clear priorities and credit.
+50,Manager D,Direct report,1.2,4,5,4,3,4,5,4,4,,4,3,Agree,7,Yes,Listening,Delegation,Continue the weekly one-to-ones; they help.
+51,Manager B,Direct report,1.2,4,4,5,4,3,3,4,4,4,2,4,Agree,5,Only if needed,Coaching,Visibility;Feedback,
+52,Manager C,Peer,1,2,3,2,3,2,3,3,3,3,2,4,Agree,4,No,Technical depth;Reliability;Vision,Delegation;Prioritising,
+53,Manager D,Direct report,1.2,4,5,3,4,2,4,4,3,5,4,2,Agree,5,Yes,Coaching;Decisiveness;Listening,Visibility;Prioritising;Managing conflict,Share the context behind decisions more often.
+54,Manager A,Direct report,1.2,4,4,2,4,4,4,4,4,3,3,3,Agree,5,Yes,Listening,Visibility;Listening,Share the context behind decisions more often.
+55,Manager D,Peer,1,3,3,3,4,3,2,4,4,3,4,1,Agree,4,Definitely,Technical depth,Feedback,Share the context behind decisions more often.
+56,Manager B,Peer,1,3,3,3,3,2,4,3,2,3,3,3,Agree,4,No,Coaching;Reliability,Prioritising;Feedback;Visibility,Stop presenting our work as your own.
+57,Manager C,Self,0.5,4,4,3,3,3,3,4,4,4,4,2,Agree,5,,Reliability,Visibility;Prioritising,Share the context behind decisions more often.
+58,Manager A,Direct report,1.2,4,5,4,4,5,5,4,5,3,5,1,Agree,7,Yes,Coaching,Managing conflict,Continue the weekly one-to-ones; they help.
+59,Manager A,Manager,1.5,2,3,4,3,4,3,4,4,4,2,3,Agree,4,,Reliability,Managing conflict,
+60,Manager B,Peer,1,4,4,4,5,4,4,3,3,4,4,1,Agree,7,Only if needed,Technical depth,Feedback;Prioritising,Share the context behind decisions more often.
+61,Manager A,Peer,1,5,5,4,4,4,4,5,3,4,5,1,Agree,7,Yes,Vision;Decisiveness;Listening,Feedback;Prioritising,Keep giving us clear priorities and credit.
+62,Manager C,Self,0.5,3,3,5,4,4,3,4,4,4,4,1,Agree,5,,Reliability,Listening;Prioritising;Managing conflict,
+63,Manager A,Direct report,1.2,3,,3,4,4,3,3,4,4,,,Agree,5,Definitely,Coaching;Technical depth,Feedback;Delegation,Share the context behind decisions more often.
+64,Manager A,Peer,1,3,3,4,2,4,2,5,4,4,3,3,Agree,5,Only if needed,Reliability,Feedback;Managing conflict,Share the context behind decisions more often.
+65,Manager B,Direct report,1.2,3,4,3,4,3,4,3,4,3,3,3,Agree,6,Yes,Listening,Visibility;Feedback;Listening,Share the context behind decisions more often.
+66,Manager B,Self,0.5,3,3,4,2,3,2,4,,2,2,3,Agree,4,,Listening;Technical depth;Reliability,Feedback;Managing conflict;Prioritising,Share the context behind decisions more often.
+67,Manager C,Peer,1,3,3,4,2,2,2,4,3,3,3,3,Agree,4,No,Coaching;Listening,Listening;Visibility;Feedback,Stop presenting our work as your own.
+68,Manager A,Peer,1,4,4,5,3,4,4,4,4,4,3,2,Agree,5,Yes,Vision;Reliability;Decisiveness,Feedback;Prioritising,
+69,Manager A,Self,0.5,5,5,5,5,5,5,5,5,5,5,2,Agree,6,,Reliability;Vision;Coaching,Prioritising;Visibility,Continue the weekly one-to-ones; they help.
+70,Manager D,Direct report,1.2,3,4,3,4,4,4,3,4,4,3,3,Agree,6,Only if needed,Reliability;Coaching;Technical depth,Delegation;Listening,
+71,Manager B,Peer,1,4,4,4,4,4,4,2,4,3,4,1,Agree,5,Only if needed,Listening;Decisiveness;Technical depth,Feedback,
+72,Manager D,Direct report,1.2,4,4,3,4,4,4,,4,4,4,2,Agree,5,Definitely,Decisiveness;Coaching,Managing conflict;Listening,
+73,Manager C,Peer,1,3,3,3,4,3,4,3,5,4,2,4,Agree,5,Only if needed,Vision;Listening;Reliability,Listening;Feedback,
+74,Manager A,Peer,1,5,3,4,4,3,4,3,,5,4,3,Agree,4,Only if needed,Technical depth,Feedback;Managing conflict,
+75,Manager D,Manager,1.5,4,4,4,4,3,4,4,4,4,5,1,Agree,5,,Decisiveness,Prioritising;Feedback;Visibility,
+76,Manager D,Manager,1.5,4,5,4,4,5,4,5,3,4,3,2,Agree,6,,Technical depth,Feedback;Managing conflict,Keep giving us clear priorities and credit.
+77,Manager A,Self,0.5,5,5,4,,4,4,5,5,4,5,1,Agree,7,,Reliability;Listening,Managing conflict;Listening,
+78,Manager C,Direct report,1.2,4,4,2,3,2,3,3,2,4,2,4,Agree,5,No,Vision,Delegation;Managing conflict,
+79,Manager C,Peer,1,3,5,3,4,4,3,,3,3,3,3,Agree,5,Only if needed,Technical depth,Delegation,Share the context behind decisions more often.
+80,Manager D,Direct report,1.2,3,4,2,3,3,3,4,3,4,4,2,Agree,6,Only if needed,Technical depth;Vision,Managing conflict,Share the context behind decisions more often.
+81,Manager A,Peer,1,5,,4,5,,4,5,5,4,5,2,Agree,5,Yes,Reliability;Vision;Decisiveness,Managing conflict;Listening,Continue the weekly one-to-ones; they help.
+82,Manager A,Self,0.5,5,4,5,5,5,5,5,4,4,5,1,Agree,7,,Reliability,Visibility;Delegation,Keep giving us clear priorities and credit.
+83,Manager B,Peer,1,4,5,5,3,5,5,5,3,4,5,1,Agree,5,Only if needed,Technical depth;Reliability;Decisiveness,Visibility,
+84,Manager D,Self,0.5,3,5,5,4,5,4,3,4,3,4,2,Agree,,,Decisiveness;Reliability;Technical depth,Prioritising,Continue the weekly one-to-ones; they help.
+85,Manager B,Peer,1,5,4,4,4,5,4,3,4,5,4,2,Agree,5,Definitely,Coaching;Technical depth,Feedback;Managing conflict;Listening,
+86,Manager D,Manager,1.5,4,4,4,4,4,4,4,4,5,4,2,Agree,6,,Decisiveness;Vision;Technical depth,Feedback,
+87,Manager D,Direct report,1.2,3,3,3,3,3,5,3,4,3,4,3,Agree,4,Only if needed,Decisiveness;Reliability;Technical depth,Feedback;Prioritising,Share the context behind decisions more often.
+88,Manager C,Peer,1,4,3,3,4,4,5,3,5,4,2,3,Agree,5,No,Reliability;Coaching,Feedback,
+89,Manager B,Manager,1.5,3,3,3,3,3,4,,3,3,3,4,Agree,3,,Listening;Technical depth;Coaching,Listening;Feedback;Prioritising,Stop changing direction without telling the team.
+90,Manager A,Manager,1.5,4,5,4,5,4,3,4,4,4,4,3,Agree,6,,Listening;Technical depth,Listening;Delegation;Feedback,Share the context behind decisions more often.
+91,Manager D,Peer,1,4,4,4,3,3,,2,4,4,4,2,Agree,6,Yes,Reliability,Prioritising;Managing conflict,Share the context behind decisions more often.
+92,Manager C,Peer,1,4,2,2,3,3,2,3,,3,4,1,Agree,4,No,Vision;Technical depth,Listening;Visibility,Stop changing direction without telling the team.
+93,Manager C,Peer,1,3,4,3,3,3,3,2,4,4,,,Agree,5,No,Coaching;Vision,Listening,Stop changing direction without telling the team.
+94,Manager B,Direct report,1.2,3,3,2,2,3,4,3,4,4,3,3,Agree,4,Only if needed,Reliability,Delegation,Share the context behind decisions more often.
+95,Manager D,Self,0.5,5,5,5,5,5,5,5,5,5,5,1,Agree,7,,Technical depth,Prioritising;Listening,
+96,Manager B,Peer,1,2,3,4,4,4,4,5,2,3,3,1,Agree,5,Only if needed,Coaching;Reliability,Managing conflict,Share the context behind decisions more often.
+97,Manager A,Peer,1,5,4,4,4,5,5,5,4,5,4,2,Agree,5,Yes,Technical depth;Reliability,Prioritising,Keep giving us clear priorities and credit.
+98,Manager C,Peer,1,4,4,,4,3,,4,5,3,3,2,Agree,5,Yes,Listening,Prioritising;Visibility,Share the context behind decisions more often.
+99,Manager B,Direct report,1.2,3,,3,3,3,3,3,4,3,3,3,Agree,4,Only if needed,Reliability,Listening;Feedback;Prioritising,Start delegating; everything waits for you.
+100,Manager B,Manager,1.5,5,3,2,3,2,3,2,3,3,4,3,Agree,6,,Decisiveness;Reliability;Vision,Feedback,Share the context behind decisions more often.
+101,Manager A,Peer,1,4,3,4,4,3,4,,5,5,4,3,Agree,5,Yes,Technical depth;Decisiveness,Visibility;Feedback;Listening,Share the context behind decisions more often.
+102,Manager D,Peer,1,3,3,3,3,,4,3,2,3,3,4,Agree,4,Only if needed,Vision;Decisiveness;Technical depth,Prioritising,Stop changing direction without telling the team.
+103,Manager C,Peer,1,3,3,4,4,2,3,4,4,3,3,3,Agree,5,Only if needed,Technical depth;Reliability;Listening,Delegation;Listening;Managing conflict,Share the context behind decisions more often.
+104,Manager A,Manager,1.5,,3,3,3,3,4,3,3,3,4,2,Agree,4,,Technical depth;Decisiveness,Feedback;Delegation;Visibility,
+105,Manager A,Peer,1,5,5,4,5,5,5,5,5,5,5,1,Agree,7,Definitely,Listening;Technical depth;Reliability,Feedback,Keep giving us clear priorities and credit.
+106,Manager B,Peer,1,3,3,4,3,3,4,3,3,4,3,3,Agree,5,Yes,Technical depth,Feedback;Managing conflict;Visibility,
+107,Manager B,Peer,1,5,4,5,4,4,3,3,,4,3,3,Agree,6,Yes,Coaching;Decisiveness,Prioritising,Share the context behind decisions more often.
+108,Manager A,Peer,1,3,5,4,4,3,4,3,3,4,4,3,Agree,5,Only if needed,Vision;Listening,Delegation;Prioritising,
+109,Manager B,Manager,1.5,4,5,4,4,4,4,5,4,4,4,2,Agree,6,,Reliability;Technical depth,Feedback;Prioritising,
+110,Manager D,Direct report,1.2,3,5,4,3,4,4,4,4,4,4,2,Agree,5,Definitely,Technical depth,Listening;Feedback,Keep giving us clear priorities and credit.
+111,Manager A,Direct report,1.2,5,4,4,,3,4,4,3,4,5,1,Agree,5,Definitely,Decisiveness,Visibility;Managing conflict;Feedback,
+112,Manager D,Direct report,1.2,3,3,4,4,2,4,3,,3,4,1,Disagree,6,Yes,Listening;Decisiveness;Technical depth,Visibility;Delegation,
+113,Manager B,Direct report,1.2,3,4,3,5,3,4,3,4,,3,4,Agree,5,Only if needed,Listening,Prioritising;Listening;Feedback,Share the context behind decisions more often.
+114,Manager D,Manager,1.5,4,3,3,3,3,3,3,3,2,3,4,Agree,4,,Coaching;Vision,Feedback,Share the context behind decisions more often.
+115,Manager C,Peer,1,,3,3,4,2,2,2,4,3,3,4,Agree,5,Yes,Reliability;Vision;Decisiveness,Prioritising;Managing conflict;Visibility,
+116,Manager D,Self,0.5,4,3,4,4,4,3,5,4,4,5,1,Agree,6,,Listening;Decisiveness;Vision,Visibility;Listening;Prioritising,Keep giving us clear priorities and credit.
+117,Manager A,Direct report,1.2,5,5,4,5,3,4,3,5,5,5,1,Agree,7,Definitely,Coaching,Prioritising,Continue the weekly one-to-ones; they help.
+118,Manager A,Peer,1,5,4,4,5,4,5,5,4,5,4,2,Agree,7,Definitely,Decisiveness,Prioritising;Feedback;Managing conflict,
+119,Manager D,Direct report,1.2,4,3,3,5,5,3,4,3,5,4,2,Agree,5,Definitely,Reliability,Visibility;Delegation;Managing conflict,
+120,Manager A,Direct report,1.2,3,5,5,4,3,4,4,4,3,3,2,Agree,5,Only if needed,Decisiveness;Vision,Managing conflict;Delegation,Share the context behind decisions more often.
+121,Manager B,Direct report,1.2,3,3,4,3,3,3,4,4,4,3,2,Agree,3,Yes,Technical depth,Delegation;Feedback,Share the context behind decisions more often.
+122,Manager A,Peer,1,5,4,3,5,5,4,4,4,4,4,2,Agree,6,Yes,Technical depth;Reliability,Feedback,Continue the weekly one-to-ones; they help.
+123,Manager C,Peer,1,3,2,2,2,3,1,2,2,3,3,3,Agree,3,No,Coaching;Listening;Decisiveness,Managing conflict;Prioritising,Stop presenting our work as your own.
+124,Manager B,Peer,1,5,5,5,4,4,5,3,4,3,3,4,Agree,5,Yes,Decisiveness;Reliability;Listening,Managing conflict;Feedback;Listening,
+125,Manager B,Direct report,1.2,4,4,4,3,3,3,4,4,4,3,3,Agree,5,Yes,Decisiveness;Technical depth,Feedback;Visibility;Delegation,Share the context behind decisions more often.
+126,Manager C,Direct report,1.2,2,1,2,2,1,3,3,2,2,2,5,Disagree,2,No,Reliability;Listening;Coaching,Prioritising;Feedback;Managing conflict,
+127,Manager C,Self,0.5,5,5,5,4,4,4,4,4,4,4,1,Agree,6,,Reliability,Visibility;Managing conflict,Keep giving us clear priorities and credit.
+128,Manager B,Self,0.5,4,4,4,4,3,4,4,4,3,3,3,Agree,4,,Technical depth;Reliability;Coaching,Prioritising;Visibility;Delegation,Share the context behind decisions more often.
+129,Manager C,Direct report,1.2,3,3,4,4,4,,3,4,5,3,2,Agree,4,Yes,Reliability;Vision;Decisiveness,Listening;Delegation,
+130,Manager A,Direct report,1.2,4,3,5,4,4,5,,4,4,4,2,Agree,6,Yes,Reliability;Coaching,Visibility,
+131,Manager A,Peer,1,3,4,4,4,4,4,5,4,5,3,3,Agree,4,Yes,Technical depth;Reliability;Decisiveness,Prioritising;Feedback,
+132,Manager C,Peer,1,4,4,3,4,4,4,5,3,5,4,2,Agree,6,Yes,Coaching,Feedback;Prioritising,Share the context behind decisions more often.
+133,Manager B,Direct report,1.2,4,4,4,4,2,4,3,5,2,4,3,Agree,5,Yes,Vision;Technical depth,Prioritising;Listening;Feedback,
+134,Manager A,Peer,1,5,5,5,5,5,5,5,5,4,5,1,Agree,7,Definitely,Coaching;Decisiveness;Listening,Delegation;Visibility,Keep giving us clear priorities and credit.
+135,Manager A,Manager,1.5,4,5,5,5,3,4,,5,4,4,2,Agree,5,,Technical depth;Vision,Prioritising;Feedback;Delegation,
+136,Manager A,Direct report,1.2,3,4,3,3,4,5,4,4,3,4,2,Agree,5,Yes,Technical depth,Managing conflict,Keep giving us clear priorities and credit.
+137,Manager A,Direct report,1.2,5,4,4,3,,3,5,4,4,3,2,Agree,4,Yes,Vision,Managing conflict;Prioritising;Visibility,Share the context behind decisions more often.
+138,Manager D,Self,0.5,4,3,5,3,3,3,4,3,3,3,3,Agree,5,,Vision,Visibility,Share the context behind decisions more often.
+139,Manager C,Peer,1,1,4,3,4,3,3,2,2,3,4,1,Neutral,4,Only if needed,Technical depth;Reliability,Listening;Managing conflict;Visibility,
+140,Manager D,Direct report,1.2,5,4,4,4,4,5,5,4,4,5,1,Agree,6,Definitely,Decisiveness,Prioritising;Delegation;Visibility,
+141,Manager D,Direct report,1.2,4,3,3,4,3,4,4,3,3,,,Agree,5,Only if needed,Coaching;Reliability;Listening,Feedback;Managing conflict;Prioritising,Share the context behind decisions more often.
+142,Manager C,Manager,1.5,3,4,3,3,3,3,4,3,2,3,3,Agree,5,,Coaching;Listening;Reliability,Delegation,Stop presenting our work as your own.
+143,Manager D,Peer,1,3,3,4,4,3,3,3,4,3,4,4,Agree,5,Yes,Listening,Delegation;Managing conflict;Listening,Share the context behind decisions more often.
+144,Manager C,Direct report,1.2,3,3,4,3,4,3,2,3,2,3,3,Agree,4,Only if needed,Technical depth,Visibility;Delegation,
+145,Manager A,Peer,1,4,5,5,,4,4,4,4,4,4,2,Disagree,6,Only if needed,Vision;Decisiveness,Listening;Prioritising;Managing conflict,
+146,Manager A,Peer,1,5,5,5,4,3,4,5,4,4,3,3,Agree,5,Only if needed,Decisiveness;Vision;Listening,Feedback;Listening;Visibility,
+147,Manager B,Direct report,1.2,4,5,5,4,3,3,4,4,3,3,3,Agree,5,Only if needed,Technical depth;Decisiveness;Reliability,Delegation,Share the context behind decisions more often.
+148,Manager D,Manager,1.5,3,3,4,3,3,4,4,3,4,4,2,Agree,6,,Decisiveness;Reliability,Feedback;Visibility;Prioritising,
+149,Manager C,Direct report,1.2,2,1,3,2,2,1,1,,2,2,4,Neutral,2,No,Reliability,Listening;Delegation;Visibility,Stop changing direction without telling the team.
+150,Manager B,Peer,1,4,3,3,4,4,3,3,4,4,3,4,Agree,5,No,Reliability;Listening,Feedback;Visibility;Prioritising,Share the context behind decisions more often.

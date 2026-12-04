@@ -1,0 +1,6 @@
+﻿Supplier,Unit price ($),Defects (ppm),On-time (%),Lead time (days),Risk (1-9)
+Supplier A,12.5,800,94,21,4
+Supplier B,11.2,1500,88,30,6
+Supplier C,13.8,300,98,14,3
+Supplier D,12,1000,91,25,5
+Supplier E,12.9,450,96,18,4

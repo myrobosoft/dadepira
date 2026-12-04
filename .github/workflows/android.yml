@@ -1,0 +1,62 @@
+name: Android APK
+# Builds an installable APK of the Tauri app. Run it by hand (Actions ▸ Android APK ▸ Run workflow) or by pushing a v* tag.
+# Signing: add these repository secrets to sign with your own key (keep the same key for every update):
+#   ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+# Without them a throw-away debug key is generated: the APK installs fine but cannot be updated over a build signed by another key.
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+env:
+  NDK_VERSION: 26.1.10909125
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK pieces
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}"
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-linux-android,armv7-linux-androideabi' }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci || npm install --no-audit --no-fund
+      - name: Android project (generated once, not kept in git)
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d src-tauri/gen/android ] || npx tauri android init --ci
+      - name: Build
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          npx tauri android build --apk --target aarch64 --target armv7
+      - name: Sign and align
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          APK=$(find src-tauri/gen/android -name '*unsigned*.apk' | head -n1)
+          [ -n "$APK" ] || { echo "no APK found"; find src-tauri/gen/android -name '*.apk'; exit 1; }
+          if [ -n "${KS_B64:-}" ]; then
+            echo "$KS_B64" | base64 -d > release.jks
+            KS=release.jks; PASS="$KS_PASS"; ALIAS="$KS_ALIAS"
+          else
+            keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dadepira -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DadePira debug"
+            KS=debug.jks; PASS=android; ALIAS=dadepira
+          fi
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out DadePira.apk aligned.apk
+          "$BT/apksigner" verify DadePira.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: DadePira-apk, path: DadePira.apk }
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with: { files: DadePira.apk, draft: true }

@@ -1,0 +1,241 @@
+﻿Response ID,Department,Tenure,Where do you work?,Do you manage people?,I know what is expected of me,I have the tools I need to do my job,I was recognised for good work recently,There is someone who encourages my development,My manager cares about me as a person,I believe in the mission of the company,My opinion counts at work,My workload is manageable,My pay is fair for what I do,The company supports my wellbeing,I see myself working here in two years,I often think about leaving,"To show you read this, choose “Agree”",How likely are you to recommend us as a place to work? (0–10),Will you still be here in 12 months?,Are you looking for another job?,If yes: the main reason,What matters most to you? (up to 3),Anything you want leadership to know?
+1,Sales,1–3 years,Office,No,5,4,4,4,4,5,4,4,3,4,4,3,Agree,7,Not sure,No,,Mission of the company,My team is great and I feel trusted.
+2,Operations,1–3 years,Office,No,4,3,3,3,3,3,3,4,2,4,4,1,Agree,6,Probably leave,No,,Recognition;Workload;Pay and benefits,
+3,Engineering,5+ years,Office,No,3,4,3,2,4,4,3,4,4,5,,,Agree,10,Not sure,No,,Career growth,More clarity on career paths please.
+4,Engineering,1–3 years,Office,No,5,4,3,4,5,4,4,3,,4,4,1,Agree,9,Not sure,No,,Career growth,
+5,Engineering,5+ years,Hybrid,No,4,4,3,4,4,4,4,3,2,3,3,2,Agree,7,Not sure,No,,Workload;Recognition,
+6,Engineering,5+ years,Office,No,5,3,3,3,3,4,3,3,4,4,3,3,Agree,9,Probably stay,Yes,Pay,Workload,More clarity on career paths please.
+7,Sales,3–5 years,Remote,No,3,4,3,3,5,4,2,3,2,2,3,3,Disagree,6,Not sure,No,,My manager;Pay and benefits;Recognition,More clarity on career paths please.
+8,Sales,3–5 years,Hybrid,No,4,3,2,3,5,4,3,3,3,2,3,3,Agree,5,Probably leave,Yes,Career growth,Workload;Mission of the company,Nobody says thank you for extra hours.
+9,Engineering,3–5 years,Remote,No,5,3,4,4,5,5,3,4,3,5,4,2,Agree,9,Probably stay,No,,Flexibility;Pay and benefits;Recognition,
+10,Support,3–5 years,Hybrid,Yes,3,3,2,3,4,4,3,4,2,2,5,1,Agree,5,Probably leave,No,,Mission of the company;Career growth,
+11,Sales,5+ years,Office,No,3,4,3,2,3,4,2,3,2,2,2,4,Agree,6,Not sure,No,,Career growth,
+12,Support,1–3 years,Office,No,5,5,5,4,5,5,4,3,4,4,4,3,Disagree,10,Probably stay,No,,Recognition;Career growth,Flexible work makes a real difference.
+13,Sales,5+ years,Office,Yes,4,4,4,3,4,4,4,4,3,4,4,2,Agree,5,Probably leave,Yes,Pay,Team and culture;Workload,"Generally fine, but communication could be better."
+14,Finance & HR,3–5 years,Hybrid,No,4,3,,3,3,3,4,3,3,5,4,1,Agree,7,Probably stay,Yes,Pay,My manager;Flexibility,More clarity on career paths please.
+15,Support,5+ years,Hybrid,No,3,3,2,3,3,3,2,2,1,2,2,4,Agree,3,Definitely leave,Yes,Career growth,Workload;My manager;Team and culture,
+16,Engineering,5+ years,Office,No,3,3,2,2,,3,3,3,2,4,4,3,Agree,5,Not sure,No,,Flexibility,"Generally fine, but communication could be better."
+17,Support,Under 1 year,Hybrid,No,3,2,,1,4,4,3,2,2,3,3,3,Agree,6,Probably leave,Yes,Career growth,Pay and benefits,Workload is unsustainable; we are always behind.
+18,Sales,3–5 years,Office,No,,3,2,3,2,4,2,2,3,2,3,4,Agree,4,Definitely leave,Yes,Pay,My manager,
+19,Engineering,3–5 years,Office,No,3,3,2,3,4,3,2,3,2,3,2,5,Agree,4,Definitely leave,No,,Flexibility,Nobody says thank you for extra hours.
+20,Engineering,1–3 years,Hybrid,No,3,4,2,2,5,4,3,4,3,3,3,3,Agree,4,Probably stay,No,,Flexibility;My manager,
+21,Engineering,1–3 years,Office,Yes,4,4,4,4,4,4,5,3,4,4,4,1,Agree,9,Probably stay,No,,Team and culture;Flexibility;Career growth,My team is great and I feel trusted.
+22,Engineering,3–5 years,Office,No,3,3,4,4,3,3,3,2,2,3,5,2,Agree,8,Probably stay,No,,Mission of the company;Team and culture,
+23,Sales,1–3 years,Hybrid,No,5,3,3,3,4,3,4,4,3,5,3,3,Agree,6,Probably leave,No,,Mission of the company,"Generally fine, but communication could be better."
+24,Support,3–5 years,Office,No,4,3,3,3,4,4,3,4,3,4,,,Agree,7,Definitely stay,Yes,Pay,Mission of the company,More clarity on career paths please.
+25,Engineering,1–3 years,Hybrid,No,4,4,4,4,4,3,3,3,3,3,3,3,Agree,6,Definitely leave,Yes,Pay,Mission of the company;Pay and benefits;Team and culture,More clarity on career paths please.
+26,Engineering,5+ years,Remote,No,5,3,,4,5,4,4,4,3,4,4,1,Agree,5,Not sure,Yes,Manager,Recognition;My manager,
+27,Operations,1–3 years,Remote,No,5,4,3,3,3,2,2,2,3,3,3,3,Agree,5,Probably leave,Yes,Burnout,Pay and benefits;Flexibility;My manager,More clarity on career paths please.
+28,Sales,Under 1 year,Office,No,4,5,4,5,5,5,5,4,4,4,4,2,Agree,10,Probably stay,No,,Career growth;Workload;My manager,
+29,Support,Under 1 year,Hybrid,No,2,2,2,2,2,3,2,2,1,2,1,5,Agree,3,Definitely leave,Yes,Manager,My manager;Pay and benefits,Nobody says thank you for extra hours.
+30,Engineering,Under 1 year,Office,No,4,4,2,4,3,4,2,3,3,3,4,2,Agree,7,Not sure,No,,Flexibility;My manager;Career growth,"Generally fine, but communication could be better."
+31,Finance & HR,Under 1 year,Hybrid,Yes,4,5,4,5,4,5,4,4,4,5,4,2,Agree,10,Probably stay,No,,Career growth,
+32,Sales,1–3 years,Hybrid,Yes,5,,4,3,5,5,4,,4,4,5,1,Agree,6,Probably stay,Yes,Pay,Flexibility;Mission of the company;Recognition,My team is great and I feel trusted.
+33,Engineering,1–3 years,Hybrid,Yes,4,4,4,4,4,3,4,3,3,4,5,1,Agree,7,Not sure,No,,My manager,"Generally fine, but communication could be better."
+34,Engineering,1–3 years,Remote,No,5,5,5,5,5,4,5,4,4,5,5,1,Agree,10,Definitely stay,No,,Recognition;Flexibility;My manager,My team is great and I feel trusted.
+35,Support,Under 1 year,Hybrid,No,2,1,2,2,3,3,2,1,1,2,2,4,Agree,2,Definitely leave,Yes,Burnout,Pay and benefits;Flexibility;My manager,
+36,Sales,3–5 years,Hybrid,No,4,4,3,2,3,4,1,3,3,2,3,2,Agree,6,Not sure,Yes,Manager,Pay and benefits;Career growth;Recognition,Pay has not kept up with prices.
+37,Engineering,1–3 years,Remote,No,4,4,3,,3,4,3,3,5,4,3,2,Agree,5,Probably leave,No,,Recognition,More clarity on career paths please.
+38,Engineering,5+ years,Office,Yes,3,3,3,3,3,3,3,3,3,3,3,4,Neutral,3,Not sure,Yes,Burnout,Mission of the company;Workload,
+39,Engineering,1–3 years,Office,No,3,3,4,3,4,4,4,3,4,3,4,2,Disagree,8,Not sure,No,,Career growth;Mission of the company;My manager,
+40,Engineering,1–3 years,Office,No,4,4,3,3,4,3,4,2,4,3,3,3,Agree,5,Probably leave,No,,Recognition;Career growth;Pay and benefits,More clarity on career paths please.
+41,Sales,5+ years,Office,No,4,4,3,3,3,3,2,4,3,4,3,3,Agree,6,Not sure,No,,My manager,
+42,Sales,1–3 years,Remote,Yes,3,4,,4,4,4,3,3,3,3,4,1,Agree,6,Not sure,Yes,Burnout,Recognition;Pay and benefits,"Generally fine, but communication could be better."
+43,Engineering,3–5 years,Hybrid,No,5,5,4,5,5,5,4,,4,5,5,1,Agree,10,Not sure,No,,Team and culture;Career growth,I learn a lot here.
+44,Sales,Under 1 year,Office,No,4,4,2,3,3,4,3,4,,2,3,3,Agree,5,Not sure,Yes,Pay,Pay and benefits;Mission of the company,
+45,Sales,5+ years,Office,Yes,3,3,3,3,5,3,3,5,4,5,3,3,Agree,7,Not sure,No,,Career growth,More clarity on career paths please.
+46,Engineering,5+ years,Hybrid,No,3,3,3,4,4,3,3,2,3,3,4,2,Agree,7,Probably leave,No,,Flexibility;Recognition,"Generally fine, but communication could be better."
+47,Finance & HR,5+ years,Hybrid,No,5,4,4,4,4,5,4,4,4,4,4,2,Agree,7,Not sure,No,,Mission of the company;Workload;Career growth,I learn a lot here.
+48,Engineering,1–3 years,Hybrid,Yes,4,5,5,4,4,5,5,4,5,5,5,1,Agree,10,Probably stay,No,,Flexibility;Mission of the company,My team is great and I feel trusted.
+49,Engineering,Under 1 year,Hybrid,No,4,4,3,5,5,5,4,4,4,4,5,1,Agree,7,Probably stay,No,,Pay and benefits,
+50,Support,1–3 years,Remote,No,3,3,3,3,3,3,3,2,2,3,,,Agree,4,Definitely leave,Yes,Manager,Mission of the company,Pay has not kept up with prices.
+51,Finance & HR,3–5 years,Hybrid,No,5,3,4,4,4,4,3,3,4,3,4,2,Neutral,6,Not sure,No,,Workload;Flexibility;My manager,"Generally fine, but communication could be better."
+52,Finance & HR,3–5 years,Hybrid,No,5,5,4,5,5,5,5,4,4,5,5,1,Agree,10,Probably stay,No,,Recognition,
+53,Engineering,1–3 years,Hybrid,No,4,,3,4,4,3,4,4,4,3,3,2,Agree,7,Probably stay,No,,Team and culture,More clarity on career paths please.
+54,Engineering,1–3 years,Office,No,5,5,3,4,5,4,3,4,3,5,3,3,Agree,7,Definitely stay,No,,My manager,
+55,Sales,3–5 years,Office,No,4,3,4,4,5,5,3,4,3,5,4,2,Agree,7,Not sure,No,,Flexibility;My manager,
+56,Operations,5+ years,Hybrid,No,,,3,3,3,4,3,4,2,4,3,3,Agree,7,Not sure,Yes,Manager,My manager,
+57,Engineering,3–5 years,Hybrid,No,4,2,5,4,4,5,4,4,4,4,4,1,Agree,8,Definitely stay,No,,Mission of the company;Flexibility,I learn a lot here.
+58,Engineering,3–5 years,Hybrid,No,,4,4,3,3,4,,2,3,4,3,3,Agree,5,Not sure,Yes,Career growth,Flexibility;Pay and benefits;Workload,More clarity on career paths please.
+59,Engineering,Under 1 year,Remote,Yes,4,4,4,5,5,5,4,4,4,5,4,3,Agree,7,Probably stay,No,,Flexibility;My manager,
+60,Engineering,Under 1 year,Office,Yes,4,4,3,2,4,4,3,1,4,2,5,1,Agree,5,Not sure,Yes,Career growth,Career growth;Mission of the company;Recognition,
+61,Sales,1–3 years,Hybrid,No,3,3,3,2,2,,1,2,1,,2,4,Neutral,3,Definitely leave,Yes,Manager,Recognition;Career growth;Team and culture,Workload is unsustainable; we are always behind.
+62,Operations,1–3 years,Hybrid,No,4,4,3,4,5,4,,3,4,4,4,2,Agree,9,Not sure,No,,My manager;Career growth,I learn a lot here.
+63,Engineering,1–3 years,Hybrid,No,5,5,5,4,5,4,4,4,4,5,4,2,Agree,8,Probably stay,No,,Workload,
+64,Sales,3–5 years,Hybrid,No,3,4,3,2,3,4,3,3,3,3,4,2,Agree,6,Not sure,Yes,Manager,Flexibility,
+65,Engineering,1–3 years,Office,No,4,3,5,3,5,4,,4,4,4,4,2,Agree,8,Probably stay,No,,Flexibility;My manager,
+66,Engineering,1–3 years,Office,No,4,3,3,3,3,4,3,,3,4,4,3,Disagree,3,Definitely leave,No,,Team and culture;Mission of the company;Flexibility,More clarity on career paths please.
+67,Operations,3–5 years,Office,No,4,3,2,2,2,4,2,3,2,3,2,3,Agree,6,Not sure,No,,Flexibility;Recognition;Workload,Decisions are made without asking us.
+68,Sales,1–3 years,Office,No,3,,3,2,3,2,3,2,3,3,4,2,Agree,8,Not sure,Yes,Pay,Mission of the company;Recognition;Career growth,
+69,Finance & HR,1–3 years,Office,No,2,3,3,3,3,3,1,3,3,3,2,4,Agree,3,Definitely leave,Yes,Career growth,My manager;Career growth;Flexibility,
+70,Engineering,1–3 years,Hybrid,No,5,3,,4,4,4,4,3,4,4,3,3,Agree,6,Not sure,No,,My manager;Team and culture,"Generally fine, but communication could be better."
+71,Engineering,3–5 years,Hybrid,No,4,4,3,4,4,4,5,3,3,5,5,1,Agree,7,Probably stay,No,,Recognition;Team and culture;Workload,Flexible work makes a real difference.
+72,Engineering,1–3 years,Office,No,5,5,4,4,4,5,4,3,3,5,5,1,Agree,8,Definitely stay,No,,Flexibility,I learn a lot here.
+73,Engineering,1–3 years,Office,No,4,4,4,4,5,5,4,3,4,5,4,3,Disagree,8,Not sure,No,,Flexibility,I learn a lot here.
+74,Support,3–5 years,Office,Yes,2,3,2,2,1,3,2,2,2,3,3,2,Agree,3,Definitely leave,Yes,Manager,My manager,
+75,Engineering,Under 1 year,Hybrid,Yes,3,3,4,4,4,4,4,3,4,4,3,3,Neutral,9,Probably stay,No,,Pay and benefits,More clarity on career paths please.
+76,Engineering,3–5 years,Hybrid,No,4,4,4,3,4,4,4,2,3,3,5,1,Agree,7,Definitely stay,Yes,Pay,Workload;Mission of the company;Flexibility,More clarity on career paths please.
+77,Engineering,3–5 years,Hybrid,Yes,5,4,4,3,4,4,3,3,3,2,2,4,Agree,7,Not sure,No,,Recognition,
+78,Sales,5+ years,Office,No,4,3,2,3,4,3,3,3,3,2,3,3,Agree,5,Not sure,No,,Flexibility;Pay and benefits;Recognition,Pay has not kept up with prices.
+79,Support,1–3 years,Hybrid,No,5,4,4,3,4,4,5,3,4,4,3,4,Agree,9,Probably stay,No,,Pay and benefits,
+80,Sales,1–3 years,Remote,No,4,3,4,2,3,4,,3,4,4,2,3,Agree,6,Not sure,No,,My manager;Team and culture,More clarity on career paths please.
+81,Support,5+ years,Hybrid,No,3,2,2,3,3,3,2,2,2,3,2,4,Agree,5,Definitely leave,Yes,Manager,Recognition;Career growth;Flexibility,
+82,Engineering,5+ years,Remote,Yes,4,4,2,3,3,4,4,4,3,4,3,3,Agree,7,Not sure,No,,Pay and benefits;Recognition,More clarity on career paths please.
+83,Operations,5+ years,Office,No,4,4,3,4,4,4,3,3,2,2,3,3,Neutral,5,Probably leave,No,,Workload,Decisions are made without asking us.
+84,Sales,3–5 years,Hybrid,Yes,5,5,4,4,5,4,,4,3,3,4,2,Agree,8,Not sure,No,,Career growth,
+85,Engineering,1–3 years,Office,No,3,2,2,2,3,3,3,3,3,2,3,3,Agree,3,Definitely leave,No,,Team and culture;My manager;Career growth,Pay has not kept up with prices.
+86,Support,3–5 years,Hybrid,No,4,4,3,3,4,3,3,3,3,3,4,1,Agree,6,Probably leave,No,,Pay and benefits;Recognition;Mission of the company,
+87,Operations,1–3 years,Office,Yes,4,4,4,,4,3,5,3,3,3,3,3,Agree,7,Probably leave,No,,Workload,More clarity on career paths please.
+88,Sales,1–3 years,Remote,No,5,5,5,4,5,5,4,4,3,4,5,1,Agree,9,Definitely stay,No,,My manager;Career growth,My team is great and I feel trusted.
+89,Engineering,1–3 years,Hybrid,No,5,4,,5,5,5,5,4,5,5,4,2,Agree,8,Definitely stay,No,,Recognition,My team is great and I feel trusted.
+90,Engineering,1–3 years,Office,No,3,3,2,2,3,4,3,3,2,,2,5,Agree,4,Probably leave,Yes,Career growth,My manager,Workload is unsustainable; we are always behind.
+91,Sales,5+ years,Office,Yes,4,4,4,5,3,4,4,4,4,4,4,2,Agree,8,Probably leave,Yes,Manager,Pay and benefits;My manager,"Generally fine, but communication could be better."
+92,Engineering,3–5 years,Hybrid,No,3,2,2,2,2,4,2,2,3,2,2,4,Agree,4,Definitely leave,Yes,Burnout,Career growth;Flexibility;Pay and benefits,Workload is unsustainable; we are always behind.
+93,Support,1–3 years,Hybrid,Yes,4,3,2,3,3,3,3,2,2,3,4,2,Agree,8,Not sure,No,,Flexibility,
+94,Sales,Under 1 year,Office,No,4,3,3,4,4,4,4,4,4,4,4,1,Agree,7,Not sure,No,,Team and culture,"Generally fine, but communication could be better."
+95,Operations,5+ years,Hybrid,No,4,3,4,4,4,3,2,3,,3,4,3,Agree,6,Not sure,No,,Pay and benefits;My manager;Mission of the company,"Generally fine, but communication could be better."
+96,Engineering,5+ years,Hybrid,No,3,3,1,2,3,4,1,2,2,2,4,2,Agree,4,Definitely leave,Yes,Manager,Mission of the company,Decisions are made without asking us.
+97,Finance & HR,3–5 years,Hybrid,Yes,5,3,3,3,4,4,3,2,5,5,4,1,Disagree,7,Probably leave,No,,My manager;Team and culture,
+98,Engineering,3–5 years,Office,No,4,4,2,2,4,4,3,2,2,3,3,3,Agree,6,Not sure,No,,Career growth,More clarity on career paths please.
+99,Engineering,1–3 years,Hybrid,No,5,4,4,4,4,5,4,3,3,4,4,2,Agree,10,Not sure,Yes,Pay,My manager,My team is great and I feel trusted.
+100,Engineering,Under 1 year,Hybrid,No,5,5,5,5,5,4,4,4,4,5,4,2,Agree,10,Definitely stay,No,,Team and culture,I learn a lot here.
+101,Engineering,5+ years,Hybrid,No,4,5,5,5,4,5,3,4,5,4,4,2,Agree,9,Definitely stay,No,,Team and culture,I learn a lot here.
+102,Support,Under 1 year,Office,No,4,4,3,3,4,4,3,3,4,3,3,2,Disagree,7,Probably stay,Yes,Pay,Career growth;Pay and benefits;Workload,
+103,Engineering,1–3 years,Hybrid,No,3,3,3,3,3,3,3,3,3,3,3,3,Agree,5,Not sure,No,,My manager;Flexibility;Career growth,
+104,Operations,1–3 years,Hybrid,No,4,3,3,3,4,3,4,3,4,3,3,3,Agree,4,Not sure,Yes,Pay,Mission of the company;My manager,
+105,Sales,5+ years,Office,Yes,4,4,3,2,3,5,3,4,2,4,4,2,Agree,6,Not sure,Yes,Career growth,Career growth;Pay and benefits,"Generally fine, but communication could be better."
+106,Engineering,5+ years,Hybrid,No,5,4,4,3,4,5,4,3,4,5,5,1,Agree,10,Definitely stay,No,,Career growth,
+107,Engineering,1–3 years,Hybrid,No,4,5,4,5,4,5,4,4,4,4,4,2,Agree,10,Not sure,No,,Team and culture;Flexibility,
+108,Engineering,5+ years,Hybrid,Yes,4,4,3,4,4,4,3,4,3,3,4,2,Agree,5,Probably stay,Yes,Other,My manager;Recognition;Flexibility,More clarity on career paths please.
+109,Engineering,3–5 years,Hybrid,Yes,5,3,4,4,5,4,5,3,4,4,5,1,Agree,6,Probably stay,No,,My manager;Team and culture,Flexible work makes a real difference.
+110,Engineering,1–3 years,Hybrid,No,5,5,3,5,5,4,5,3,4,4,5,1,Agree,10,Probably stay,No,,Team and culture,
+111,Engineering,5+ years,Office,No,4,2,3,3,4,3,4,3,3,3,4,2,Agree,7,Not sure,Yes,Burnout,Mission of the company,
+112,Operations,1–3 years,Hybrid,No,4,2,1,2,3,3,3,3,2,2,3,2,Agree,3,Definitely leave,Yes,Manager,Recognition;Pay and benefits;Workload,Workload is unsustainable; we are always behind.
+113,Support,3–5 years,Office,Yes,2,2,,2,2,3,2,2,3,2,2,4,Agree,4,Definitely leave,Yes,Burnout,Mission of the company;Pay and benefits;Team and culture,Nobody says thank you for extra hours.
+114,Engineering,1–3 years,Office,Yes,5,5,4,4,4,3,5,3,3,5,5,1,Agree,10,Not sure,No,,Flexibility,Flexible work makes a real difference.
+115,Engineering,1–3 years,Office,No,,3,3,3,3,,3,2,2,2,3,3,Agree,5,Not sure,No,,Team and culture;Career growth;Mission of the company,Pay has not kept up with prices.
+116,Operations,3–5 years,Hybrid,No,4,3,3,2,4,3,3,3,4,3,2,3,Agree,8,Probably leave,No,,Career growth;My manager,
+117,Engineering,5+ years,Hybrid,No,4,4,4,4,4,5,4,4,4,5,5,1,Agree,7,Probably leave,Yes,Burnout,Career growth;Flexibility,More clarity on career paths please.
+118,Engineering,3–5 years,Office,No,5,5,5,4,5,3,5,3,4,4,5,1,Agree,9,Probably stay,No,,Recognition,
+119,Engineering,1–3 years,Remote,No,3,2,2,,3,3,3,3,3,3,,,Agree,3,Probably leave,No,,Flexibility;My manager;Mission of the company,
+120,Engineering,5+ years,Hybrid,No,4,2,2,2,3,3,2,2,2,3,3,3,Agree,5,Probably leave,No,,Career growth,
+121,Engineering,1–3 years,Office,No,4,4,3,3,3,4,2,3,3,3,2,5,Agree,8,Probably leave,Yes,Burnout,Mission of the company;Recognition;Career growth,More clarity on career paths please.
+122,Engineering,1–3 years,Hybrid,No,4,4,3,4,4,5,5,3,4,,2,5,Agree,6,Not sure,Yes,Other,Career growth;Pay and benefits,More clarity on career paths please.
+123,Support,3–5 years,Office,No,5,4,4,4,4,3,4,3,3,3,4,2,Agree,5,Probably stay,No,,Pay and benefits;Career growth;Mission of the company,More clarity on career paths please.
+124,Engineering,3–5 years,Hybrid,Yes,5,4,4,4,5,3,3,4,5,3,4,2,Agree,10,Not sure,No,,Flexibility,I learn a lot here.
+125,Engineering,3–5 years,Hybrid,Yes,4,4,4,3,4,4,3,4,3,5,3,3,Agree,9,Not sure,No,,My manager;Recognition,More clarity on career paths please.
+126,Engineering,3–5 years,Hybrid,No,4,3,3,3,4,4,2,2,2,4,4,2,Agree,5,Probably stay,No,,My manager;Pay and benefits,"Generally fine, but communication could be better."
+127,Support,5+ years,Office,No,3,2,3,2,3,3,2,3,2,4,4,2,Agree,6,Definitely leave,Yes,Manager,Career growth;Workload;My manager,
+128,Engineering,1–3 years,Hybrid,No,5,4,4,5,4,5,4,4,3,4,,,Agree,7,Probably stay,No,,Mission of the company;Team and culture,Flexible work makes a real difference.
+129,Finance & HR,5+ years,Remote,No,5,5,4,3,4,5,3,4,4,4,4,2,Agree,10,Probably stay,No,,Mission of the company;Pay and benefits,I learn a lot here.
+130,Engineering,1–3 years,Remote,No,4,3,2,2,5,3,2,3,2,3,3,3,Agree,4,Probably leave,Yes,Other,Team and culture;Pay and benefits,Decisions are made without asking us.
+131,Engineering,3–5 years,Hybrid,No,3,4,2,2,3,4,3,1,2,4,2,4,Agree,4,Definitely leave,Yes,Career growth,Pay and benefits,Pay has not kept up with prices.
+132,Engineering,1–3 years,Office,No,,3,2,2,2,4,1,3,3,3,2,4,Agree,5,Definitely leave,Yes,Career growth,Team and culture,Nobody says thank you for extra hours.
+133,Operations,1–3 years,Hybrid,No,3,3,1,4,2,4,3,,2,3,3,3,Agree,3,Definitely leave,Yes,Manager,Career growth;Pay and benefits,
+134,Sales,Under 1 year,Remote,No,3,5,3,4,3,4,3,4,2,3,3,4,Agree,8,Not sure,Yes,Burnout,Workload;Mission of the company;Pay and benefits,
+135,Finance & HR,3–5 years,Office,No,4,3,3,3,5,5,3,4,2,3,4,2,Agree,7,Probably stay,No,,Team and culture,
+136,Finance & HR,3–5 years,Hybrid,No,4,4,3,3,4,3,4,2,3,2,3,2,Agree,5,Probably leave,No,,Pay and benefits;Career growth,Pay has not kept up with prices.
+137,Engineering,1–3 years,Office,No,3,4,4,3,4,4,4,4,3,4,4,2,Agree,8,Not sure,No,,Workload,More clarity on career paths please.
+138,Support,1–3 years,Office,No,3,3,2,2,3,3,2,2,2,2,2,3,Agree,5,Definitely leave,Yes,Career growth,Recognition;Pay and benefits,Pay has not kept up with prices.
+139,Engineering,1–3 years,Office,No,4,3,2,3,3,2,2,2,2,3,2,4,Agree,3,Definitely leave,Yes,Career growth,Recognition;My manager,Nobody says thank you for extra hours.
+140,Operations,3–5 years,Hybrid,No,4,3,3,3,3,5,3,3,3,3,2,4,Agree,7,Not sure,No,,Career growth;My manager;Team and culture,More clarity on career paths please.
+141,Support,3–5 years,Hybrid,Yes,2,3,2,2,3,3,2,2,2,3,3,1,Agree,5,Definitely leave,No,,Flexibility;Pay and benefits,Pay has not kept up with prices.
+142,Engineering,5+ years,Office,No,4,2,2,1,2,3,2,2,2,2,2,3,Agree,2,Probably leave,Yes,Manager,Team and culture,
+143,Finance & HR,3–5 years,Remote,No,5,5,4,4,4,4,5,4,4,5,5,1,Agree,9,Probably stay,No,,My manager;Career growth;Pay and benefits,Flexible work makes a real difference.
+144,Support,3–5 years,Hybrid,No,4,4,2,2,3,4,4,2,3,3,3,2,Agree,5,Probably leave,Yes,Burnout,Team and culture;My manager,Nobody says thank you for extra hours.
+145,Finance & HR,Under 1 year,Hybrid,No,3,4,4,5,4,4,4,3,4,4,5,1,Agree,9,Probably stay,Yes,Career growth,My manager;Career growth;Workload,
+146,Operations,1–3 years,Office,No,2,4,3,4,3,4,3,2,2,4,5,1,Agree,7,Not sure,No,,Team and culture;My manager,More clarity on career paths please.
+147,Support,1–3 years,Hybrid,No,4,3,3,4,4,3,3,3,3,4,4,2,Agree,6,Not sure,Yes,Pay,Mission of the company,More clarity on career paths please.
+148,Engineering,1–3 years,Hybrid,Yes,4,5,3,3,4,4,3,4,4,4,5,1,Agree,9,Definitely stay,No,,Pay and benefits,Flexible work makes a real difference.
+149,Engineering,Under 1 year,Hybrid,No,5,5,5,5,5,5,4,4,4,5,5,1,Agree,10,Definitely stay,No,,Recognition,
+150,Engineering,1–3 years,Office,No,5,3,3,3,4,5,4,5,3,5,3,5,Agree,4,Not sure,Yes,Pay,Recognition;Pay and benefits;Flexibility,"Generally fine, but communication could be better."
+151,Engineering,3–5 years,Office,Yes,4,4,4,3,4,4,3,2,2,4,3,4,Neutral,7,Probably leave,No,,My manager,"Generally fine, but communication could be better."
+152,Operations,5+ years,Hybrid,No,3,3,3,5,3,4,3,4,2,4,4,2,Neutral,8,Not sure,Yes,Pay,Career growth;My manager;Recognition,
+153,Operations,1–3 years,Office,No,3,4,2,2,5,3,3,4,3,3,3,4,Agree,4,Probably leave,Yes,Manager,Career growth;My manager;Mission of the company,
+154,Engineering,Under 1 year,Hybrid,Yes,4,3,3,4,4,3,2,3,4,4,3,2,Agree,6,Not sure,Yes,Manager,Career growth;Pay and benefits;Recognition,More clarity on career paths please.
+155,Engineering,Under 1 year,Office,No,2,3,1,2,2,2,2,4,2,2,1,5,Agree,3,Definitely leave,Yes,Burnout,Career growth;My manager,Nobody says thank you for extra hours.
+156,Engineering,1–3 years,Hybrid,No,4,,5,4,4,4,5,5,4,4,4,1,Agree,8,Definitely stay,No,,Mission of the company,I learn a lot here.
+157,Support,5+ years,Hybrid,Yes,4,4,3,3,4,5,3,2,1,3,3,3,Agree,7,Probably stay,No,,Pay and benefits;Team and culture;Recognition,
+158,Engineering,3–5 years,Hybrid,No,4,,3,3,4,4,3,3,4,3,3,3,Agree,6,Probably leave,No,,Mission of the company;Flexibility;Pay and benefits,More clarity on career paths please.
+159,Engineering,3–5 years,Office,No,3,3,4,3,4,4,3,3,3,3,4,1,Agree,6,Probably leave,No,,Pay and benefits,Decisions are made without asking us.
+160,Sales,1–3 years,Office,No,4,4,4,4,4,4,3,3,3,4,5,1,Agree,8,Probably stay,No,,Career growth;Flexibility,More clarity on career paths please.
+161,Support,5+ years,Remote,No,4,3,3,4,4,4,4,3,3,3,4,2,Disagree,8,Probably stay,Yes,Career growth,Recognition;Flexibility,More clarity on career paths please.
+162,Support,1–3 years,Hybrid,No,4,3,3,3,4,3,2,3,3,3,2,3,Agree,6,Definitely leave,Yes,Career growth,Workload;Team and culture;Flexibility,Workload is unsustainable; we are always behind.
+163,Engineering,3–5 years,Remote,No,4,3,2,3,3,4,2,2,3,3,5,2,Agree,6,Definitely leave,No,,Pay and benefits;My manager,
+164,Sales,3–5 years,Office,No,4,3,4,4,4,5,4,3,3,5,5,1,Agree,8,Definitely stay,No,,Flexibility;Career growth;My manager,My team is great and I feel trusted.
+165,Sales,1–3 years,Hybrid,No,3,4,2,3,5,4,3,4,2,4,3,4,Agree,5,Not sure,No,,My manager;Flexibility,More clarity on career paths please.
+166,Engineering,1–3 years,Hybrid,Yes,4,4,3,2,4,4,,2,3,4,4,2,Agree,5,Not sure,No,,Team and culture,
+167,Sales,1–3 years,Remote,No,3,3,2,4,3,4,2,3,3,4,3,4,Agree,4,Probably leave,Yes,Manager,Team and culture;My manager,
+168,Engineering,5+ years,Office,No,4,4,,3,4,4,3,5,4,4,3,4,Agree,9,Probably leave,No,,Pay and benefits;Flexibility,"Generally fine, but communication could be better."
+169,Operations,5+ years,Hybrid,No,4,4,2,3,4,5,3,4,3,3,4,2,Agree,8,Probably stay,No,,Career growth,
+170,Sales,Under 1 year,Hybrid,No,4,3,4,4,2,,3,3,1,2,4,2,Agree,5,Probably leave,No,,Workload;Pay and benefits,"Generally fine, but communication could be better."
+171,Sales,Under 1 year,Office,No,4,4,3,4,4,3,3,4,3,3,4,2,Agree,6,Not sure,No,,Recognition;My manager,More clarity on career paths please.
+172,Support,5+ years,Hybrid,No,3,4,4,3,4,4,3,3,3,4,5,1,Agree,7,Probably stay,No,,Pay and benefits,"Generally fine, but communication could be better."
+173,Sales,Under 1 year,Hybrid,No,4,3,2,3,4,5,3,4,2,3,3,2,Agree,4,Definitely leave,Yes,Manager,Recognition;Flexibility;My manager,
+174,Engineering,5+ years,Hybrid,No,5,5,5,5,5,5,5,5,4,5,4,1,Agree,8,Definitely stay,No,,Recognition;My manager;Career growth,Flexible work makes a real difference.
+175,Sales,Under 1 year,Hybrid,Yes,3,3,1,1,3,3,2,2,2,3,2,4,Agree,3,Definitely leave,Yes,Career growth,Pay and benefits;Flexibility,Nobody says thank you for extra hours.
+176,Engineering,3–5 years,Hybrid,No,4,4,3,3,4,,3,,2,3,2,4,Agree,6,Probably leave,No,,Career growth;Workload,
+177,Sales,3–5 years,Office,No,4,4,2,3,3,4,4,3,2,3,3,4,Agree,4,Probably stay,No,,My manager;Pay and benefits,More clarity on career paths please.
+178,Engineering,1–3 years,Hybrid,No,3,3,3,3,4,4,2,3,1,3,2,4,Agree,4,Probably leave,Yes,Burnout,Pay and benefits;Mission of the company;Career growth,Workload is unsustainable; we are always behind.
+179,Sales,1–3 years,Remote,Yes,4,4,4,,4,4,3,3,4,,5,1,Agree,7,Definitely stay,No,,Flexibility,Flexible work makes a real difference.
+180,Engineering,Under 1 year,Hybrid,Yes,4,3,4,3,4,4,3,3,3,4,,,Agree,5,Probably stay,No,,Career growth;Flexibility;Recognition,"Generally fine, but communication could be better."
+181,Support,5+ years,Office,No,4,4,3,3,2,3,3,3,4,3,4,1,Agree,5,Probably leave,Yes,Career growth,My manager,
+182,Finance & HR,Under 1 year,Office,No,5,4,5,3,4,4,4,3,4,3,3,2,Agree,7,Not sure,No,,Career growth,"Generally fine, but communication could be better."
+183,Sales,5+ years,Remote,No,4,2,3,3,4,3,3,4,3,3,3,3,Agree,7,Probably leave,No,,Workload;Pay and benefits,More clarity on career paths please.
+184,Operations,3–5 years,Office,No,4,4,4,3,3,4,3,4,4,4,4,3,Agree,8,Probably stay,Yes,Pay,Career growth;Workload,"Generally fine, but communication could be better."
+185,Engineering,1–3 years,Hybrid,No,3,3,3,3,4,3,4,3,3,5,3,3,Agree,7,Not sure,No,,Career growth,More clarity on career paths please.
+186,Engineering,5+ years,Remote,Yes,4,4,3,4,3,5,4,4,3,3,4,2,Neutral,8,Not sure,No,,Career growth,
+187,Finance & HR,Under 1 year,Office,Yes,5,3,4,4,4,4,3,4,4,5,4,2,Agree,8,Not sure,Yes,Career growth,Flexibility,
+188,Engineering,1–3 years,Hybrid,No,5,4,5,4,5,4,3,3,4,5,4,1,Agree,9,Definitely stay,No,,Career growth,I learn a lot here.
+189,Engineering,5+ years,Office,Yes,4,4,3,4,4,4,4,4,4,4,5,1,Agree,10,Probably stay,No,,Flexibility,Flexible work makes a real difference.
+190,Operations,1–3 years,Hybrid,Yes,4,,3,4,4,4,4,3,4,4,4,1,Agree,7,Definitely stay,No,,Team and culture,Flexible work makes a real difference.
+191,Sales,3–5 years,Hybrid,No,3,4,2,2,3,3,3,3,2,4,3,3,Agree,6,Probably leave,Yes,Pay,Career growth,
+192,Operations,Under 1 year,Hybrid,Yes,3,3,2,2,3,4,3,3,3,3,3,3,Agree,4,Not sure,Yes,Burnout,Career growth;Flexibility,Workload is unsustainable; we are always behind.
+193,Engineering,3–5 years,Office,No,3,4,4,3,5,5,4,3,4,4,4,2,Agree,9,Probably stay,No,,Recognition;Career growth,I learn a lot here.
+194,Support,Under 1 year,Office,No,4,5,3,4,4,5,4,3,3,4,4,2,Agree,8,Not sure,No,,My manager;Recognition,
+195,Engineering,1–3 years,Hybrid,Yes,4,3,4,3,3,5,4,3,3,3,4,1,Agree,8,Not sure,Yes,Pay,Career growth;Recognition;My manager,"Generally fine, but communication could be better."
+196,Support,5+ years,Remote,No,5,3,3,5,4,4,4,2,3,4,4,1,Agree,9,Not sure,No,,My manager,Flexible work makes a real difference.
+197,Operations,5+ years,Office,No,4,3,3,2,3,2,3,2,2,2,2,3,Agree,3,Definitely leave,Yes,Burnout,My manager,Workload is unsustainable; we are always behind.
+198,Finance & HR,1–3 years,Hybrid,No,4,4,5,4,4,4,4,5,4,4,4,2,Agree,8,Definitely leave,No,,Team and culture;Workload,"Generally fine, but communication could be better."
+199,Sales,1–3 years,Hybrid,No,5,5,3,4,4,4,3,,4,4,5,1,Agree,6,Definitely stay,Yes,Career growth,Team and culture;Workload,I learn a lot here.
+200,Finance & HR,Under 1 year,Office,No,5,5,3,3,4,3,2,3,3,3,3,3,Agree,6,Not sure,Yes,Career growth,Flexibility,
+201,Engineering,1–3 years,Remote,No,5,5,5,3,5,4,5,3,4,5,5,1,Agree,9,Definitely stay,No,,Career growth,Flexible work makes a real difference.
+202,Engineering,Under 1 year,Hybrid,No,4,4,4,4,4,4,4,4,4,2,4,1,Agree,6,Not sure,No,,Mission of the company;Career growth,"Generally fine, but communication could be better."
+203,Engineering,1–3 years,Hybrid,Yes,4,5,4,3,4,5,5,3,4,4,3,3,Agree,7,Probably leave,Yes,Career growth,Career growth;Mission of the company;My manager,More clarity on career paths please.
+204,Sales,1–3 years,Remote,No,3,4,5,4,5,5,3,3,4,5,5,2,Agree,10,Probably stay,No,,Career growth,Flexible work makes a real difference.
+205,Sales,5+ years,Hybrid,No,5,3,4,5,3,4,5,4,3,4,5,1,Agree,9,Probably stay,Yes,Pay,Pay and benefits;Team and culture,Flexible work makes a real difference.
+206,Engineering,Under 1 year,Hybrid,No,4,3,3,1,3,3,1,2,2,3,2,5,Agree,5,Probably leave,No,,Workload;Career growth;My manager,
+207,Sales,3–5 years,Office,No,3,2,,1,2,3,2,3,2,2,1,5,Agree,1,Definitely leave,Yes,Pay,Recognition;Flexibility;My manager,Workload is unsustainable; we are always behind.
+208,Engineering,Under 1 year,Hybrid,No,5,5,4,4,4,4,4,3,4,3,3,3,Agree,9,Probably stay,No,,Mission of the company;Flexibility;My manager,Flexible work makes a real difference.
+209,Engineering,1–3 years,Hybrid,No,3,3,3,2,2,2,2,3,3,3,2,5,Agree,5,Not sure,Yes,Manager,Pay and benefits;My manager,Nobody says thank you for extra hours.
+210,Engineering,3–5 years,Hybrid,Yes,4,5,3,3,3,4,3,3,4,3,5,2,Agree,8,Probably leave,Yes,Burnout,Pay and benefits;My manager,"Generally fine, but communication could be better."
+211,Support,Under 1 year,Remote,No,5,3,2,3,2,,3,3,2,4,3,3,Agree,6,Probably leave,Yes,Career growth,Recognition,Workload is unsustainable; we are always behind.
+212,Sales,5+ years,Hybrid,No,3,3,1,2,3,4,3,3,2,3,3,3,Agree,5,Probably leave,No,,Pay and benefits;Workload;Mission of the company,Pay has not kept up with prices.
+213,Support,3–5 years,Remote,No,3,3,2,2,3,3,2,3,2,4,4,1,Agree,4,Probably leave,Yes,Career growth,Pay and benefits;Flexibility;Career growth,Workload is unsustainable; we are always behind.
+214,Engineering,3–5 years,Remote,No,5,3,3,2,3,3,3,2,3,4,3,1,Agree,5,Not sure,No,,Team and culture;My manager;Pay and benefits,"Generally fine, but communication could be better."
+215,Engineering,1–3 years,Hybrid,Yes,4,4,3,4,4,5,4,4,3,4,4,2,Agree,7,Probably stay,No,,Mission of the company,I learn a lot here.
+216,Engineering,Under 1 year,Hybrid,No,5,4,4,5,4,4,4,3,2,4,4,2,Agree,8,Not sure,No,,Career growth,My team is great and I feel trusted.
+217,Engineering,1–3 years,Hybrid,No,4,3,3,,5,4,5,4,3,4,4,3,Agree,9,Probably stay,No,,Recognition,I learn a lot here.
+218,Engineering,1–3 years,Remote,No,3,3,1,1,3,,3,1,1,2,1,5,Agree,3,Definitely leave,Yes,Burnout,Recognition;Pay and benefits;Career growth,
+219,Operations,1–3 years,Hybrid,No,4,4,4,4,5,4,4,4,3,5,4,1,Agree,10,Definitely stay,No,,Mission of the company;Team and culture,Flexible work makes a real difference.
+220,Engineering,1–3 years,Hybrid,No,5,4,3,4,4,4,5,3,3,4,5,1,Agree,9,Probably stay,No,,Pay and benefits;Recognition;My manager,
+221,Finance & HR,1–3 years,Hybrid,No,4,4,4,4,4,4,5,4,3,3,4,3,Agree,7,Probably stay,No,,Flexibility,"Generally fine, but communication could be better."
+222,Engineering,1–3 years,Hybrid,No,4,5,4,4,4,5,4,2,4,4,4,2,Agree,8,Probably leave,No,,Flexibility;My manager,I learn a lot here.
+223,Support,1–3 years,Hybrid,No,4,3,3,2,3,3,3,2,2,3,3,3,Disagree,5,Probably leave,Yes,Career growth,Career growth;My manager,Workload is unsustainable; we are always behind.
+224,Engineering,3–5 years,Hybrid,No,5,,2,4,3,4,4,3,2,2,1,5,Agree,7,Not sure,Yes,Burnout,Workload;My manager,More clarity on career paths please.
+225,Engineering,1–3 years,Hybrid,No,5,5,3,3,4,4,3,3,5,3,3,4,Agree,6,Not sure,No,,My manager;Career growth;Workload,"Generally fine, but communication could be better."
+226,Sales,Under 1 year,Office,No,3,3,2,3,3,3,3,2,2,3,3,3,Agree,3,Definitely leave,No,,Career growth;My manager;Team and culture,Decisions are made without asking us.
+227,Engineering,3–5 years,Office,No,5,4,3,5,5,3,,3,3,5,5,1,Agree,10,Probably stay,No,,Career growth;Pay and benefits;Team and culture,
+228,Support,Under 1 year,Office,Yes,4,4,3,3,4,2,3,2,2,3,3,3,Agree,5,Definitely leave,Yes,Career growth,Career growth;Flexibility;Workload,Pay has not kept up with prices.
+229,Finance & HR,3–5 years,Office,No,4,4,3,2,3,4,4,4,3,3,3,4,Agree,5,Probably leave,Yes,Burnout,Pay and benefits,
+230,Sales,1–3 years,Hybrid,Yes,3,4,3,2,3,3,3,3,3,2,3,4,Agree,5,Probably leave,No,,Workload;Team and culture;Career growth,More clarity on career paths please.
+231,Engineering,1–3 years,Hybrid,No,5,4,3,3,4,4,3,4,4,4,5,1,Agree,8,Not sure,No,,My manager;Team and culture,
+232,Operations,1–3 years,Remote,No,4,4,3,4,4,4,4,3,3,5,3,2,Agree,5,Not sure,Yes,Manager,Flexibility;Workload;Pay and benefits,"Generally fine, but communication could be better."
+233,Sales,1–3 years,Remote,No,3,4,3,3,3,3,3,3,3,3,2,4,Agree,7,Definitely leave,Yes,Manager,Pay and benefits,Workload is unsustainable; we are always behind.
+234,Engineering,1–3 years,Hybrid,No,4,5,4,,4,3,3,,2,3,3,1,Agree,7,Probably stay,No,,Career growth;Team and culture,
+235,Engineering,1–3 years,Office,No,3,3,2,2,4,4,3,2,2,3,3,3,Disagree,5,Definitely leave,Yes,Career growth,My manager;Workload;Career growth,
+236,Engineering,1–3 years,Hybrid,No,5,4,5,5,5,5,4,3,4,5,4,2,Agree,10,Definitely stay,No,,Mission of the company;My manager,My team is great and I feel trusted.
+237,Engineering,3–5 years,Hybrid,No,4,4,3,3,3,,4,3,2,4,4,2,Agree,4,Probably leave,No,,My manager;Career growth,
+238,Engineering,5+ years,Remote,No,4,5,3,4,4,4,4,3,3,3,4,3,Agree,7,Probably leave,No,,My manager;Team and culture;Recognition,"Generally fine, but communication could be better."
+239,Engineering,Under 1 year,Office,No,5,4,4,4,5,4,5,3,5,4,5,2,Agree,8,Definitely stay,No,,Workload,I learn a lot here.
+240,Engineering,3–5 years,Hybrid,No,,4,3,2,3,5,3,4,3,4,3,3,Agree,6,Definitely leave,No,,Flexibility,"Generally fine, but communication could be better."

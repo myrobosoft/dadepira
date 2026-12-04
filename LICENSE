@@ -1,0 +1,57 @@
+DadePira Free-Use License (no modification without permission)
+Version 1.0
+
+Copyright (c) 2026 Hamid Haseli (MyRoboSoft, https://github.com/myrobosoft). All rights reserved except as granted below.
+
+1. WHAT YOU MAY DO
+   Anyone may, free of charge and for any purpose (personal, educational, commercial, governmental):
+   a) download, install and run DadePira (the "Software") on any number of devices;
+   b) use the Software to create, store, export and share your own data, projects, reports, dashboards,
+      presentations, forms, apps, macros and custom functions - all of that content belongs to you, and the
+      files the Software produces for you carry no restriction from this license;
+   c) copy and redistribute the Software, free of charge or inside your organisation, exactly as published
+      (unmodified), as long as this license file and the copyright notices stay with it;
+   d) read the source code, and fork the repository on GitHub for the purpose of reading it or of proposing a
+      change back to the owner (a pull request).
+
+2. WHAT REQUIRES WRITTEN PERMISSION
+   Without the prior written permission of the copyright holder you may NOT:
+   a) modify, adapt, translate, extend or build upon the Software or its source code, or create derivative works;
+   b) publish, distribute or deploy a modified version, or a version under another name, brand or licence;
+   c) remove or alter the copyright notices, the license, the name or the branding of the Software;
+   d) sell the Software, or charge for access to it as such (selling your own work made with it is fine);
+   e) reverse engineer or decompile any part of the Software that is distributed only in compiled form,
+      except where the law does not allow this restriction.
+   Permission can be asked for by opening an issue at https://github.com/myrobosoft/dadepira (or by writing to
+   Myrobosoft@gmail.com). Permission, when given, may be limited and is only valid in writing.
+
+3. CONTRIBUTIONS
+   A change you propose (pull request, patch, suggestion) is welcome, but it only becomes part of the Software if the
+   owner accepts it. By submitting it you confirm that you wrote it or may share it, and you grant the owner the
+   right to use, modify and distribute it as part of the Software under any licence, without payment.
+
+4. THIRD-PARTY COMPONENTS
+   The Software includes or depends on components written by others (for example React, SQL.js, fonts and the
+   libraries listed in package.json and in the vendor/ folder). Each of them stays under its own licence, which
+   applies to that component only. Nothing in this license changes those licences.
+
+5. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+   TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. YOU ARE RESPONSIBLE
+   FOR CHECKING YOUR RESULTS AND FOR KEEPING BACKUPS OF YOUR DATA.
+
+6. LIMITATION OF LIABILITY
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+7. TERMINATION
+   If you break section 2, your rights under section 1 end automatically for the copies concerned, until the
+   owner restores them in writing. Sections 3 to 6 survive termination.
+
+-------------------------------------------------------------------------------
+خلاصهٔ فارسی (متن انگلیسی بالا ملاک است)
+- همه می‌توانند داده‌پیرا را رایگان و برای هر کاربردی (شخصی، آموزشی، تجاری) نصب و استفاده کنند.
+- همه‌چیزی که با آن می‌سازید (داده، پروژه، گزارش، داشبورد، ارائه، ماکرو…) متعلق به خود شماست.
+- بازنشر نسخهٔ دست‌نخورده، همراه با همین پروانه، آزاد است. خواندن کد و فورک برای پیشنهاد تغییر (Pull Request) هم آزاد است.
+- تغییر دادن برنامه یا کد، انتشار نسخهٔ تغییریافته، حذف نام و نشان و فروش خودِ برنامه، فقط با اجازهٔ کتبی مالک ممکن است.
+- مالک می‌تواند هر پیشنهادی را بپذیرد یا نپذیرد؛ اجزای دیگران پروانهٔ خودشان را دارند.

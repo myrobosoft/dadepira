@@ -1,0 +1,10 @@
+﻿ID,Risk,Category,Owner,Probability (1-5),Impact (1-5),Target probability,Target impact,Status,Mitigation
+R1,Key developer leaves,People,Sara,4,4,2,3,Mitigating,"Document the code, pair on critical parts"
+R2,Supplier delivers late,Supply,Ali,3,4,2,3,Mitigating,"Second supplier, order buffer stock"
+R3,Budget cut next quarter,Finance,Reza,2,5,2,4,Open,Agree a minimum scope with sponsors
+R4,Data loss on the main server,Technology,Mina,2,5,1,5,Mitigating,"Daily offline backup, restore test"
+R5,Security breach,Technology,Mina,3,5,2,4,Open,"Penetration test, two-factor for all"
+R6,Requirements keep changing,Project,Sara,5,3,3,3,Open,Change-control meeting every week
+R7,New regulation,Legal,Reza,2,3,2,2,Open,Quarterly review with legal advisor
+R8,Office flood,Facilities,Ali,1,3,1,3,Closed,Moved to the first floor
+R9,Customer pays late,Finance,Reza,4,2,3,2,Mitigating,Advance payment of 30%

@@ -1,0 +1,122 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyze, analyzeSteps, suggestSpecs, tableVars } from '../src/core/advisor';
+import type { Table } from '../src/core/types';
+
+function rng(seed: number) { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function norm(r: () => number) { return Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r()); }
+
+function mk(cols: string[], types: ('real' | 'text' | 'integer')[], rows: (number | string | null)[][]): Table {
+  return { name: 't', columns: cols.map((name, i) => ({ name, type: types[i] })), rows };
+}
+const sp = (o: Partial<Parameters<typeof analyze>[1]>) => ({ predictors: [], repeated: [], lang: 'en' as const, ...o });
+
+test('two normal groups → t-test family, cross-checks agree', () => {
+  const r = rng(1); const rows: (number | string)[][] = [];
+  for (let i = 0; i < 40; i++) rows.push([10 + norm(r), 'A']);
+  for (let i = 0; i < 40; i++) rows.push([12 + norm(r), 'B']);
+  const rep = analyze(mk(['y', 'g'], ['real', 'text'], rows), sp({ outcome: 'y', predictors: ['g'] }));
+  assert.equal(rep.design, 'groups');
+  assert.ok(/t-test/.test(rep.executed.find((s) => s.id === 'main')!.out!.summary));
+  assert.equal(rep.verdict, 'ok');
+  assert.ok(/differ/.test(rep.headline));
+});
+
+test('skewed small groups → roadmap revised to rank test', () => {
+  const r = rng(2); const rows: (number | string)[][] = [];
+  for (let i = 0; i < 15; i++) rows.push([Math.exp(norm(r) * 1.2), 'A']);
+  for (let i = 0; i < 15; i++) rows.push([Math.exp(norm(r) * 1.2 + 1.2), 'B']);
+  const rep = analyze(mk(['y', 'g'], ['real', 'text'], rows), sp({ outcome: 'y', predictors: ['g'] }));
+  assert.ok(rep.roadmaps.length >= 2, 'revised');
+  assert.ok(/Mann|Kruskal/.test(rep.executed.find((s) => s.id === 'main')!.out!.summary));
+});
+
+test('three groups ANOVA + post-hoc', () => {
+  const r = rng(3); const rows: (number | string)[][] = [];
+  for (const [g, m] of [['a', 0], ['b', 1.5], ['c', 3]] as [string, number][]) for (let i = 0; i < 30; i++) rows.push([m + norm(r), g]);
+  const rep = analyze(mk(['y', 'g'], ['real', 'text'], rows), sp({ outcome: 'y', predictors: ['g'] }));
+  assert.ok(rep.executed.some((s) => s.id === 'posthoc' && s.out!.tables?.length));
+});
+
+test('two numeric variables with an outlier → Spearman, robust cross-check', () => {
+  const r = rng(4); const rows: number[][] = [];
+  for (let i = 0; i < 40; i++) { const x = norm(r); rows.push([x, 0.8 * x + 0.5 * norm(r)]); }
+  rows.push([8, -9]);
+  const rep = analyze(mk(['x', 'y'], ['real', 'real'], rows), sp({ outcome: 'y', predictors: ['x'] }));
+  assert.equal(rep.design, 'relation');
+  assert.ok(rep.roadmaps.length >= 2);
+  assert.ok(rep.executed.some((s) => s.id === 'correlation' && /ρ/.test(s.out!.summary)));
+});
+
+test('multiple regression: collinear predictor is dropped', () => {
+  const r = rng(5); const rows: number[][] = [];
+  for (let i = 0; i < 80; i++) { const a = norm(r); const b = norm(r); rows.push([2 * a - b + 0.3 * norm(r), a, b, a + 0.01 * norm(r)]); }
+  const rep = analyze(mk(['y', 'a', 'b', 'a2'], ['real', 'real', 'real', 'real'], rows), sp({ outcome: 'y', predictors: ['a', 'b', 'a2'] }));
+  assert.equal(rep.design, 'regression');
+  assert.ok(rep.roadmaps.length >= 2, 'collinearity revision');
+  assert.ok(/R²/.test(rep.headline) || /explains/.test(rep.headline));
+});
+
+test('logistic regression with too many predictors is reduced', () => {
+  const r = rng(6); const rows: number[][] = [];
+  for (let i = 0; i < 60; i++) { const x = norm(r); const z = [x, norm(r), norm(r), norm(r), norm(r), norm(r)]; rows.push([x + 0.6 * norm(r) > 1.1 ? 1 : 0, ...z]); }
+  const cols = ['y', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6'];
+  const rep = analyze(mk(cols, cols.map(() => 'real'), rows), sp({ outcome: 'y', predictors: cols.slice(1) }));
+  assert.equal(rep.design, 'logistic');
+  assert.ok(rep.roadmaps.length >= 2);
+  assert.ok(['ok', 'caution'].includes(rep.verdict));
+});
+
+test('contingency: small 2×2 → Fisher', () => {
+  const rows: string[][] = [];
+  const add = (a: string, b: string, n: number) => { for (let i = 0; i < n; i++) rows.push([a, b]); };
+  add('y', 'p', 8); add('y', 'q', 2); add('n', 'p', 1); add('n', 'q', 6);
+  const rep = analyze(mk(['a', 'b'], ['text', 'text'], rows), sp({ outcome: 'a', predictors: ['b'] }));
+  assert.equal(rep.design, 'contingency');
+  assert.ok(rep.executed.some((s) => /Fisher/.test(s.title)));
+});
+
+test('paired: skewed differences → Wilcoxon', () => {
+  const r = rng(7); const rows: number[][] = [];
+  for (let i = 0; i < 20; i++) { const a = 10 + norm(r); rows.push([a, a + 1 + Math.exp(norm(r) * 1.5)]); }
+  const rep = analyze(mk(['a', 'b'], ['real', 'real'], rows), sp({ repeated: ['a', 'b'] }));
+  assert.equal(rep.design, 'paired');
+  assert.ok(rep.roadmaps.length >= 2);
+});
+
+test('repeated measures run end to end', () => {
+  const r = rng(8); const rows: number[][] = [];
+  for (let i = 0; i < 25; i++) { const s = norm(r); rows.push([s + norm(r) * 0.3, s + 0.8 + norm(r) * 0.3, s + 1.6 + norm(r) * 0.3]); }
+  const rep = analyze(mk(['t1', 't2', 't3'], ['real', 'real', 'real'], rows), sp({ repeated: ['t1', 't2', 't3'] }));
+  assert.equal(rep.design, 'repeated');
+  assert.ok(/differ/.test(rep.headline));
+});
+
+test('survival with groups', () => {
+  const r = rng(9); const rows: (number | string)[][] = [];
+  for (let i = 0; i < 60; i++) { const g = i % 2 ? 'a' : 'b'; const t = -Math.log(r() + 1e-9) * (g === 'a' ? 10 : 5); rows.push([Math.min(t, 20), t < 20 ? 1 : 0, g]); }
+  const rep = analyze(mk(['time', 'event', 'g'], ['real', 'real', 'text'], rows), sp({ time: 'time', event: 'event', predictors: ['g'] }));
+  assert.equal(rep.design, 'survival');
+  assert.ok(rep.headline.length > 0);
+});
+
+test('explore finds two clusters and returns labels', () => {
+  const r = rng(10); const rows: number[][] = [];
+  for (let i = 0; i < 40; i++) rows.push([norm(r) * 0.5, norm(r) * 0.5, norm(r) * 0.5]);
+  for (let i = 0; i < 40; i++) rows.push([5 + norm(r) * 0.5, 5 + norm(r) * 0.5, 5 + norm(r) * 0.5]);
+  const rep = analyze(mk(['a', 'b', 'c'], ['real', 'real', 'real'], rows), sp({}));
+  assert.equal(rep.design, 'explore');
+  assert.ok(rep.labels && rep.labels.values.length === 80);
+  assert.ok(/2 stable clusters/.test(rep.headline), rep.headline);
+});
+
+test('step-by-step generator and suggestions; too-small data is reported, not thrown', () => {
+  const t = mk(['y', 'g'], ['real', 'text'], [[1, 'a'], [2, 'b']]);
+  const g = analyzeSteps(t, sp({ outcome: 'y', predictors: ['g'] }));
+  let n = 0; for (;;) { const x = g.next(); if (x.done) { assert.equal(x.value.verdict, 'cannot'); break; } n++; }
+  assert.ok(n >= 2);
+  const r = rng(11); const rows: (number | string)[][] = [];
+  for (let i = 0; i < 30; i++) rows.push([norm(r), norm(r), i % 2 ? 'x' : 'y']);
+  const s = suggestSpecs(tableVars(mk(['a', 'b', 'c'], ['real', 'real', 'text'], rows)), 'fa');
+  assert.ok(s.length >= 2);
+});

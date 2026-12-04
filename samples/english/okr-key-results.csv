@@ -1,0 +1,10 @@
+﻿Objective,Key result,Unit,Start,Target,Weight,Owner
+Delight our customers,Net promoter score,points,40,60,3,Sara
+Delight our customers,First response time,hours,24,4,2,Sara
+Delight our customers,Monthly churn,%,8,5,2,Sara
+Grow revenue,Monthly recurring revenue,k$,100,160,3,Ali
+Grow revenue,New paying customers,count,0,50,2,Ali
+Grow revenue,Win rate,%,15,25,1,Ali
+Ship a reliable product,Releases shipped,count,0,6,1,Mina
+Ship a reliable product,Open critical bugs,count,20,0,2,Mina
+Ship a reliable product,Uptime,%,98.5,99.9,1,Mina

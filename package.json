@@ -1,0 +1,47 @@
+{
+  "name": "dadepira",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "version": "0.3.0",
+  "description": "DadePira - visual data, joins, queries, dashboards and presentations in the browser",
+  "repository": { "type": "git", "url": "https://github.com/myrobosoft/dadepira.git" },
+  "homepage": "https://github.com/myrobosoft/dadepira",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "build:standalone": "npm run build && node scripts/make-standalone.mjs dist dist-standalone/dadepira.html",
+    "build:pwa": "npm run build && node scripts/make-pwa.mjs dist",
+    "build:desktop-web": "npm run build && node scripts/make-standalone.mjs dist dist-desktop/index.html",
+    "tauri": "tauri",
+    "build:desktop": "tauri build",
+    "dev:desktop": "tauri dev",
+    "build:all": "npm run build:pwa && node scripts/make-standalone.mjs dist dist-standalone/dadepira.html",
+    "doctor": "node scripts/doctor.mjs",
+    "version:bump": "node scripts/bump-version.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:desktop": "node scripts/verify.mjs --desktop",
+    "collab-server": "node scripts/collab-server.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.1.0",
+    "@fontsource-variable/vazirmatn": "^5.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sql.js": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/sql.js": "^1.4.9",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0",
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

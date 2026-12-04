@@ -1,0 +1,25 @@
+[package]
+name = "dadepira"
+version = "0.3.0"
+license-file = "../LICENSE"
+description = "DadePira - offline data, dashboards and presentations"
+edition = "2021"
+
+[lib]
+name = "dadepira_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
