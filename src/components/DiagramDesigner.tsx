@@ -7,8 +7,8 @@ import { nearestSide, sidePoint } from '../core/diagram';
 import type { Curve, DEdge, DGroup, DNode, Diagram, EdgeEnd, NodeStyle, Placed, Shape, Side } from '../core/diagram';
 import { alignBoxes, boxesInRect, copyNodes, distributeBoxes, pasteNodes, removeNodes, snapTo } from '../core/diagramEdit';
 import type { AlignMode, Clip } from '../core/diagramEdit';
-import { applyBindings, DATA_AGGS } from '../core/diagramData';
-import type { DataAgg, DataBind } from '../core/diagramData';
+import { applyBindings, DATA_AGGS, CHART_KINDS } from '../core/diagramData';
+import type { DataAgg, DataBind, ChartBind, ChartKind } from '../core/diagramData';
 import type { Table } from '../core/types';
 import { BLANK_PAGE, defaultPageName, joinPages, splitPages } from '../core/diagramPages';
 import type { DiagramPage } from '../core/diagramPages';
@@ -443,6 +443,7 @@ export function DiagramDesigner({ code, onApply, onClose }: { code: string; onAp
                 {(model.groups ?? []).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
               </select>
               <IconPick node={selNode} sx={sx} onChange={(ic) => mutate((m) => { m.nodes.find((n) => n.id === selNode.id)!.icon = ic; })} />
+              <ChartLink node={selNode} tables={tables} sx={sx} onChange={(b) => mutate((m) => { m.nodes.find((n) => n.id === selNode.id)!.chart = b; })} />
               <DataLink node={selNode} tables={tables} sx={sx} onChange={(b) => mutate((m) => { m.nodes.find((n) => n.id === selNode.id)!.data = b; })} />
               <input className="input sm" dir="ltr" data-testid="dg-href" placeholder={sx('Link when clicked (https://…)', 'لینک هنگام کلیک (https://…)')} value={selNode.href ?? ''} onChange={(e) => mutate((m) => { m.nodes.find((n) => n.id === selNode.id)!.href = e.target.value.trim() || undefined; })} />
               <button className="btn sm danger" data-testid="dg-delete" onClick={remove}><Icon name="trash" size={13} /> {sx('Delete shape', 'حذف شکل')}</button>
@@ -557,6 +558,48 @@ export function DiagramDesigner({ code, onApply, onClose }: { code: string; onAp
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** "Chart in shape": draws a real column / bar / line / pie chart inside the shape from a table. */
+function ChartLink({ node, tables, sx, onChange }: { node: DNode; tables: Table[]; sx: (en: string, fa: string) => string; onChange: (b: ChartBind | undefined) => void }) {
+  const b = node.chart;
+  const t = tables.find((x) => x.name === b?.table);
+  const set = (patch: Partial<ChartBind>) => b && onChange({ ...b, ...patch });
+  const KIND: Record<ChartKind, [string, string]> = { column: ['Column', 'ستونی'], bar: ['Bar', 'میله‌ای'], line: ['Line', 'خطی'], pie: ['Pie', 'دایره‌ای'] };
+  return (
+    <div className="col" style={{ gap: 4 }} data-testid="dg-chart">
+      <label className="label">{sx('Chart from data', 'نمودار از داده')}</label>
+      <select className="select sm" data-testid="dg-chart-table" aria-label="table" value={b?.table ?? ''} onChange={(e) => onChange(e.target.value ? { table: e.target.value, agg: 'sum', kind: 'column', top: 8, cat: tables.find((x) => x.name === e.target.value)?.columns[0]?.name } : undefined)}>
+        <option value="">{sx('— no chart —', '— بدون نمودار —')}</option>
+        {tables.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
+      </select>
+      {b && t && (
+        <>
+          <div className="row" style={{ gap: 4 }}>
+            <select className="select sm" data-testid="dg-chart-kind" aria-label="kind" value={b.kind} onChange={(e) => set({ kind: e.target.value as ChartKind })}>
+              {CHART_KINDS.map((k) => <option key={k} value={k}>{sx(KIND[k][0], KIND[k][1])}</option>)}
+            </select>
+            <select className="select sm" data-testid="dg-chart-agg" aria-label="function" value={b.agg} onChange={(e) => set({ agg: e.target.value as DataAgg })}>
+              {DATA_AGGS.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </div>
+          <select className="select sm" data-testid="dg-chart-cat" aria-label="categories" value={b.cat ?? ''} onChange={(e) => set({ cat: e.target.value || undefined })}>
+            <option value="">{sx('Categories: row numbers', 'دسته‌ها: شمارهٔ ردیف')}</option>
+            {t.columns.map((c) => <option key={c.name} value={c.name}>{sx('Categories: ', 'دسته‌ها: ') + c.name}</option>)}
+          </select>
+          <select className="select sm" data-testid="dg-chart-val" aria-label="values" value={b.val ?? ''} onChange={(e) => set({ val: e.target.value || undefined })}>
+            <option value="">{sx('Values: count rows', 'مقدار: شمارش ردیف‌ها')}</option>
+            {t.columns.map((c) => <option key={c.name} value={c.name}>{sx('Values: ', 'مقدار: ') + c.name}</option>)}
+          </select>
+          <div className="row" style={{ gap: 4 }}>
+            <input className="input sm" data-testid="dg-chart-title" dir="auto" placeholder={sx('Title', 'عنوان')} value={b.title ?? ''} onChange={(e) => set({ title: e.target.value || undefined })} />
+            <input className="input sm" data-testid="dg-chart-top" dir="ltr" type="number" min={1} max={30} style={{ width: 64 }} aria-label="top" value={b.top} onChange={(e) => set({ top: Math.max(1, Math.min(30, Math.floor(Number(e.target.value)) || 8)) })} />
+          </div>
+          <p className="hint">{sx('Drag the corner handle to make the chart bigger. The chart follows the table when it changes.', 'برای بزرگ‌تر کردن، دستگیرهٔ گوشه را بکشید. با تغییر جدول، نمودار هم به‌روز می‌شود.')}</p>
+        </>
+      )}
+    </div>
   );
 }
 

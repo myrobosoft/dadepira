@@ -2,7 +2,8 @@ import { jumpPaths } from './diagramJumps';
 import { routeAround, simplify } from './diagramRoute';
 import type { Rect } from './diagramRoute';
 import { firstPage } from './diagramPages';
-import { applyBindings, dataToText, parseDataLine } from './diagramData';
+import { applyBindings, chartSvg, chartToText, parseChartLine, parseDataLine, dataToText } from './diagramData';
+import type { ChartBind, ChartPoint } from './diagramData';
 import type { DataBind } from './diagramData';
 import type { Table } from './types';
 // Flowcharts from text (a small subset of the Mermaid syntax), laid out automatically and drawn as SVG.
@@ -26,7 +27,7 @@ export const EXT_SHAPES: ExtShape[] = ['ellipse', 'doc', 'note', 'cloud', 'bpSta
 /** Shapes drawn as an icon with the label underneath. */
 export const ICON_SHAPES: Shape[] = ['actor', 'server', 'pc', 'router', 'firewall'];
 export interface NodeStyle { fill?: string; stroke?: string; color?: string; width?: number; dash?: boolean }
-export interface DNode { id: string; label: string; shape: Shape; style?: NodeStyle; cls?: string; /** link opened when the node is clicked */ href?: string; /** manual position (top-left), set by the visual designer */ x?: number; y?: number; /** manual size, set by dragging a resize handle in the designer */ w?: number; h?: number; /** linked to a data table: shows an aggregated number */ data?: DataBind; /** a small badge on the top-left corner: a glyph (emoji / letter) or a picture */ icon?: NodeIcon }
+export interface DNode { id: string; label: string; shape: Shape; style?: NodeStyle; cls?: string; /** link opened when the node is clicked */ href?: string; /** manual position (top-left), set by the visual designer */ x?: number; y?: number; /** manual size, set by dragging a resize handle in the designer */ w?: number; h?: number; /** linked to a data table: shows an aggregated number */ data?: DataBind; /** a real chart drawn inside the shape from table data */ chart?: ChartBind; /** computed points for the chart (display copy only) */ chartPts?: ChartPoint[] | null; /** a small badge on the top-left corner: a glyph (emoji / letter) or a picture */ icon?: NodeIcon }
 /** A badge on a shape: `glyph` is any short text (emoji), `img` a small picture (base64, mime short name). */
 export interface NodeIcon { glyph?: string; img?: { mime: 'png' | 'jpeg' | 'svg' | 'gif' | 'webp'; b64: string } }
 export const IMG_MIME: Record<string, string> = { png: 'image/png', jpeg: 'image/jpeg', svg: 'image/svg+xml', gif: 'image/gif', webp: 'image/webp' };
@@ -126,6 +127,7 @@ export function parseDiagram(code: string): Diagram {
   const shapes = new Map<string, ExtShape>();
   const laneIds = new Set<string>();
   const datas = new Map<string, DataBind>();
+  const charts = new Map<string, ChartBind>();
   const icons = new Map<string, NodeIcon>();
   const linkStyles: [string, NodeStyle & { 'stroke-width'?: number }][] = [];
   code.split(/\r?\n|;/).forEach((raw, ln) => {
@@ -141,6 +143,8 @@ export function parseDiagram(code: string): Diagram {
     if (im && im[3].length <= MAX_ICON_B64) { icons.set(im[1], { ...icons.get(im[1]), img: { mime: im[2] as 'png', b64: im[3] } }); return; }
     const dl = parseDataLine(raw);
     if (dl) { datas.set(dl.id, dl.bind); return; }
+    const cl = parseChartLine(raw);
+    if (cl) { charts.set(cl.id, cl.bind); return; }
     const lm = /^\s*%%\s*lane\s+(\S+)\s*$/.exec(raw);
     if (lm) { laneIds.add(lm[1]); return; }
     const shm = /^\s*%%\s*shape\s+(\S+)\s+(\w+)\s*$/.exec(raw);
@@ -225,7 +229,7 @@ export function parseDiagram(code: string): Diagram {
   });
   d.nodes.forEach((n) => { if (!n.cls) return; const cs = classes.get(n.cls) ?? BUILTIN_CLASSES[n.cls]; if (cs) n.style = { ...cs, ...n.style }; });
   for (const g of d.groups ?? []) if (laneIds.has(g.id)) g.lane = true;
-  for (const n of d.nodes) { const b = datas.get(n.id); if (b) n.data = b; const ic = icons.get(n.id); if (ic) n.icon = ic; }
+  for (const n of d.nodes) { const b = datas.get(n.id); if (b) n.data = b; const cb = charts.get(n.id); if (cb) n.chart = cb; const ic = icons.get(n.id); if (ic) n.icon = ic; }
   for (const [i, meta] of edgeMeta) {
     const e = d.edges[i];
     if (!e) continue;
@@ -735,6 +739,7 @@ export function diagramSvg(code: string, c: DiagramColors, font = 'inherit', tab
       shape += `<circle cx="${bx}" cy="${by}" r="15" fill="${c.bg}" stroke="${sk}" stroke-width="1.4"/>`;
       shape += ic.img ? `<image href="data:${IMG_MIME[ic.img.mime]};base64,${ic.img.b64}" x="${bx - 11}" y="${by - 11}" width="22" height="22" preserveAspectRatio="xMidYMid meet"/>` : `<text x="${bx}" y="${by + 6}" text-anchor="middle" font-size="17" fill="${c.text}">${esc(ic.glyph ?? '')}</text>`;
     }
+    if (p.node.chart) { parts.push(`${open}<g>${shape}${chartSvg(p.node.chart, p.node.chartPts ?? null, x, y, w, h, tc)}</g>${href ? '</a>' : ''}`); continue; }
     parts.push(`${open}<g>${shape}<text x="${x + w / 2}" y="${ty}" text-anchor="middle" font-size="15" fill="${tc}">${tspans}</text></g>${href ? '</a>' : ''}`);
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.ceil(L.w)} ${Math.ceil(L.h)}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" font-family="${font}" direction="ltr">${parts.join('')}</svg>`;
@@ -779,6 +784,78 @@ export function diagramFromRows(
     if (me && par && me !== par) lines.push(`${par} --> ${me}`);
   });
   return lines.join('\n');
+}
+
+/** Words (English / Persian) people put in a "shape" column → chart node brackets. */
+const SHAPE_WORDS: [RegExp, [string, string]][] = [
+  [/^(start|end|begin|stop|terminator|terminal|شروع|پایان|آغاز|پایان‌ه|ترمینال)$/i, ['([', '])']],
+  [/^(decision|if|condition|question|branch|تصمیم|شرط|پرسش|سؤال|سوال)$/i, ['{', '}']],
+  [/^(data|input|output|io|i\/o|ورودی|خروجی|داده)$/i, ['[/', '/]']],
+  [/^(database|db|storage|archive|پایگاه داده|دیتابیس|بایگانی|آرشیو)$/i, ['[(', ')]']],
+  [/^(subprocess|sub-process|predefined|زیرفرایند|زیر فرایند)$/i, ['[[', ']]']],
+  [/^(connector|on-page|junction|اتصال|اتصال‌دهنده)$/i, ['((', '))']],
+  [/^(process|step|task|action|فرایند|مرحله|فعالیت|اقدام)$/i, ['[', ']']],
+];
+
+/**
+ * A flowchart from a table of steps, like Visio's "Data Visualizer": one row per step with an id, a description, the id(s) of the
+ * next step(s), and optionally a shape word, a label for the arrows and a "function" column that becomes swimlanes.
+ * Without a shape column the shapes are guessed: no step leads into it → start, nothing follows it → end, two or more next steps → decision.
+ */
+export function diagramFromProcess(
+  rows: (string | number | null)[][],
+  cols: { id: number; label: number; next: number; shape?: number; link?: number; lane?: number },
+  dir: Diagram['dir'] = 'TD',
+  max = 150,
+): { code: string; warnings: string[] } {
+  const warnings: string[] = [];
+  const key = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? '' : String(v).trim());
+  const safe = (t: string) => t.replace(/["\[\]{}()|]/g, ' ').replace(/\s+/g, ' ').trim();
+  const split = (v: string) => v.split(/[,;،؛\n]/).map((x) => x.trim()).filter(Boolean);
+  const steps = rows.slice(0, max).filter((r) => key(r[cols.id]) !== '');
+  if (rows.length > max) warnings.push(`only the first ${max} steps were used`);
+  const nodeOf = new Map<string, string>();
+  steps.forEach((r, i) => { const k = key(r[cols.id]); if (nodeOf.has(k)) warnings.push(`step id “${k}” is used twice; the first row is used`); else nodeOf.set(k, 'n' + (i + 1)); });
+  const nexts = steps.map((r) => split(key(r[cols.next])));
+  const incoming = new Set<string>();
+  nexts.forEach((ns) => ns.forEach((n) => incoming.add(n)));
+  const lines: string[] = [`flowchart ${dir}`];
+  const nodeLine = (r: (string | number | null)[], i: number) => {
+    const k = key(r[cols.id]);
+    let br: [string, string] | undefined;
+    const word = cols.shape !== undefined ? key(r[cols.shape]) : '';
+    if (word) br = SHAPE_WORDS.find(([re]) => re.test(word))?.[1];
+    if (!br) br = nexts[i].length === 0 ? ['([', '])'] : !incoming.has(k) ? ['([', '])'] : nexts[i].length >= 2 ? ['{', '}'] : ['[', ']'];
+    return `${nodeOf.get(k)}${br[0]}"${safe(key(r[cols.label]) || k) || k}"${br[1]}`;
+  };
+  const lanes = new Map<string, number[]>();
+  steps.forEach((r, i) => {
+    if (cols.lane === undefined) return;
+    const l = key(r[cols.lane]);
+    if (!lanes.has(l)) lanes.set(l, []);
+    lanes.get(l)!.push(i);
+  });
+  if (cols.lane !== undefined && lanes.size > 0) {
+    let li = 0;
+    for (const [title, idx] of lanes) {
+      li++;
+      lines.push(`subgraph lane${li} ["${safe(title) || ' '}"]`);
+      idx.forEach((i) => lines.push('  ' + nodeLine(steps[i], i)));
+      lines.push('end');
+    }
+    for (let k = 1; k <= lanes.size; k++) lines.push(`%% lane lane${k}`);
+  } else steps.forEach((r, i) => lines.push(nodeLine(r, i)));
+  steps.forEach((r, i) => {
+    const me = nodeOf.get(key(r[cols.id]))!;
+    const lab = cols.link !== undefined ? split(key(r[cols.link])) : [];
+    nexts[i].forEach((n, j) => {
+      const to = nodeOf.get(n);
+      if (!to) { warnings.push(`step “${key(r[cols.id])}” points to “${n}”, which is not in the table`); return; }
+      const l = lab.length === nexts[i].length ? lab[j] : lab.length === 1 ? lab[0] : '';
+      lines.push(l ? `${me} -->|${safe(l)}| ${to}` : `${me} --> ${to}`);
+    });
+  });
+  return { code: lines.join('\n'), warnings };
 }
 
 export const DIAGRAM_TEMPLATES: { id: string; en: string; fa: string; code: string }[] = [
@@ -907,6 +984,7 @@ export function serializeDiagram(d: Diagram, pins?: Map<string, [number, number]
   for (const g of groups) if (g.lane) lines.push(`%% lane ${g.id}`);
   for (const n of d.nodes) if ((EXT_SHAPES as string[]).includes(n.shape)) lines.push(`%% shape ${n.id} ${n.shape}`);
   for (const n of d.nodes) if (n.data) lines.push(dataToText(n.id, n.data));
+  for (const n of d.nodes) if (n.chart) lines.push(chartToText(n.id, n.chart));
   for (const n of d.nodes) if (n.icon) { if (n.icon.glyph) lines.push(`%% icon ${n.id} ${n.icon.glyph.replace(/[;\r\n]/g, '')}`); if (n.icon.img) lines.push(`%% image ${n.id} ${n.icon.img.mime} ${n.icon.img.b64}`); }
   for (const n of d.nodes) if (n.href) lines.push(`click ${n.id} "${n.href.replace(/"/g, '%22')}"`);
   for (const n of d.nodes) {

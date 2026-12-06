@@ -39,3 +39,20 @@ test('refuses bad input', () => {
   assert.deepEqual(addPlanItem(items, plan, { ...ok, season: [1, 2] }), { error: 'bad_season' });
   assert.deepEqual(addPlanItem(plan, items, ok), { error: 'bad_tables' });
 });
+
+test('budget column: sample has it, new items keep it, old 3-column tables still work', () => {
+  const { items, plan } = buildPlanTables('en');
+  assert.equal(items.columns.length, 4);
+  assert.equal(items.columns[3].name, 'Budget');
+  assert.ok(items.rows.every((r) => typeof r[3] === 'number'));
+  const r = addPlanItem(items, plan, { name: 'Visits', unit: 'count', weight: 1, target: 60, season: null, whole: true, budget: 5000 });
+  assert.ok('items' in r);
+  if ('items' in r) assert.deepEqual(r.items.rows[r.items.rows.length - 1], ['Visits', 'count', 1, 5000]);
+  const r2 = addPlanItem(items, plan, { name: 'V2', unit: 'count', weight: 1, target: 60, season: null, whole: true });
+  if ('items' in r2) assert.equal(r2.items.rows[r2.items.rows.length - 1][3], null);
+  assert.deepEqual(addPlanItem(items, plan, { name: 'V3', unit: 'u', weight: 1, target: 6, season: null, whole: true, budget: -1 }), { error: 'bad_budget' });
+  const old = { ...items, columns: items.columns.slice(0, 3), rows: items.rows.map((x) => x.slice(0, 3)) };
+  const r3 = addPlanItem(old, plan, { name: 'V4', unit: 'u', weight: 1, target: 6, season: null, whole: true, budget: 99 });
+  assert.ok('items' in r3);
+  if ('items' in r3) assert.equal(r3.items.rows[r3.items.rows.length - 1].length, 3);
+});

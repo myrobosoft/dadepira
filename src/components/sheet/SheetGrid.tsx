@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent as RKeyboardEvent, MouseEvent as RMouseEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent as RKeyboardEvent, MouseEvent as RMouseEvent, PointerEvent as RPointerEvent, ReactNode } from 'react';
 import { colName, isErr, normRect, rectContains } from '../../core/a1';
 import type { Rect } from '../../core/a1';
 import { tableLook } from '../../core/tables';
@@ -274,7 +274,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     scroller.current?.focus({ preventScroll: true });
   };
 
-  const startFill = (e: RMouseEvent) => {
+  const startFill = (e: RPointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     dragRef.current = { kind: 'fill', src: propsRef.current.sel.rect };
@@ -316,6 +316,9 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       if (next && (next.rect.r1 !== cur.sel.rect.r1 || next.rect.r2 !== cur.sel.rect.r2 || next.rect.c1 !== cur.sel.rect.c1 || next.rect.c2 !== cur.sel.rect.c2)) cur.onSelect(next);
     };
     const up = (ev: MouseEvent) => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       const d = dragRef.current;
@@ -330,6 +333,23 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       }
       propsRef.current.intercept(dragHitRef.current(ev.clientX, ev.clientY), 'up', { shift: ev.shiftKey });
     };
+    // the system took the touch over (scrolling, a call…): drop a fill instead of applying it
+    const cancel = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', up);
+      dragRef.current = null;
+      fillTargetRef.current = null;
+      setFillLocal(null);
+      stopAuto();
+    };
+    // Pointer events cover mouse, pen and finger (a finger sends no mouse events while it drags). A mouse sends both kinds; the
+    // second copy of the same position is harmless, and mouse listeners stay for the drags that began with a plain mousedown.
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   }
@@ -388,7 +408,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
   useEffect(() => stopAuto, []);
 
   // ---- resizing
-  const startResize = (kind: 'col' | 'row', idx: number, e: RMouseEvent) => {
+  const startResize = (kind: 'col' | 'row', idx: number, e: RPointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const start = kind === 'col' ? e.clientX : e.clientY;
@@ -401,13 +421,54 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       setGuide({ kind, pos: edgePos + (size - startSize) });
     };
     const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       setGuide(null);
       if (size !== startSize) (kind === 'col' ? propsRef.current.onResizeCol : propsRef.current.onResizeRow)(idx, Math.round(size / L.z));
     };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
+  };
+
+  // ---- touch: press and hold a cell, then drag to select a range (a plain drag still scrolls the sheet)
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => { if (dragRef.current) e.preventDefault(); };
+    el.addEventListener('touchmove', block, { passive: false });
+    return () => el.removeEventListener('touchmove', block);
+  }, []);
+  const ctxLater = useRef<{ hit: Hit; x: number; y: number } | null>(null);
+  const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch') return;
+    const t = e.target as HTMLElement;
+    if (t === scroller.current || t.closest('[data-nosel]')) return;
+    const x = e.clientX, y = e.clientY;
+    const hit0 = hitTest(x, y);
+    if (hit0.kind !== 'cell') return;
+    let timer: number | undefined;
+    const stop = () => { window.clearTimeout(timer); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+    const mv = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - x, ev.clientY - y) > 8) stop(); };
+    timer = window.setTimeout(() => {
+      stop();
+      const cur = propsRef.current;
+      const next = selFromHit(hit0, cur.sel.anchor, false, cur.sel, false);
+      if (next) cur.onSelect(next);
+      dragRef.current = { kind: 'select', from: 'cell' };
+      try { navigator.vibrate?.(15); } catch { /* not every device has it */ }
+      ctxLater.current = null;
+      window.addEventListener('pointerup', () => { const c = ctxLater.current; ctxLater.current = null; if (c) propsRef.current.onContext(c.hit, c.x, c.y); }, { once: true });
+      startDocDrag();
+    }, 350);
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
   };
 
   // ---- imperative API
@@ -610,7 +671,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
           {p.traces?.map((t, i) => selRectIn(t.rect, `sx-trace sx-trace-${t.kind}`, cr, rr, ox, oy, `tr${i}`))}
           {(fillLocal ?? p.fillPreview) && selRectIn((fillLocal ?? p.fillPreview)!, 'sx-fillprev', cr, rr, ox, oy, 'fp')}
           {rectContains(sel.rect, sel.rect.r2, sel.rect.c2) && sel.rect.r2 >= rr[0] && sel.rect.r2 <= rr[1] && sel.rect.c2 >= cr[0] && sel.rect.c2 <= cr[1] && !p.edit && (
-            <div className="sx-handle" data-nosel style={{ ...side(L.colX[sel.rect.c2 + 1] - ox - 4), top: L.rowY[sel.rect.r2 + 1] - oy - 4 }} onMouseDown={startFill} onDoubleClick={(e) => { e.stopPropagation(); propsRef.current.onFillDouble?.(); }} />
+            <div className="sx-handle" data-nosel style={{ ...side(L.colX[sel.rect.c2 + 1] - ox - 4), top: L.rowY[sel.rect.r2 + 1] - oy - 4 }} onPointerDown={startFill} onDoubleClick={(e) => { e.stopPropagation(); propsRef.current.onFillDouble?.(); }} />
           )}
         </div>,
       );
@@ -635,7 +696,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
           {(sh.groups ?? []).filter((g) => g.axis === 'col' && g.rect.c2 + 1 === c).map((g) => (
             <button key={g.rect.c1} type="button" className="sx-gtog" data-nosel data-testid="sx-gtog" aria-label="group" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onGroupToggle?.(g); }}>{groupCollapsed(sh, g) ? '+' : '−'}</button>
           ))}
-          <i className="sx-rs" data-nosel onMouseDown={(e) => startResize('col', c, e)} onDoubleClick={() => p.onAutoFitCol(c)} />
+          <i className="sx-rs" data-nosel onPointerDown={(e) => startResize('col', c, e)} onDoubleClick={() => p.onAutoFitCol(c)} />
         </div>,
       );
     }
@@ -662,7 +723,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
           {(sh.groups ?? []).filter((g) => g.axis === 'row' && g.rect.r2 + 1 === r).map((g) => (
             <button key={g.rect.r1} type="button" className="sx-gtog" data-nosel data-testid="sx-gtog" aria-label="group" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onGroupToggle?.(g); }}>{groupCollapsed(sh, g) ? '+' : '−'}</button>
           ))}
-          <i className="sx-rs row" data-nosel onMouseDown={(e) => startResize('row', r, e)} />
+          <i className="sx-rs row" data-nosel onPointerDown={(e) => startResize('row', r, e)} />
         </div>,
       );
     }
@@ -698,7 +759,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     );
   }
 
-  const startChartDrag = (ch: SheetChart, mode: 'move' | 'se' | 'sw', e: RMouseEvent) => {
+  const startChartDrag = (ch: SheetChart, mode: 'move' | 'se' | 'sw', e: RPointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -727,6 +788,9 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       if (inGroup && mode === 'move') setGdelta({ ids: groupIds, dx: last.x - ch.x, dy: last.y - ch.y });
     };
     const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
       setCdrag(null);
@@ -734,6 +798,9 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       if (moved && inGroup && mode === 'move') propsRef.current.onChartsMove?.(groupIds, last.x - ch.x, last.y - ch.y);
       else if (moved) propsRef.current.onChartChange?.(ch.id, last);
     };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
   };
@@ -751,14 +818,14 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
             data-nosel
             data-testid="sheet-chart"
             style={{ ...side(g.x * L.z - scroll.x), top: g.y * L.z - scroll.y, width: g.w * L.z, height: g.h * L.z }}
-            onMouseDown={(e) => startChartDrag(ch, 'move', e)}
+            onPointerDown={(e) => startChartDrag(ch, 'move', e)}
             onDoubleClick={() => p.onChartOpen?.(ch.id)}
           >
             <div className="sx-chart-body">{p.renderChart?.(ch, g.w * L.z, g.h * L.z)}</div>
             {sel && (
               <>
-                <i className="sx-ch-h se" data-testid="chart-resize" onMouseDown={(e) => startChartDrag(ch, 'se', e)} />
-                <i className="sx-ch-h sw" onMouseDown={(e) => startChartDrag(ch, 'sw', e)} />
+                <i className="sx-ch-h se" data-testid="chart-resize" onPointerDown={(e) => startChartDrag(ch, 'se', e)} />
+                <i className="sx-ch-h sw" onPointerDown={(e) => startChartDrag(ch, 'sw', e)} />
               </>
             )}
           </div>
@@ -775,6 +842,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       tabIndex={0}
       onScroll={onScroll}
       onMouseDown={onMouseDown}
+      onPointerDown={onPointerDown}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest('[data-nosel]')) return;
         const hit = hitTest(e.clientX, e.clientY);
@@ -782,6 +850,8 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       }}
       onContextMenu={(e) => {
         e.preventDefault();
+        // a finger held on a cell makes the browser send this event in the middle of our press-and-drag: show the menu when the finger lifts
+        if (dragRef.current) { ctxLater.current = { hit: hitTest(e.clientX, e.clientY), x: e.clientX, y: e.clientY }; return; }
         p.onContext(hitTest(e.clientX, e.clientY), e.clientX, e.clientY);
       }}
       onKeyDown={p.onKeyDown}

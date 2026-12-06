@@ -1,6 +1,6 @@
-﻿Item,Unit,Weight
-Items sold,count,3
-Sales amount,amount,5
-Working hours,hours,2
-Training person-hours,person-hours,1
-New customers,count,2
+﻿Item,Unit,Weight,Budget
+Items sold,count,3,60000
+Sales amount,amount,5,150000
+Working hours,hours,2,40000
+Training person-hours,person-hours,1,25000
+New customers,count,2,90000

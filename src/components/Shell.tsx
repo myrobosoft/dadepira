@@ -143,9 +143,9 @@ export function Sidebar() {
 
       <div className="sidebar-foot">
         {t('sidebar.foot')}
-        <button type="button" className="about-link" data-testid="guide-open" onClick={() => openGuide()}>{t('guide.link')}</button>
-        <button type="button" className="about-link" data-testid="privacy-open" onClick={() => setPrivacy(true)}>{t('privacy.link')}</button>
-        <button type="button" className="about-link" data-testid="about-open" onClick={() => setAbout(true)}>{t('about.link')}</button>
+        <button type="button" className="about-link" data-testid="guide-open" title={t('guide.link')} onClick={() => openGuide()}>{t('guide.link')}</button>
+        <button type="button" className="about-link" data-testid="privacy-open" title={t('privacy.link')} onClick={() => setPrivacy(true)}>{t('privacy.link')}</button>
+        <button type="button" className="about-link" data-testid="about-open" title={t('about.link')} onClick={() => setAbout(true)}>{t('about.link')}</button>
       </div>
       {privacy && <PrivacyDialog onClose={() => setPrivacy(false)} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { exportPngPages, exportSvgPages, printPages } from './diagramFiles';
-import { DIAGRAM_TEMPLATES, diagramFromRows, diagramSvg } from '../core/diagram';
+import { DIAGRAM_TEMPLATES, diagramFromProcess, diagramFromRows, diagramSvg } from '../core/diagram';
 import { splitPages } from '../core/diagramPages';
 import { DiagramDesigner } from './DiagramDesigner';
 import { useStore } from '../store/store';
@@ -49,10 +49,17 @@ export function DiagramTools({ code, onCode }: { code: string; onCode: (c: strin
   const [pc, setPc] = useState('');
   const [lc, setLc] = useState('');
   const [dir, setDir] = useState<'TD' | 'LR'>('TD');
+  const [mode, setMode] = useState<'org' | 'flow'>('org');
+  const [nc, setNc] = useState('');
+  const [shc, setShc] = useState('');
+  const [lkc, setLkc] = useState('');
+  const [lac, setLac] = useState('');
+  const [warn, setWarn] = useState<string[]>([]);
   const colIdx = (name: string, fallback: number) => {
     const i = tb?.columns.findIndex((c) => c.name === name) ?? -1;
     return i >= 0 ? i : Math.min(fallback, (tb?.columns.length ?? 1) - 1);
   };
+  const optIdx = (name: string) => { const i = tb?.columns.findIndex((c) => c.name === name) ?? -1; return i >= 0 ? i : undefined; };
   const lang = useStore((s) => s.lang);
   const exportSvg = () => exportSvgPages(code, lang === 'fa', tables);
   const exportPng = () => exportPngPages(code, lang === 'fa', tables);
@@ -62,25 +69,59 @@ export function DiagramTools({ code, onCode }: { code: string; onCode: (c: strin
         <option value="">{sx('Start from a template…', 'شروع از یک الگو…')}</option>
         {DIAGRAM_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{lang === 'fa' ? t.fa : t.en}</option>)}
       </select>
-      <button className="btn sm" data-testid="p-diagram-fromtable" disabled={tables.length === 0} onClick={() => setOpen(!open)}>{sx('Build from a table (org chart)…', 'ساخت از جدول (چارت سازمانی)…')}</button>
+      <button className="btn sm" data-testid="p-diagram-fromtable" disabled={tables.length === 0} onClick={() => setOpen(!open)}>{sx('Build from a table (org chart / flowchart)…', 'ساخت از جدول (چارت سازمانی / فلوچارت)…')}</button>
       {open && tb && (
         <div className="col" style={{ gap: 4 }} data-testid="p-diagram-tablebox">
-          <select className="select sm" value={tb.name} onChange={(e) => { setTn(e.target.value); setIdc(''); setPc(''); setLc(''); }} aria-label="table">
+          <select className="select sm" value={tb.name} onChange={(e) => { setTn(e.target.value); setIdc(''); setPc(''); setLc(''); setNc(''); setShc(''); setLkc(''); setLac(''); }} aria-label="table">
             {tables.map((x) => <option key={x.name}>{x.name}</option>)}
           </select>
-          {([[sx('Id column', 'ستون شناسه'), idc, setIdc, 0], [sx('Parent (boss) column', 'ستون والد (مدیر)'), pc, setPc, 1], [sx('Label column', 'ستون عنوان'), lc, setLc, 2]] as const).map(([lab, val, set, fb]) => (
-            <label key={lab} className="label" style={{ display: 'grid', gap: 2 }}>{lab}
-              <select className="select sm" value={tb.columns[colIdx(val, fb)]?.name} onChange={(e) => set(e.target.value)}>
-                {tb.columns.map((c) => <option key={c.name}>{c.name}</option>)}
-              </select>
-            </label>
-          ))}
+          <select className="select sm" value={mode} onChange={(e) => setMode(e.target.value as 'org' | 'flow')} aria-label="kind" data-testid="p-diagram-kind">
+            <option value="org">{sx('Org chart: each row points to its boss', 'چارت سازمانی: هر ردیف به مدیرش اشاره می‌کند')}</option>
+            <option value="flow">{sx('Flowchart: each row is a step with its next step(s)', 'فلوچارت: هر ردیف یک مرحله با مرحلهٔ بعدی')}</option>
+          </select>
+          {mode === 'org' ? (
+            ([[sx('Id column', 'ستون شناسه'), idc, setIdc, 0], [sx('Parent (boss) column', 'ستون والد (مدیر)'), pc, setPc, 1], [sx('Label column', 'ستون عنوان'), lc, setLc, 2]] as const).map(([lab, val, set, fb]) => (
+              <label key={lab} className="label" style={{ display: 'grid', gap: 2 }}>{lab}
+                <select className="select sm" value={tb.columns[colIdx(val, fb)]?.name} onChange={(e) => set(e.target.value)}>
+                  {tb.columns.map((c) => <option key={c.name}>{c.name}</option>)}
+                </select>
+              </label>
+            ))
+          ) : (
+            <>
+              {([[sx('Step id column', 'ستون شناسهٔ مرحله'), idc, setIdc, 0], [sx('Description column', 'ستون شرح مرحله'), lc, setLc, 1], [sx('Next step id(s) column (comma between several)', 'ستون مرحلهٔ بعد (با ویرگول برای چند مرحله)'), nc, setNc, 2]] as const).map(([lab, val, set, fb]) => (
+                <label key={lab} className="label" style={{ display: 'grid', gap: 2 }}>{lab}
+                  <select className="select sm" value={tb.columns[colIdx(val, fb)]?.name} onChange={(e) => set(e.target.value)}>
+                    {tb.columns.map((c) => <option key={c.name}>{c.name}</option>)}
+                  </select>
+                </label>
+              ))}
+              {([[sx('Shape column (optional: start, end, decision, data…)', 'ستون شکل (اختیاری: شروع، پایان، تصمیم، داده…)'), shc, setShc], [sx('Arrow label column (optional)', 'ستون برچسب پیکان (اختیاری)'), lkc, setLkc], [sx('Lane column (optional: department / role)', 'ستون مسیر شنا (اختیاری: بخش / نقش)'), lac, setLac]] as const).map(([lab, val, set]) => (
+                <label key={lab} className="label" style={{ display: 'grid', gap: 2 }}>{lab}
+                  <select className="select sm" value={val} onChange={(e) => set(e.target.value)}>
+                    <option value="">—</option>
+                    {tb.columns.map((c) => <option key={c.name}>{c.name}</option>)}
+                  </select>
+                </label>
+              ))}
+            </>
+          )}
           <select className="select sm" value={dir} onChange={(e) => setDir(e.target.value as 'TD' | 'LR')} aria-label="direction">
             <option value="TD">{sx('Top → down', 'بالا به پایین')}</option>
             <option value="LR">{sx('Left → right', 'چپ به راست')}</option>
           </select>
-          <button className="btn sm primary" data-testid="p-diagram-build" onClick={() => { onCode(diagramFromRows(tb.rows, { id: colIdx(idc, 0), parent: colIdx(pc, 1), label: colIdx(lc, 2) }, dir)); setOpen(false); }}>{sx('Build', 'ساخت')}</button>
+          <button className="btn sm primary" data-testid="p-diagram-build" onClick={() => {
+            if (mode === 'org') { onCode(diagramFromRows(tb.rows, { id: colIdx(idc, 0), parent: colIdx(pc, 1), label: colIdx(lc, 2) }, dir)); setWarn([]); }
+            else {
+              const r = diagramFromProcess(tb.rows, { id: colIdx(idc, 0), label: colIdx(lc, 1), next: colIdx(nc, 2), shape: optIdx(shc), link: optIdx(lkc), lane: optIdx(lac) }, dir);
+              onCode(r.code); setWarn(r.warnings);
+            }
+            setOpen(false);
+          }}>{sx('Build', 'ساخت')}</button>
         </div>
+      )}
+      {warn.length > 0 && (
+        <ul className="hint" data-testid="p-diagram-warn" style={{ margin: 0, paddingInlineStart: 18 }}>{warn.slice(0, 5).map((w, i) => <li key={i}>{w}</li>)}</ul>
       )}
       <div className="row" style={{ gap: 6 }}>
         <button className="btn sm" data-testid="p-diagram-svg" onClick={exportSvg}>SVG</button>

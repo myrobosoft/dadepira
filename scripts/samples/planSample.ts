@@ -10,19 +10,19 @@ import { getState, setState } from '../../src/store/store';
 
 type Lang = 'en' | 'fa';
 
-export interface PlanNames { settings: string; settingName: string; settingValue: string; monthLabels: string[]; items: string; plan: string; item: string; unit: string; weight: string; monthNo: string; month: string; planCol: string; actual: string; recWeight: string }
+export interface PlanNames { settings: string; settingName: string; settingValue: string; monthLabels: string[]; items: string; plan: string; item: string; unit: string; weight: string; budget: string; monthNo: string; month: string; planCol: string; actual: string; recWeight: string }
 
 const TX = {
   en: {
     settings: 'Plan settings', settingName: 'Setting', settingValue: 'Value', zeroText: 'Count a zero result as reported (1 = yes, 0 = no, treat as not reported)',
-    items: 'Plan items', plan: 'Plan and actual', item: 'Item', unit: 'Unit', weight: 'Weight', monthNo: 'Month no', month: 'Month', planCol: 'Plan', actual: 'Actual', recWeight: 'Record weight',
+    items: 'Plan items', plan: 'Plan and actual', item: 'Item', unit: 'Unit', weight: 'Weight', budget: 'Budget', monthNo: 'Month no', month: 'Month', planCol: 'Plan', actual: 'Actual', recWeight: 'Record weight',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     units: { count: 'count', amount: 'amount', hours: 'hours', pdh: 'person-hours' },
     names: ['Items sold', 'Sales amount', 'Working hours', 'Training person-hours', 'New customers'],
   },
   fa: {
     settings: 'تنظیمات برنامه', settingName: 'تنظیم', settingValue: 'مقدار', zeroText: 'عملکرد صفر هم ثبت‌شده حساب شود (۱ = بله، ۰ = خیر، ثبت‌نشده فرض شود)',
-    items: 'اقلام برنامه', plan: 'برنامه و عملکرد', item: 'قلم', unit: 'واحد', weight: 'وزن', monthNo: 'شمارهٔ ماه', month: 'ماه', planCol: 'برنامه', actual: 'عملکرد', recWeight: 'وزن ثبت',
+    items: 'اقلام برنامه', plan: 'برنامه و عملکرد', item: 'قلم', unit: 'واحد', weight: 'وزن', budget: 'بودجه', monthNo: 'شمارهٔ ماه', month: 'ماه', planCol: 'برنامه', actual: 'عملکرد', recWeight: 'وزن ثبت',
     months: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
     units: { count: 'تعداد', amount: 'مبلغ', hours: 'ساعت', pdh: 'نفر-ساعت' },
     names: ['قلم جنس فروخته‌شده', 'مبلغ فروش', 'ساعت کار', 'نفر-ساعت آموزش', 'مشتری جدید'],
@@ -37,20 +37,20 @@ function rng(seed: number): () => number { let s = seed; return () => { s = (s *
 /** The two tables: items (unit + weight) and plan/actual rows (one per item and month). Actuals are filled up to `reported` months. */
 export function buildPlanTables(lang: Lang, reported = 8): { items: Table; plan: Table; settings: Table; names: PlanNames } {
   const T = TX[lang];
-  const names: PlanNames = { settings: T.settings, settingName: T.settingName, settingValue: T.settingValue, monthLabels: T.months.map((m, i) => `${pad(i + 1)} ${m}`), items: T.items, plan: T.plan, item: T.item, unit: T.unit, weight: T.weight, monthNo: T.monthNo, month: T.month, planCol: T.planCol, actual: T.actual, recWeight: T.recWeight };
+  const names: PlanNames = { settings: T.settings, settingName: T.settingName, settingValue: T.settingValue, monthLabels: T.months.map((m, i) => `${pad(i + 1)} ${m}`), budget: T.budget, items: T.items, plan: T.plan, item: T.item, unit: T.unit, weight: T.weight, monthNo: T.monthNo, month: T.month, planCol: T.planCol, actual: T.actual, recWeight: T.recWeight };
   // yearly target, seasonality (sums to 1), weight
-  const defs: { name: string; unit: string; target: number; weight: number; season: number[]; integer: boolean }[] = [
-    { name: T.names[0], unit: T.units.count, target: 120, weight: 3, season: [4, 5, 7, 9, 10, 10, 9, 8, 10, 11, 9, 8], integer: true },
-    { name: T.names[1], unit: T.units.amount, target: 200, weight: 5, season: [5, 6, 7, 8, 9, 9, 9, 9, 9, 10, 10, 9], integer: false },
-    { name: T.names[2], unit: T.units.hours, target: 400, weight: 2, season: [8, 8, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8], integer: true },
-    { name: T.names[3], unit: T.units.pdh, target: 500, weight: 1, season: [0, 8, 10, 12, 12, 8, 6, 12, 14, 10, 8, 0], integer: true },
-    { name: T.names[4], unit: T.units.count, target: 24, weight: 2, season: [6, 6, 8, 8, 8, 8, 8, 9, 9, 10, 10, 10], integer: true },
+  const defs: { budget: number; name: string; unit: string; target: number; weight: number; season: number[]; integer: boolean }[] = [
+    { budget: 60000, name: T.names[0], unit: T.units.count, target: 120, weight: 3, season: [4, 5, 7, 9, 10, 10, 9, 8, 10, 11, 9, 8], integer: true },
+    { budget: 150000, name: T.names[1], unit: T.units.amount, target: 200, weight: 5, season: [5, 6, 7, 8, 9, 9, 9, 9, 9, 10, 10, 9], integer: false },
+    { budget: 40000, name: T.names[2], unit: T.units.hours, target: 400, weight: 2, season: [8, 8, 8, 8, 9, 9, 9, 9, 8, 8, 8, 8], integer: true },
+    { budget: 25000, name: T.names[3], unit: T.units.pdh, target: 500, weight: 1, season: [0, 8, 10, 12, 12, 8, 6, 12, 14, 10, 8, 0], integer: true },
+    { budget: 90000, name: T.names[4], unit: T.units.count, target: 24, weight: 2, season: [6, 6, 8, 8, 8, 8, 8, 9, 9, 10, 10, 10], integer: true },
   ];
   const r = rng(20261120);
   const items: Table = {
     name: T.items,
-    columns: [{ name: T.item, type: 'text' }, { name: T.unit, type: 'text' }, { name: T.weight, type: 'real' }],
-    rows: defs.map((d) => [d.name, d.unit, d.weight] as Cell[]),
+    columns: [{ name: T.item, type: 'text' }, { name: T.unit, type: 'text' }, { name: T.weight, type: 'real' }, { name: T.budget, type: 'real' }],
+    rows: defs.map((d) => [d.name, d.unit, d.weight, d.budget] as Cell[]),
   };
   const rows: Cell[][] = [];
   for (const d of defs) {
@@ -88,6 +88,7 @@ function monthCols(n: PlanNames, valueExpr: string): string {
 /** The queries behind the dashboard. They are plain SQL, visible and editable in the Queries section. */
 export function planQueries(n: PlanNames, tr: Record<string, string>): { key: string; name: string; sql: string }[] {
   const I = qi(n.items), P = qi(n.plan);
+  const budget = qi(n.budget);
   const [item, unit, weight, monthNo, month, plan, actual, rweight] = [n.item, n.unit, n.weight, n.monthNo, n.month, n.planCol, n.actual, n.recWeight].map(qi);
   // every record (item × month) has its own weight (empty = 1, 0 = the record is left out): it scales how much that month's plan and result count in the cumulative / year / total figures
   const RW = `COALESCE(p.${rweight}, 1)`;
@@ -115,7 +116,7 @@ FROM (${base}) ORDER BY it, mn`,
   CASE WHEN SUM(${RA} * ${RW}) IS NULL OR SUM(CASE WHEN ${RA} IS NOT NULL THEN p.${plan} * ${RW} END) = 0 THEN '${tr.stNone}'
        WHEN 100.0 * SUM(${RA} * ${RW}) / SUM(CASE WHEN ${RA} IS NOT NULL THEN p.${plan} * ${RW} END) >= 95 THEN '${tr.stGreen}'
        WHEN 100.0 * SUM(${RA} * ${RW}) / SUM(CASE WHEN ${RA} IS NOT NULL THEN p.${plan} * ${RW} END) >= 80 THEN '${tr.stYellow}'
-       ELSE '${tr.stRed}' END AS ${qi(tr.status)}
+       ELSE '${tr.stRed}' END AS ${qi(tr.status)}, i.${budget}
 FROM ${I} i JOIN ${P} p ON p.${item} = i.${item} GROUP BY i.${item} ORDER BY i.rowid`,
     },
     {

@@ -1,10 +1,10 @@
 name: Android APK
-# Builds an installable APK of the Tauri app. Run it by hand (Actions ▸ Android APK ▸ Run workflow) or by pushing a v* tag.
+# Builds an installable APK of the Tauri app. Run it by hand: Actions ▸ Android APK ▸ Run workflow. (It no longer starts on every tag:
+# this build is still experimental and a failure must not spoil a normal release.)
 # Signing: add these repository secrets to sign with your own key (keep the same key for every update):
 #   ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
 # Without them a throw-away debug key is generated: the APK installs fine but cannot be updated over a build signed by another key.
 on:
-  push: { tags: ['v*'] }
   workflow_dispatch:
 permissions: { contents: write }
 env:
@@ -20,7 +20,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
       - name: Android SDK pieces
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}"
+        shell: bash
+        run: |
+          set -euxo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"; java -version; which sdkmanager
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}"
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-linux-android,armv7-linux-androideabi' }
       - uses: swatinem/rust-cache@v2

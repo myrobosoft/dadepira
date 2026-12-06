@@ -633,15 +633,15 @@ export function PlanItemDialog({ tables, onClose }: { tables: Table[]; onClose: 
   const f = useMemo(() => findPlanTables(tables), [tables]);
   const [it, setIt] = useState(f.items[0]?.name ?? '');
   const [pl, setPl] = useState(f.plan[0]?.name ?? '');
-  const [name, setName] = useState(''), [unit, setUnit] = useState(''), [weight, setWeight] = useState('1'), [target, setTarget] = useState('');
+  const [name, setName] = useState(''), [unit, setUnit] = useState(''), [weight, setWeight] = useState('1'), [budget, setBudget] = useState(''), [target, setTarget] = useState('');
   const [whole, setWhole] = useState(true);
   const [even, setEven] = useState(true);
   const [shares, setShares] = useState<string[]>(Array(12).fill('1'));
   const items = tables.find((x) => x.name === it);
   const units = useMemo(() => [...new Set((items?.rows ?? []).map((r) => String(r[1])).filter(Boolean))], [items]);
-  const ERR: Record<string, [string, string]> = { no_name: ['Enter the item name.', 'نام قلم را وارد کنید.'], exists: ['An item with this name already exists.', 'قلمی با این نام هست.'], bad_target: ['The yearly target must be a number above 0.', 'هدف سالانه باید عددی بزرگ‌تر از صفر باشد.'], bad_weight: ['The weight must be a number above 0.', 'وزن باید عددی بزرگ‌تر از صفر باشد.'], bad_season: ['Shares: twelve numbers, not all zero.', 'سهم ماه‌ها: ۱۲ عدد که همه صفر نباشند.'], bad_tables: ['Choose the items table and the plan table.', 'جدول اقلام و جدول برنامه را انتخاب کنید.'] };
+  const ERR: Record<string, [string, string]> = { no_name: ['Enter the item name.', 'نام قلم را وارد کنید.'], exists: ['An item with this name already exists.', 'قلمی با این نام هست.'], bad_target: ['The yearly target must be a number above 0.', 'هدف سالانه باید عددی بزرگ‌تر از صفر باشد.'], bad_budget: ['The budget must be a number, 0 or more.', 'بودجه باید عدد ۰ یا بیشتر باشد.'], bad_weight: ['The weight must be a number above 0.', 'وزن باید عددی بزرگ‌تر از صفر باشد.'], bad_season: ['Shares: twelve numbers, not all zero.', 'سهم ماه‌ها: ۱۲ عدد که همه صفر نباشند.'], bad_tables: ['Choose the items table and the plan table.', 'جدول اقلام و جدول برنامه را انتخاب کنید.'] };
   const go = () => {
-    const r = addPlanItemAction(it, pl, { name, unit, weight: Number(weight), target: Number(target), season: even ? null : shares.map(Number), whole });
+    const r = addPlanItemAction(it, pl, { name, unit, weight: Number(weight), target: Number(target), season: even ? null : shares.map(Number), whole, budget: budget.trim() === '' ? null : Number(budget) });
     if ('error' in r) toast('error', s(...(ERR[r.error] ?? ['Not possible.', 'ممکن نشد.']))); else { toast('success', `${s('Item added with 12 months:', 'قلم با ۱۲ ماه اضافه شد:')} ${name.trim()}`); onClose(); }
   };
   if (!f.items.length || !f.plan.length) return (
@@ -662,6 +662,7 @@ export function PlanItemDialog({ tables, onClose }: { tables: Table[]; onClose: 
           <datalist id="pi-units">{units.map((u) => <option key={u} value={u} />)}</datalist>
           <input className="input" type="number" min="0" step="any" style={{ width: 90 }} data-testid="pi-weight" aria-label={s('Weight', 'وزن')} placeholder={s('Weight', 'وزن')} value={weight} onChange={(e) => setWeight(e.target.value)} />
         </div>
+        {items?.columns.length === 4 && <input className="input" type="number" min="0" step="any" data-testid="pi-budget" placeholder={s('Yearly budget (money needed, optional)', 'بودجهٔ سالانه (پول لازم، اختیاری)')} aria-label={s('Budget', 'بودجه')} value={budget} onChange={(e) => setBudget(e.target.value)} />}
         <input className="input" type="number" min="0" step="any" data-testid="pi-target" placeholder={s('Yearly target', 'هدف سالانه')} aria-label={s('Yearly target', 'هدف سالانه')} value={target} onChange={(e) => setTarget(e.target.value)} />
         <label className="check"><input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} />{s('Whole numbers per month', 'عدد صحیح برای هر ماه')}</label>
         <label className="check"><input type="checkbox" data-testid="pi-even" checked={even} onChange={(e) => setEven(e.target.checked)} />{s('Same plan every month', 'برنامهٔ همهٔ ماه‌ها برابر')}</label>

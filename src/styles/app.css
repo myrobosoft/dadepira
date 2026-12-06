@@ -332,10 +332,16 @@ button {
   .nav-label,
   .brand-name,
   .soon,
-  .sidebar-foot,
   .nav-item .count {
     display: none;
   }
+  /* narrow window: the bottom links stay reachable as three small round buttons (they used to vanish, About with them) */
+  .sidebar-foot { padding: 8px 0 0; font-size: 0; text-align: center; }
+  .sidebar-foot .about-link { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 4px auto 0; border: 1px solid var(--border); border-radius: 50%; font-size: 0; text-decoration: none; opacity: .85; }
+  .sidebar-foot .about-link::before { font-size: 15px; line-height: 1; }
+  .sidebar-foot [data-testid="guide-open"]::before { content: '?'; }
+  .sidebar-foot [data-testid="privacy-open"]::before { content: '🔒'; font-size: 13px; }
+  .sidebar-foot [data-testid="about-open"]::before { content: 'i'; font-style: italic; font-weight: 700; }
   .nav-item {
     justify-content: center;
   }
@@ -2130,11 +2136,12 @@ div.sx-active { position: absolute; border: 2px solid var(--accent); pointer-eve
 div.sx-marquee { position: absolute; border: 2px dashed var(--accent); pointer-events: none; box-sizing: border-box; animation: sx-march 0.9s linear infinite; }
 @keyframes sx-march { to { border-color: var(--text-3); } }
 div.sx-fillprev { position: absolute; border: 1px dashed var(--text-2); pointer-events: none; box-sizing: border-box; }
-.sx-handle { position: absolute; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--surface); cursor: crosshair; box-sizing: border-box; z-index: 3; }
+.sx-chart, .sx-ch-h { touch-action: none; }
+.sx-handle { touch-action: none; position: absolute; width: 8px; height: 8px; background: var(--accent); border: 1px solid var(--surface); cursor: crosshair; box-sizing: border-box; z-index: 3; }
 .sx-ch, .sx-rh { position: absolute; box-sizing: border-box; background: var(--surface-2); color: var(--text-2); display: flex; align-items: center; justify-content: center; font-size: 12px; border-inline-end: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); cursor: default; }
 .sx-ch.on, .sx-rh.on { background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); color: var(--accent); font-weight: 600; }
 .sx-ch.whole, .sx-rh.whole { background: var(--accent); color: var(--on-accent); }
-.sx-rs { position: absolute; z-index: 4; }
+.sx-rs { position: absolute; z-index: 4; touch-action: none; }
 .sx-ch .sx-rs { inset-inline-end: -3px; top: 0; bottom: 0; width: 7px; cursor: col-resize; }
 .sx-rh .sx-rs.row { inset-inline: 0; bottom: -3px; top: auto; height: 7px; width: auto; cursor: row-resize; }
 .sx-corner { position: absolute; background: var(--surface-2); border-inline-end: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); box-sizing: border-box; z-index: 2; }
@@ -2872,6 +2879,11 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 
 /* Touch screens: bigger tap targets without changing how the desktop looks */
 @media (pointer: coarse) {
+  /* sheet: fingers need big targets for the fill handle and the row / column edges */
+  .sx-handle { width: 14px; height: 14px; border-radius: 50%; margin: -3px; }
+  .sx-handle::after { content: ''; position: absolute; inset: -16px; }
+  .sx-ch .sx-rs { width: 22px; inset-inline-end: -11px; }
+  .sx-rh .sx-rs.row { height: 22px; bottom: -11px; }
   .btn.sm, .btn.icon-only, .sort, select.chip, .panel-toggle, .theme-tile, .file-square, .about-link { min-height: 34px; min-width: 34px; }
   .btn.sm { padding-inline: 12px; }
   .about-link { display: inline-flex; align-items: center; }
@@ -3034,3 +3046,15 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .sorter-thumb { padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; overflow: hidden; display: block; }
 .sorter-thumb .slide-frame { pointer-events: none; }
 .sorter-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+/* ------------------------------------------------------------ touch screens */
+/* Things that only appeared when the mouse hovered are always visible without a mouse; things that are dragged with a finger
+   must not be taken over by page scrolling (otherwise the browser cancels the drag). */
+@media (hover: none) {
+  .present-hud { opacity: .85; }
+  .table-item .del { opacity: .7; }
+  .rel-col .port { opacity: .75; }
+  .sheet td.rownum .rm { display: inline-flex; }
+}
+.slide-el.editable, .rel-head, .rel-col .port { touch-action: none; }
+[data-testid="dg-canvas"] [data-testid="dg-node"], [data-testid="dg-canvas"] circle, [data-testid="dg-canvas"] [data-testid="dg-edge"] { touch-action: none; }
