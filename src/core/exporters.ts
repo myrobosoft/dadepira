@@ -1,16 +1,32 @@
 import { isTauri, saveBytesNative } from './tauri';
 import type { Cell } from './types';
 
-function csvField(v: Cell | undefined): string {
+const CSV_SAFE_KEY = 'dadepira.csvSafe';
+/** Opt-in: CSV text that Excel could run as a formula (starts with = + - @ tab or CR) gets a leading apostrophe. Off by default (it changes the exported text). */
+export function csvSafe(): boolean {
+  try { return localStorage.getItem(CSV_SAFE_KEY) === '1'; } catch { return false; }
+}
+export function setCsvSafe(on: boolean): void {
+  try { if (on) localStorage.setItem(CSV_SAFE_KEY, '1'); else localStorage.removeItem(CSV_SAFE_KEY); } catch { /* ignore */ }
+}
+/** Neutralises a text cell that Excel/Sheets would read as a formula. Plain numbers (-5, +98912…) are left alone. */
+export function csvNeutralize(s: string): string {
+  if (!/^[=+\-@\t\r]/.test(s)) return s;
+  const n = s.replace(/,/g, '');
+  if (n.trim() !== '' && isFinite(+n)) return s;
+  return `'${s}`;
+}
+
+function csvField(v: Cell | undefined, safe = false): string {
   if (v === null || v === undefined) return '';
-  const s = String(v);
+  const s = safe && typeof v === 'string' ? csvNeutralize(v) : String(v);
   return /[",\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /** CSV with a UTF-8 BOM by default so Excel opens Persian text correctly. */
-export function toCsv(columns: string[], rows: Cell[][], withBom = true): string {
-  const lines = [columns.map(csvField).join(',')];
-  for (const r of rows) lines.push(r.map(csvField).join(','));
+export function toCsv(columns: string[], rows: Cell[][], withBom = true, safe = csvSafe()): string {
+  const lines = [columns.map((c) => csvField(c, safe)).join(',')];
+  for (const r of rows) lines.push(r.map((c) => csvField(c, safe)).join(','));
   return (withBom ? '﻿' : '') + lines.join('\r\n') + '\r\n';
 }
 
@@ -63,5 +79,6 @@ export function downloadText(fileName: string, text: string, mime: string): void
 }
 
 export function safeFileName(name: string): string {
-  return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim() || 'export';
+  const n = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').trim();
+  return (n.length > 120 ? n.slice(0, 120).trim() : n) || 'export';
 }

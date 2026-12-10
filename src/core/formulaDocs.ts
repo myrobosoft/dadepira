@@ -18,6 +18,9 @@ export interface FnDoc {
 
 /** Meaning of the usual parameter names (used when a function does not describe its own). */
 export const PARAM_HELP: Record<string, [string, string]> = {
+  difficulty: ['1/easy, 2/medium, 3/hard or 4/expert', '۱/easy، ۲/medium، ۳/hard یا ۴/expert'],
+  seed: ['A whole number: the same seed always gives the same puzzle (leave out for a random one)', 'یک عدد صحیح: seed یکسان همیشه جدول یکسان می‌دهد (برای جدول تصادفی خالی بگذارید)'],
+  grid: ['A 9×9 range (blank or 0 = empty cell)', 'یک محدودهٔ ۹×۹ (خالی یا ۰ = خانهٔ خالی)'],
   matrix: ['Decision matrix: a row per alternative, a column per criterion (numbers only, no headers)', 'ماتریس تصمیم: هر گزینه یک ردیف، هر معیار یک ستون (فقط عدد، بدون عنوان)'],
   weights: ['Criteria weights, one per column (they are normalised to sum 1; omitted = equal)', 'وزن معیارها، یکی برای هر ستون (به مجموع ۱ نرمال می‌شوند؛ اگر نباشد برابر)'],
   types: ['"benefit" (more is better) or "cost" (less is better) per column, or one value for all', '«benefit» (بیشتر بهتر) یا «cost» (کمتر بهتر) برای هر ستون، یا یک مقدار برای همه'],
@@ -301,6 +304,10 @@ PRICEDISC|settle, maturity, discount, redemption, [basis]|Price of a discounted 
 YIELDDISC|settle, maturity, price, redemption, [basis]|Yield of a discounted security.|بازده اوراق تنزیلی.
 PRICEMAT|settle, maturity, issue, rate, yld, [basis]|Price of a security paying at maturity.|قیمت اوراق با پرداخت در سررسید.
 YIELDMAT|settle, maturity, issue, rate, price, [basis]|Yield of a security paying at maturity.|بازده اوراق با پرداخت در سررسید.
+ODDFPRICE|settle, maturity, issue, first_coupon, rate, yld, redemption, frequency, [basis]|Price per 100 of a security with an odd (short or long) first coupon period.|قیمت هر ۱۰۰ واحد اوراقی که دورهٔ کوپن اول آن کوتاه یا بلند (غیرعادی) است.
+ODDFYIELD|settle, maturity, issue, first_coupon, rate, price, redemption, frequency, [basis]|Yield of a security with an odd first coupon period.|بازده اوراقی که دورهٔ کوپن اول آن غیرعادی است.
+ODDLPRICE|settle, maturity, last_interest, rate, yld, redemption, frequency, [basis]|Price per 100 of a security with an odd last coupon period.|قیمت هر ۱۰۰ واحد اوراقی که دورهٔ کوپن آخر آن غیرعادی است.
+ODDLYIELD|settle, maturity, last_interest, rate, price, redemption, frequency, [basis]|Yield of a security with an odd last coupon period.|بازده اوراقی که دورهٔ کوپن آخر آن غیرعادی است.
 COMBIN|number, chosen|Number of combinations.|تعداد ترکیب‌ها.
 COMBINA|number, chosen|Combinations with repetition.|ترکیب با تکرار.
 PERMUT|number, chosen|Number of permutations.|تعداد جایگشت‌ها.
@@ -480,7 +487,64 @@ TOROW|array, [ignore], [by_col]|Array to a single row.|تبدیل آرایه ب�
 WRAPROWS|vector, wrap_count, [pad]|Wraps a vector into rows.|شکستن بردار به سطرهایی با طول مشخص.
 WRAPCOLS|vector, wrap_count, [pad]|Wraps a vector into columns.|شکستن بردار به ستون‌هایی با طول مشخص.
 EXPAND|array, rows, [cols], [pad]|Expands an array to a size.|بزرگ‌کردن آرایه تا اندازهٔ مشخص.
+BESSELI|x, n|Modified Bessel function In(x).|تابع بسل اصلاح‌شده In(x).
+BESSELJ|x, n|Bessel function Jn(x).|تابع بسل Jn(x).
+BESSELK|x, n|Modified Bessel function Kn(x) (x > 0).|تابع بسل اصلاح‌شده Kn(x) (x بزرگ‌تر از ۰).
+BESSELY|x, n|Bessel function Yn(x) (x > 0).|تابع بسل Yn(x) (x بزرگ‌تر از ۰).
+BIN2OCT|text, [places]|Binary to octal.|دودویی به هشت‌هشتی.
+OCT2BIN|text, [places]|Octal to binary.|هشت‌هشتی به دودویی.
+OCT2HEX|text, [places]|Octal to hexadecimal.|هشت‌هشتی به شانزده‌شانزدهی.
+HEX2OCT|text, [places]|Hexadecimal to octal.|شانزده‌شانزدهی به هشت‌هشتی.
+PERCENTOF|subset, total|Sum of subset as a share of the sum of total.|سهم مجموع زیرمجموعه از مجموع کل.
+PCTCHANGE|new, old|Relative change from old to new, e.g. 0.25 = +25 % (format the cell as %). Old = 0 gives #DIV/0!.|درصد تغییر از قدیم به جدید، مثلاً ۰٫۲۵ یعنی ۲۵٪ افزایش (سلول را درصد کنید). اگر قدیم صفر باشد #DIV/0! می‌دهد.
+BETADIST|x, alpha, beta, [A], [B]|Cumulative beta distribution (older name of BETA.DIST).|توزیع بتای تجمعی (نام قدیمی BETA.DIST).
+LOGEST|known_y, [known_x], [const], [stats]|Exponential curve y = b·m^x: returns m and b.|برازش منحنی نمایی y = b·m^x؛ مقادیر m و b را برمی‌گرداند.
+ISREF|value|TRUE when the argument is a cell reference.|اگر آرگومان ارجاع به سلول باشد درست است.
+AREAS|reference|Number of areas in a reference.|تعداد ناحیه‌های یک ارجاع.
+CELL|info_type, [reference]|Information about a cell: "address", "row", "col", "contents" or "type".|اطلاعات یک سلول: «address»، «row»، «col»، «contents» یا «type».
+TRIMRANGE|range, [trim_rows], [trim_cols]|Removes empty rows/columns from the edges of a range (0 none, 1 start, 2 end, 3 both).|حذف سطرها و ستون‌های خالی لبهٔ محدوده (۰ هیچ، ۱ ابتدا، ۲ انتها، ۳ هر دو).
+IMSIN|z|Sine of a complex number.|سینوس عدد مختلط.
+IMCOS|z|Cosine of a complex number.|کسینوس عدد مختلط.
+IMTAN|z|Tangent of a complex number.|تانژانت عدد مختلط.
+IMCOT|z|Cotangent of a complex number.|کتانژانت عدد مختلط.
+IMSEC|z|Secant of a complex number.|سکانت عدد مختلط.
+IMCSC|z|Cosecant of a complex number.|کسکانت عدد مختلط.
+IMSINH|z|Hyperbolic sine of a complex number.|سینوس هیپربولیک عدد مختلط.
+IMCOSH|z|Hyperbolic cosine of a complex number.|کسینوس هیپربولیک عدد مختلط.
+IMSECH|z|Hyperbolic secant of a complex number.|سکانت هیپربولیک عدد مختلط.
+IMCSCH|z|Hyperbolic cosecant of a complex number.|کسکانت هیپربولیک عدد مختلط.
+IMLOG10|z|Base-10 logarithm of a complex number.|لگاریتم در مبنای ۱۰ عدد مختلط.
+IMLOG2|z|Base-2 logarithm of a complex number.|لگاریتم در مبنای ۲ عدد مختلط.
+LEFTB|text, [num_bytes]|Like LEFT (counts characters; no double-byte languages here).|مانند LEFT (بر پایهٔ نویسه).
+RIGHTB|text, [num_bytes]|Like RIGHT.|مانند RIGHT.
+MIDB|text, start, length|Like MID.|مانند MID.
+LENB|text|Like LEN.|مانند LEN.
+FINDB|find_text, within_text, [start]|Like FIND.|مانند FIND.
+SEARCHB|find_text, within_text, [start]|Like SEARCH.|مانند SEARCH.
+REPLACEB|old_text, start, length, new_text|Like REPLACE.|مانند REPLACE.
+PHONETIC|reference|Text of the cell (no furigana).|متن سلول (بدون فوریگانا).
+ENCODEURL|text|Encodes text for use in a web address.|رمزگذاری متن برای استفاده در نشانی وب.
+ASC|text|Full-width Latin letters/digits to normal width.|تبدیل حروف و ارقام لاتین تمام‌عرض به عرض معمولی.
+DBCS|text|Normal-width Latin letters/digits to full width.|تبدیل حروف و ارقام لاتین به تمام‌عرض.
+JIS|text|Same as DBCS.|مانند DBCS.
+FORMATNUMBER|value, [digits], [leading_zero], [parentheses], [group]|Formats a number as text with thousands separators.|قالب‌بندی عدد به متن با جداکنندهٔ هزارگان.
+AMORLINC|cost, date_purchased, first_period, salvage, period, rate, [basis]|French straight-line depreciation for a period.|استهلاک خطی (روش فرانسوی) برای یک دوره.
+AMORDEGRC|cost, date_purchased, first_period, salvage, period, rate, [basis]|French declining-balance depreciation for a period.|استهلاک نزولی (روش فرانسوی) برای یک دوره.
+VDB|cost, salvage, life, start_period, end_period, [factor], [no_switch]|Depreciation between two periods (declining balance, switching to straight line).|استهلاک بین دو دوره (نزولی با تغییر به خط مستقیم).
+WEBSERVICE|url|Text returned by a web address (needs Internet functions turned on in About). Shows #GETTING_DATA while loading.|متنی که یک نشانی وب برمی‌گرداند (در «دربارهٔ ما» باید توابع اینترنتی روشن باشد). هنگام بارگیری #GETTING_DATA نشان می‌دهد.
+FILTERXML|xml, xpath|Picks values out of XML text with an XPath expression (e.g. of WEBSERVICE).|استخراج مقدار از متن XML با عبارت XPath (مثلاً خروجی WEBSERVICE).
+TRANSLATE|text, [source], [target]|Translates text (needs Internet functions). Languages are codes such as en, fa, de; source is detected when left out, target defaults to the app language.|ترجمهٔ متن (نیاز به توابع اینترنتی). زبان‌ها کد مثل en، fa، de هستند؛ مبدأ در صورت نبودن تشخیص داده می‌شود و مقصد زبان برنامه است.
+DETECTLANGUAGE|text|Guesses the language code of a text (works offline; by script and common words).|حدس کد زبان یک متن (آفلاین؛ بر اساس خط و واژه‌های رایج).
+STOCKHISTORY|symbol, start, [end], [interval], [headers], [props…]|Historical prices from Stooq (needs Internet functions). interval 0 day/1 week/2 month; props 0 Date, 1 Close, 2 Open, 3 High, 4 Low, 5 Volume.|قیمت‌های تاریخی از Stooq (نیاز به توابع اینترنتی). interval ۰ روز/۱ هفته/۲ ماه؛ props ۰ تاریخ، ۱ پایانی، ۲ بازگشایی، ۳ بیشینه، ۴ کمینه، ۵ حجم.
+EUROCONVERT|number, source, target, [full_precision], [triangulation]|Converts between the euro and the old euro-zone currencies (DEM, FRF, ITL, …) at the fixed rates.|تبدیل بین یورو و ارزهای قدیمی منطقهٔ یورو (DEM، FRF، ITL، …) با نرخ‌های ثابت.
+INFO|type_text|System information: "osversion", "recalc", "release", "system", "origin", "directory".|اطلاعات سیستم: «osversion»، «recalc»، «release»، «system»، «origin»، «directory».
+BAHTTEXT|number|Writes an amount in Thai baht words.|مبلغ را به حروف بات تایلند می‌نویسد.
+AI|prompt, [context…]|Asks the AI service you chose (About → AI service, with your own API key). context = cells or ranges sent along with the prompt. The answer is remembered on this device.|از سرویس هوش مصنوعی‌ای که خودتان انتخاب کرده‌اید می‌پرسد («دربارهٔ ما ← سرویس هوش مصنوعی» با کلید API خودتان). context = سلول‌ها یا محدوده‌هایی که همراه پرسش فرستاده می‌شوند. پاسخ روی همین دستگاه نگه داشته می‌شود.
+COPILOT|prompt, [context…]|Same as AI.|مانند AI.
+AI_LIST|prompt, [context…]|Like AI, but the answer is spread down the column, one item per cell.|مانند AI، ولی پاسخ در ستون پخش می‌شود و هر مورد در یک سلول می‌آید.
 RANDARRAY|[rows], [cols], [min], [max], [integer]|Array of random numbers.|آرایه‌ای از اعداد تصادفی.
+SUDOKU|[difficulty], [seed]|A 9×9 Sudoku puzzle with exactly one solution (empty cells are blank). difficulty: 1/easy, 2/medium, 3/hard, 4/expert. Same seed = same puzzle; no seed = a new puzzle each recalculation. Copy → Paste values to play.|یک جدول سودوکوی ۹×۹ با یک جواب یکتا (خانه‌های خالی تهی‌اند). difficulty: ۱/easy، ۲/medium، ۳/hard، ۴/expert. seed یکسان = جدول یکسان؛ بدون seed با هر محاسبه جدول تازه. برای بازی: کپی ← چسباندن مقادیر.
+SUDOKU_SOLVE|grid|Solves a 9×9 Sudoku grid (blank or 0 = empty). #NUM! when it has no solution.|حل جدول سودوکوی ۹×۹ (خالی یا ۰ = خانهٔ خالی). اگر جواب نداشته باشد #NUM!.
 XMATCH|value, array, [match_mode], [search_mode]|Position of a value (exact/approximate, either direction).|جایگاه یک مقدار (دقیق/تقریبی، از هر جهت).
 TEXTSPLIT|text, col_delim, [row_delim]|Splits text into an array.|شکستن متن به آرایه.
 TEXTBEFORE|text, delimiter, [n]|Text before a delimiter.|متن پیش از جداکننده.

@@ -1,7 +1,9 @@
 // PowerPoint (.pptx) export without any library: OOXML parts written by hand and zipped with the xlsx ZIP writer.
 import { zipStore } from './xlsx';
 import { FONT_STACKS } from './deckThemes';
+import { slideTheme } from './slideBg';
 import { listItems } from './slideRich';
+import { isDeckLink, slideJump, webLink } from './slideLink';
 import type { DeckTheme, Presentation, Slide, SlideEl, SlideShape, SlideTable, SlideText } from './types';
 
 const EMU = 6350; // 1 slide unit (1920 wide) = 6350 EMU → 13.333 in
@@ -71,7 +73,7 @@ export interface PptxOptions {
   fa?: boolean;
 }
 
-interface Ctx { th: DeckTheme; media: { name: string; data: Uint8Array }[]; rels: string[]; nextId: number; pictures: Map<string, Uint8Array>; fa: boolean }
+interface Ctx { cur?: number; total?: number; th: DeckTheme; media: { name: string; data: Uint8Array }[]; rels: string[]; nextId: number; pictures: Map<string, Uint8Array>; fa: boolean }
 
 const fontOf = (th: DeckTheme, role: 'title' | 'body'): string => {
   const id = role === 'title' ? th.fontTitle : th.fontBody;
@@ -83,9 +85,24 @@ function xfrm(r: { x: number; y: number; w: number; h: number }, rot?: number, t
   return `<${tag}${rot ? ` rot="${Math.round(rot * 60000)}"` : ''}><a:off x="${e(r.x)}" y="${e(r.y)}"/><a:ext cx="${Math.max(1, e(r.w))}" cy="${Math.max(1, e(r.h))}"/></${tag}>`;
 }
 
+/** <a:hlinkClick> for a web link, or a jump to another slide of the deck ("#next", "#slide:N"…) */
+function linkTag(c: Ctx, link: string | undefined): string {
+  if (!link) return '';
+  const id = `rId${c.rels.length + 2}`;
+  if (isDeckLink(link)) {
+    const to = slideJump(link, c.cur ?? 0, c.total ?? 1);
+    if (to === null) return '';
+    c.rels.push(`<Relationship Id="${id}" Type="${REL}/slide" Target="slide${to + 1}.xml"/>`);
+    return `<a:hlinkClick r:id="${id}" action="ppaction://hlinksldjump"/>`;
+  }
+  const w = webLink(link);
+  if (!w) return '';
+  c.rels.push(`<Relationship Id="${id}" Type="${REL}/hyperlink" Target="${esc(w)}" TargetMode="External"/>`);
+  return `<a:hlinkClick r:id="${id}"/>`;
+}
+
 function runProps(c: Ctx, o: { size: number; bold: boolean; italic: boolean; color: string; font: string; link?: string; rtl: boolean }): string {
-  let link = '';
-  if (o.link) { const id = `rId${c.rels.length + 2}`; c.rels.push(`<Relationship Id="${id}" Type="${REL}/hyperlink" Target="${esc(o.link)}" TargetMode="External"/>`); link = `<a:hlinkClick r:id="${id}"/>`; }
+  const link = linkTag(c, o.link);
   return `<a:rPr lang="${o.rtl ? 'fa-IR' : 'en-US'}" sz="${Math.max(100, Math.round(o.size * 50))}" b="${o.bold ? 1 : 0}" i="${o.italic ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${o.color}"/></a:solidFill><a:latin typeface="${esc(o.font)}"/><a:cs typeface="${esc(o.font)}"/>${link}</a:rPr>`;
 }
 
@@ -119,7 +136,7 @@ function shapeXml(c: Ctx, el: SlideShape, id: number): string {
     ? `<p:txBody><a:bodyPr anchor="ctr" wrap="square"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r>${runProps(c, { size: st.textSize ?? 36, bold: !!st.bold, italic: false, color: hex6(st.textColor ?? th.text, th), font: fontOf(th, 'body'), rtl: RTL.test(st.text) })}<a:t>${esc(st.text)}</a:t></a:r></a:p></p:txBody>`
     : '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody>';
   if (line) return `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Line ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${xfrm(el.rect, rot)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom>${ln}</p:spPr></p:cxnSp>`;
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Shape ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(el.rect, rot)}<a:prstGeom prst="${PRST[st.type] ?? 'rect'}"><a:avLst/></a:prstGeom>${fill}${ln}${fx(el)}</p:spPr>${txt}</p:sp>`;
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${el.link ? 'Button' : 'Shape'} ${id}">${linkTag(c, el.link)}</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(el.rect, rot)}<a:prstGeom prst="${PRST[st.type] ?? 'rect'}"><a:avLst/></a:prstGeom>${fill}${ln}${fx(el)}</p:spPr>${txt}</p:sp>`;
 }
 
 function picXml(c: Ctx, bytes: Uint8Array, el: { rect: { x: number; y: number; w: number; h: number }; rot?: number; opacity?: number; shadow?: boolean }, id: number, name: string, descr: string, fit: 'contain' | 'cover' | 'fill', link?: string): string {
@@ -141,7 +158,7 @@ function picXml(c: Ctx, bytes: Uint8Array, el: { rect: { x: number; y: number; w
     }
   }
   let hl = '';
-  if (link) { const hid = `rId${c.rels.length + 2}`; c.rels.push(`<Relationship Id="${hid}" Type="${REL}/hyperlink" Target="${esc(link)}" TargetMode="External"/>`); hl = `<a:hlinkClick r:id="${hid}"/>`; }
+  hl = linkTag(c, link);
   return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${esc(name)}" descr="${esc(descr)}">${hl}</p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}">${el.opacity !== undefined && el.opacity < 1 ? `<a:alphaModFix amt="${Math.round(el.opacity * 100000)}"/>` : ''}</a:blip>${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(r, el.rot)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fx(el)}</p:spPr></p:pic>`;
 }
 
@@ -188,8 +205,20 @@ function bgXml(th: DeckTheme): string {
   return `<p:bg><p:bgPr>${b.kind === 'solid' ? `<a:solidFill><a:srgbClr val="${hex6(b.color, th)}"/></a:solidFill>` : `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:srgbClr val="${hex6(b.from, th)}"/></a:gs><a:gs pos="100000"><a:srgbClr val="${hex6(b.to, th)}"/></a:gs></a:gsLst><a:lin ang="${Math.round(((b.angle + 270) % 360) * 60000)}" scaled="0"/></a:gradFill>`}<a:effectLst/></p:bgPr></p:bg>`;
 }
 
-function slideXml(c: Ctx, slide: Slide, pres: Presentation, index: number): string {
+function slideXml(c0: Ctx, slide: Slide, pres: Presentation, index: number): string {
+  c0.cur = index; c0.total = pres.slides.length;
+  const th2 = slideTheme(c0.th, slide.bg);
+  const c: Ctx = th2 === c0.th ? c0 : { ...c0, th: th2 };
   let id = 2;
+  // a picture background becomes a full-slide picture at the back (plus a veil), the colour stays as the slide fill
+  let backPic = '';
+  if (slide.bg?.kind === 'image') {
+    const bytes = dataUrlBytes(slide.bg.src);
+    if (bytes && imageSize(bytes)) {
+      backPic = picXml(c, bytes, { rect: { x: 0, y: 0, w: 1920, h: 1080 } }, ++id, 'Background', '', slide.bg.fit);
+      if (slide.bg.dim > 0) backPic += `<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="Veil"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm({ x: 0, y: 0, w: 1920, h: 1080 })}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${slide.bg.tone === 'dark' ? '000000' : 'FFFFFF'}"><a:alpha val="${Math.round(Math.min(80, slide.bg.dim) * 1000)}"/></a:srgbClr></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
+    }
+  }
   const els: SlideEl[] = [...(slide.noMaster ? [] : pres.master ?? []), ...slide.elements];
   const body = els.map((el) => elementXml(c, el, ++id)).join('');
   const f = pres.footer;
@@ -199,7 +228,7 @@ function slideXml(c: Ctx, slide: Slide, pres: Presentation, index: number): stri
     footer = `<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="Footer"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm({ x: 60, y: 1010, w: 1800, h: 40 })}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:pPr algn="${RTL.test(t) ? 'r' : 'l'}" rtl="${RTL.test(t) ? 1 : 0}"/><a:r><a:rPr lang="en-US" sz="1300" dirty="0"><a:solidFill><a:srgbClr val="${hex6(c.th.text3, c.th)}"/></a:solidFill></a:rPr><a:t>${esc(t)}</a:t></a:r></a:p></p:txBody></p:sp>`;
   }
   const tr = slide.transition && slide.transition.kind !== 'none' ? `<p:transition spd="${(slide.transition.ms ?? 500) > 700 ? 'slow' : 'med'}">${TRANS[slide.transition.kind] ?? '<p:fade/>'}</p:transition>` : '';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ${NS}><p:cSld>${bgXml(c.th)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${body}${footer}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${tr}</p:sld>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ${NS}><p:cSld>${bgXml(c.th)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${backPic}${body}${footer}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${tr}</p:sld>`;
 }
 
 const themeXml = (th: DeckTheme, name: string): string => {

@@ -78,8 +78,10 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
 
   // ---- geometry
   const maxCat = Math.max(...data.categories.map((c) => c.length));
-  const catLabelMax = horizontal ? Math.min(22, maxCat) : 12;
   const yTickW = Math.max(...model.ticks.map((t) => fmt.compact(t).length)) * 6.4 + 12;
+  // columns/lines: when each category has room, show up to ~28 characters (e.g. “۱۴۰۵/۰۱ فروردین”) instead of cutting at 12
+  const roomChars = Math.floor(((w - yTickW - 16) / Math.max(1, n) - 8) / 6.4);
+  const catLabelMax = horizontal ? Math.min(22, maxCat) : Math.max(12, Math.min(maxCat, 28, roomChars));
   const showValueLabels = !canStack && visible.length === 1 && n <= 14 && (kind === 'column' || kind === 'bar');
   const m = horizontal
     ? { t: 6, r: showValueLabels ? 46 : 16, b: 26, l: Math.min(150, textWidth('x'.repeat(catLabelMax)) + 14) }

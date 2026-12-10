@@ -54,3 +54,19 @@ describe('deck themes', () => {
     assert.ok(th.border.startsWith('#ffffff'));
   });
 });
+
+import { COLOR_VARIANTS, FONT_PAIRS, FONT_STACKS, themeVariant, isDark } from '../src/core/deckThemes';
+describe('more themes, fonts and variants', () => {
+  test('30 themes, every pair and variant is usable', () => {
+    assert.ok(BUILTIN_THEMES.length >= 30);
+    for (const p of FONT_PAIRS) { assert.ok(FONT_STACKS[p.title], p.id); assert.ok(FONT_STACKS[p.body], p.id); }
+    for (const th of BUILTIN_THEMES) for (const v of COLOR_VARIANTS) {
+      const x = themeVariant(th, v.id);
+      assert.equal(x.series.length, 8);
+      assert.equal(x.bg, th.bg); // background untouched
+      assert.ok(themeTextContrast(x, x.accent) >= 3, `${th.id}/${v.id} accent`);
+      x.series.forEach((c, i) => assert.ok(contrastRatio(c, x.surface) >= 2.0, `${th.id}/${v.id} series ${i + 1}`));
+    }
+    assert.ok(isDark(BUILTIN_THEMES.find((x) => x.id === 'midnight')!.surface));
+  });
+});

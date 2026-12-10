@@ -147,6 +147,8 @@ export interface Sheet {
   hiddenSheet?: boolean;
   /** slicers driving the filter */
   slicers?: { id: string; col: number; title: string; x: number; y: number }[];
+  /** saved settings of Data ▸ Compare sheets (kept in the project file; the whole list lives on one sheet) */
+  compareSetups?: CompareSetup[];
   /** Scenario Manager scenarios */
   scenarios?: { name: string; cells: { r: number; c: number; v: string }[] }[];
   /** sheet protection is on: locked cells and the layout cannot be changed */
@@ -208,6 +210,9 @@ export const DEFAULT_ROW_H = 26;
 export function newSheet(id: string, name: string, rtl = false): Sheet {
   return { id, name, data: [], fmt: {}, colW: {}, rowH: {}, hiddenRows: [], hiddenCols: [], rows: 100, cols: 26, freeze: { rows: 0, cols: 0 }, rtl, showGrid: true, showFormulas: false, faDigits: false };
 }
+
+/** A named “Compare sheets” setup (no sheet names: the user picks the new month's sheets each time). `offCols` = columns left unchecked, so a new column next month is checked by default. */
+export interface CompareSetup { name: string; mode: 'cell' | 'key'; keyCols: string[]; offCols: string[]; header: boolean; ignoreCase: boolean; summary: boolean; highlight: boolean }
 
 export const fmtKey = (r: number, c: number) => `${r},${c}`;
 
@@ -1533,7 +1538,8 @@ export function exportMatrix(sh: Sheet, wb: Workbook, si: number, rc?: Rect, o: 
   return out;
 }
 
-export function matrixToCsv(rows: string[][], delimiter = ',', bom = true): string {
+export function matrixToCsv(rows: string[][], delimiter = ',', bom = true, safe = false): string {
+  if (safe) rows = rows.map((r) => r.map((c) => (/^[=+\-@\t\r]/.test(c) && !(c.replace(/,/g, '').trim() !== '' && isFinite(+c.replace(/,/g, ''))) ? `'${c}` : c)));
   const q = (s: string) => (new RegExp(`[${delimiter === '\t' ? '\\t' : delimiter}"\\r\\n]`).test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s);
   return (bom ? '﻿' : '') + rows.map((r) => r.map(q).join(delimiter)).join('\r\n') + '\r\n';
 }

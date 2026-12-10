@@ -69,7 +69,7 @@ export function DiagramTools({ code, onCode }: { code: string; onCode: (c: strin
         <option value="">{sx('Start from a template…', 'شروع از یک الگو…')}</option>
         {DIAGRAM_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{lang === 'fa' ? t.fa : t.en}</option>)}
       </select>
-      <button className="btn sm" data-testid="p-diagram-fromtable" disabled={tables.length === 0} onClick={() => setOpen(!open)}>{sx('Build from a table (org chart / flowchart)…', 'ساخت از جدول (چارت سازمانی / فلوچارت)…')}</button>
+      <button className="btn sm" style={{ whiteSpace: 'normal', height: 'auto', minHeight: 30, textAlign: 'center', lineHeight: 1.35, paddingBlock: 5 }} data-testid="p-diagram-fromtable" disabled={tables.length === 0} onClick={() => setOpen(!open)}>{sx('Build from a table (org chart / flowchart)…', 'ساخت از جدول (چارت سازمانی / فلوچارت)…')}</button>
       {open && tb && (
         <div className="col" style={{ gap: 4 }} data-testid="p-diagram-tablebox">
           <select className="select sm" value={tb.name} onChange={(e) => { setTn(e.target.value); setIdc(''); setPc(''); setLc(''); setNc(''); setShc(''); setLkc(''); setLac(''); }} aria-label="table">

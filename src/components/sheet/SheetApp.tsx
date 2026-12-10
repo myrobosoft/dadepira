@@ -6,7 +6,7 @@ import type { Rect } from '../../core/a1';
 import { FUNCS, FUNCTION_GROUPS, validateFormula, shiftFormula } from '../../core/formula';
 import { openCall, paramsOf, parseCall } from '../../core/formulaArgs';
 import { docOf } from '../../core/formulaDocs';
-import { downloadBytes, downloadText, safeFileName } from '../../core/exporters';
+import { csvSafe, downloadBytes, downloadText, safeFileName } from '../../core/exporters';
 import { uid, uniqueName } from '../../core/ids';
 import { FunctionsDialog } from '../FunctionsDialog';
 import { onUdfChange, udfTrusted } from '../../core/udf';
@@ -88,11 +88,12 @@ import { TableDialog } from './pasteLinkDialogs';
 import { convertToRange } from '../../core/tables';
 import { repRowsOf } from '../../core/sheet';
 import { FormatCellsDialog } from './formatDialog';
-import { SpecialDialog, ShapeDialog, MultiShapeBar, GoalSeekDialog, LinkDialog, PageSetupDialog, PasteSpecialDialog, SubtotalDialog, DataTableDialog, ScenarioDialog, ConsolidateDialog, ErrorCheckDialog, EvaluateDialog } from './pasteLinkDialogs';
+import { SpecialDialog, ShapeDialog, MultiShapeBar, GoalSeekDialog, LinkDialog, PageSetupDialog, PasteSpecialDialog, SubtotalDialog, DataTableDialog, ScenarioDialog, ConsolidateDialog, CompareDialog, ErrorCheckDialog, EvaluateDialog } from './pasteLinkDialogs';
 import { applySubtotal, hasSubtotals, removeSubtotals } from '../../core/subtotal';
 import { flashFill } from '../../core/flashFill';
 import { Slicers } from './Slicers';
 import { consolidate } from '../../core/consolidate';
+import { compareSheets, compareSummary, compareTitles } from '../../core/sheetCompare';
 import type { ConsFn } from '../../core/consolidate';
 import { dependents, precedents } from '../../core/trace';
 import { ShapeView } from '../ShapeView';
@@ -255,7 +256,7 @@ export function SheetApp() {
     const rl = roles(buildGraph(sheets));
     return (r: number, c: number) => rl.role({ s: si, r, c });
   }, [showRoles, sheets, si]);
-  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
+  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
   const [selChart, setSelChart] = useState<string | null>(null);
   const [chartExtra, setChartExtra] = useState<string[]>([]);
   const [find, setFind] = useState<null | { replace: boolean; status: string }>(null);
@@ -920,7 +921,7 @@ export function SheetApp() {
     else if (mode === 'selection') rows = exportMatrix(st.sh, st.wb, st.si, st.sel.rect, { asDisplayed: false, all: true });
     else rows = exportMatrix(st.sh, st.wb, st.si, undefined, { asDisplayed: false, all: true });
     const ext = delim === '\t' ? 'tsv' : 'csv';
-    downloadText(`${safeFileName(st.sh.name)}.${ext}`, matrixToCsv(rows, delim), delim === '\t' ? 'text/tab-separated-values' : 'text/csv');
+    downloadText(`${safeFileName(st.sh.name)}.${ext}`, matrixToCsv(rows, delim, true, csvSafe()), delim === '\t' ? 'text/tab-separated-values' : 'text/csv');
     toast('success', s('File downloaded', 'فایل دانلود شد'));
   };
 
@@ -1139,6 +1140,9 @@ export function SheetApp() {
       }
       case 'dataTable':
         setDlg({ kind: 'dataTable' });
+        break;
+      case 'compare':
+        setDlg({ kind: 'compare' });
         break;
       case 'consolidate':
         setDlg({ kind: 'consolidate' });
@@ -1518,7 +1522,7 @@ export function SheetApp() {
       default:
         break;
     }
-    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
+    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
   };
 
   // ---- keyboard
@@ -1719,7 +1723,7 @@ export function SheetApp() {
             onApply={(o) => {
               close();
               const names = getState().sheets.map((x) => x.name);
-              const ns = buildPivotSheet(uid('sh'), uniqueName('Pivot', names), S.current.sh, S.current.wb, S.current.si, rect, true, o, rtl);
+              const ns = buildPivotSheet(uid('sh'), uniqueName('Pivot', names), S.current.sh, S.current.wb, S.current.si, rect, true, { ...o, names: lang === 'fa' ? 'fa' : 'en', trendTitle: s('Trend', 'روند') }, rtl);
               commit((all) => [...all, ns]);
               setActiveSheet(ns.id);
             }}
@@ -1840,6 +1844,73 @@ export function SheetApp() {
       }
       case 'evalFormula':
         return <EvaluateDialog cell={cellName(sel.active.r, sel.active.c)} steps={evalSteps(getState().sheets, si, sel.active.r, sel.active.c)} onClose={close} />;
+      case 'compare': {
+        const gridOf = (w2: Workbook, snap: Sheet[], k: number, maxRows = Infinity): string[][] => {
+          const u = usedBounds(snap[k]);
+          const g: string[][] = [];
+          for (let r = 0; r < Math.min(u.rows, maxRows); r++) { const row: string[] = []; for (let c = 0; c < u.cols; c++) row.push(w2.text(k, r, c) ?? ''); g.push(row); }
+          return g;
+        };
+        return (
+          <CompareDialog
+            names={getState().sheets.map((x) => x.name)}
+            active={sh.name}
+            onClose={close}
+            setups={(() => { const seen = new Set<string>(); return getState().sheets.flatMap((x) => x.compareSetups ?? []).filter((u) => !seen.has(u.name) && !!seen.add(u.name)); })()}
+            onSaveSetups={(list) => {
+              const here = sh.id;
+              commit((all) => all.map((x) => (x.id === here ? { ...x, compareSetups: list.length ? list : undefined } : x.compareSetups ? { ...x, compareSetups: undefined } : x)));
+            }}
+            titles={(na, nb, header) => {
+              const snap = getState().sheets;
+              const ia = snap.findIndex((x) => x.name === na), ib = snap.findIndex((x) => x.name === nb);
+              if (ia < 0 || ib < 0) return [];
+              const w2 = new Workbook(snap);
+              return compareTitles(gridOf(w2, snap, ia, 1), gridOf(w2, snap, ib, 1), header);
+            }}
+            onRun={(o) => {
+              const snap = getState().sheets;
+              const ia = snap.findIndex((x) => x.name === o.a), ib = snap.findIndex((x) => x.name === o.b);
+              if (ia < 0 || ib < 0 || ia === ib) return s('Choose two different sheets.', 'دو برگهٔ متفاوت انتخاب کنید.');
+              const w2 = new Workbook(snap);
+              const res = compareSheets(gridOf(w2, snap, ia), gridOf(w2, snap, ib), o.a, o.b, {
+                mode: o.mode, keyCols: o.keyCols, compareCols: o.compareCols, header: o.header, ignoreCase: o.ignoreCase,
+                labels: { title: s('Sheet comparison', 'مقایسهٔ برگه‌ها'), sheetA: s('Sheet A', 'برگهٔ اول'), sheetB: s('Sheet B', 'برگهٔ دوم'), cell: s('Cell', 'سلول'), key: s('ID', 'شناسه'), column: s('Column', 'ستون'), kind: s('Difference', 'نوع تفاوت'), changed: s('Changed', 'تغییر کرده'), onlyA: s('Only in first', 'فقط در اول'), onlyB: s('Only in second', 'فقط در دوم'), none: s('No differences found.', 'هیچ تفاوتی پیدا نشد.'), summary: s('{a} vs {b}: {n} differences ({c} changed, {oa} only in first, {ob} only in second)', '{a} در برابر {b}: {n} تفاوت ({c} تغییر کرده، {oa} فقط در اول، {ob} فقط در دوم)') },
+              });
+              if (res.missingKeys) return s(`Both sheets need the column “${res.missingKeys[0]}”.`, `ستون «${res.missingKeys[0]}» باید در هر دو برگه باشد.`);
+              const grid2 = res.duplicates?.length
+                ? [...res.grid, [], [s('Warning: these IDs appear more than once; only the first row of each was compared:', 'هشدار: این شناسه‌ها بیش از یک بار آمده‌اند و فقط ردیف اول هرکدام مقایسه شد:')], ...res.duplicates.map((d) => [...d.key, d.sheet === 'A' ? s('in first sheet', 'در برگهٔ اول') : s('in second sheet', 'در برگهٔ دوم')])]
+                : res.grid;
+              const names = snap.map((x) => x.name);
+              const raw = (t: string) => (/^[=+@]/.test(t) ? `'${t}` : t);
+              const ns = setCells(freshSheet(freeSheetName(s('Differences', 'تفاوت‌ها'), names), lang === 'fa'), grid2.flatMap((row, r) => row.map((t, c) => ({ r, c, raw: raw(t) })).filter((x) => x.raw !== '')));
+              const sumGrid = o.summary
+                ? compareSummary(gridOf(w2, snap, ia), gridOf(w2, snap, ib), o.a, o.b, { mode: o.mode, keyCols: o.keyCols, compareCols: o.compareCols, header: o.header, ignoreCase: o.ignoreCase, labels: {} as never }, {
+                  title: s('Summary of changes', 'خلاصهٔ تغییرات'), rowsA: s('Rows in first sheet', 'ردیف‌های برگهٔ اول'), rowsB: s('Rows in second sheet', 'ردیف‌های برگهٔ دوم'),
+                  added: s('New rows (only in second)', 'ردیف‌های تازه (فقط در دوم)'), removed: s('Removed rows (only in first)', 'ردیف‌های حذف‌شده (فقط در اول)'),
+                  changedRows: s('Rows with a change', 'ردیف‌های دارای تغییر'), unchanged: s('Rows without change', 'ردیف‌های بدون تغییر'),
+                  byColumn: s('Changes per column', 'تغییرها به تفکیک ستون'), column: s('Column', 'ستون'), changes: s('Changes', 'تعداد تغییر'),
+                  totalA: s('Total (first)', 'مجموع (اول)'), totalB: s('Total (second)', 'مجموع (دوم)'), diff: s('Difference', 'اختلاف'), pct: s('% change', 'درصد تغییر'), none: s('No columns to compare.', 'ستونی برای مقایسه نیست.'),
+                })
+                : null;
+              const sumSheet = sumGrid ? setCells(freshSheet(freeSheetName(s('Summary', 'خلاصه'), [...names, ns.name]), lang === 'fa'), sumGrid.flatMap((row, r) => row.map((t, c) => ({ r, c, raw: raw(t) })).filter((x) => x.raw !== ''))) : null;
+              const secondId = snap[ib].id;
+              const paint = (x: Sheet): Sheet => {
+                if (!o.highlight || !res.marks?.length) return x;
+                const fmt = { ...x.fmt };
+                for (const m of res.marks) { const k = fmtKey(m.r, m.c); fmt[k] = { ...(fmt[k] ?? {}), bg: m.kind === 'new' ? '#c6efce' : '#ffeb9c' }; }
+                return { ...x, fmt };
+              };
+              commit((all) => {
+                const painted = all.map((x) => (x.id === secondId ? paint(x) : x));
+                return sumSheet ? [...painted, sumSheet, ns] : [...painted, ns];
+              });
+              setActiveSheet(sumSheet ? sumSheet.id : ns.id);
+              return null;
+            }}
+          />
+        );
+      }
       case 'consolidate': {
         const q = (n: string) => (/^[A-Za-z_][\w.]*$/.test(n) ? n : `'${n.replace(/'/g, "''")}'`);
         const initial = single(sel.rect) ? '' : `${q(sh.name)}!${rectName(sel.rect)}`;

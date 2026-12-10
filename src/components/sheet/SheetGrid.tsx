@@ -463,7 +463,8 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       dragRef.current = { kind: 'select', from: 'cell' };
       try { navigator.vibrate?.(15); } catch { /* not every device has it */ }
       ctxLater.current = null;
-      window.addEventListener('pointerup', () => { const c = ctxLater.current; ctxLater.current = null; if (c) propsRef.current.onContext(c.hit, c.x, c.y); }, { once: true });
+      window.addEventListener('pointerup', (up) => { const c = ctxLater.current; ctxLater.current = null; // the phone's own long-press menu only opens when the finger stayed put: after a drag-select it would just cover the selection
+        if (c && Math.hypot(up.clientX - x, up.clientY - y) < 12) propsRef.current.onContext(c.hit, c.x, c.y); }, { once: true });
       startDocDrag();
     }, 350);
     window.addEventListener('pointermove', mv);

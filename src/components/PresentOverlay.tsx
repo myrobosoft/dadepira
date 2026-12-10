@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { advance, planAnimations } from '../core/slideAnim';
 import { deckQueryIds } from '../core/slides';
+import { slideJump } from '../core/slideLink';
 import { SLIDE_H, SLIDE_W } from '../core/types';
 import type { DashFilter, Presentation } from '../core/types';
 import { useT } from '../i18n';
@@ -38,6 +39,21 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
     return { i: ni, step: ns, fwd: d > 0, moved: true };
   }), []);
   const setI = (x: number) => setPos((p) => ({ i: x, step: 0, fwd: x >= p.i, moved: true }));
+  const onLink = (link: string) => { const to = slideJump(link, i, n); if (to !== null && to !== i) setI(to); };
+  // laser pointer (L), black screen (B), countdown
+  const [laser, setLaser] = useState(false);
+  const [dot, setDot] = useState<{ x: number; y: number } | null>(null);
+  const [black, setBlack] = useState(false);
+  const [limit, setLimit] = useState(0); // minutes; 0 = no countdown
+  const [cdOpen, setCdOpen] = useState(false);
+  const [talk, setTalk] = useState(0);
+  const [talkOn, setTalkOn] = useState(false);
+  useEffect(() => {
+    if (!talkOn) return;
+    const h = setInterval(() => setTalk((x) => x + 1), 1000);
+    return () => clearInterval(h);
+  }, [talkOn]);
+  const left = limit * 60 - talk;
 
   useEffect(() => {
     const r = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -53,6 +69,8 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
       else if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(1);
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1);
       else if (e.key === 'p' || e.key === 'P') setPresenter((v) => !v);
+      else if (e.key === 'l' || e.key === 'L') setLaser((v) => !v);
+      else if (e.key === 'b' || e.key === 'B') setBlack((v) => !v);
       else if (e.key === 'Home') setI(0);
       else if (e.key === 'End') setI(n - 1);
       else return;
@@ -86,7 +104,7 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
     return (
       <div className="present-overlay presenter" role="dialog" aria-modal="true" aria-label={presentation.name} data-testid="presenter-view">
         <div className="presenter-main">
-          <SlideCanvas slide={slide} fixedWidth={mainW} deckFilters={filters} footer={presentation.footer} master={presentation.master} index={i} total={n} step={pos.step} animate={false} />
+          <SlideCanvas slide={slide} fixedWidth={mainW} deckFilters={filters} footer={presentation.footer} master={presentation.master} index={i} total={n} step={pos.step} animate={false} onLink={onLink} />
           <div className="presenter-bar">
             <button className="btn sm" data-testid="presenter-prev" onClick={() => go(-1)}>◀ {s('Back', 'قبلی')}</button>
             <span data-testid="present-counter">{t('slide.counter', { n: i + 1, total: n })}{clicks > 0 ? ` · ${s('click', 'کلیک')} ${pos.step}/${clicks}` : ''}</span>
@@ -115,7 +133,9 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
   return (
     <div className="present-overlay" role="dialog" aria-modal="true" aria-label={presentation.name} data-testid="present-overlay">
       <div
-        className="present-stage"
+        className={`present-stage${laser ? ' laser' : ''}`}
+        onPointerMove={laser ? (e) => setDot({ x: e.clientX, y: e.clientY }) : undefined}
+        onPointerLeave={() => setDot(null)}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const left = e.clientX - r.left < r.width / 3;
@@ -130,11 +150,14 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
           const stepChanged = pos.moved && tk !== 'none' && pos.step === 0;
           return (
             <div key={i} className={stepChanged ? `present-trans trans-${kind}` : 'present-trans'} style={stepChanged ? { animationDuration: `${slide.transition?.ms ?? 500}ms` } : undefined} data-testid="present-slide">
-              <SlideCanvas slide={slide} fixedWidth={width} deckFilters={filters} footer={presentation.footer} master={presentation.master} index={i} total={presentation.slides.length} step={pos.step} animate={pos.fwd} />
+              <SlideCanvas slide={slide} fixedWidth={width} deckFilters={filters} footer={presentation.footer} master={presentation.master} index={i} total={presentation.slides.length} step={pos.step} animate={pos.fwd} onLink={onLink} />
             </div>
           );
         })()}
       </div>
+      {laser && dot && <div className="laser-dot" data-testid="laser-dot" style={{ left: dot.x, top: dot.y }} />}
+      {black && <div className="present-black" data-testid="present-black" onClick={() => setBlack(false)} />}
+      {limit > 0 && <div className={`present-countdown${left <= 60 ? ' low' : ''}${left < 0 ? ' over' : ''}`} data-testid="present-countdown" dir="ltr">{left < 0 ? '+' : ''}{mmss(Math.abs(left))}</div>}
       {fOpen && (
         <div className="present-filters">
           <DeckFilters filters={filters} onChange={setFilters} queryIds={deckQueryIds(presentation, dashboards)} testid="present-filters" />
@@ -142,6 +165,15 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
       )}
       <div className="present-hud">
         <button className="btn sm" data-testid="present-filter" aria-expanded={fOpen} onClick={() => setFOpen((v) => !v)}>⏷ {s('Filters', 'فیلترها')}{filters.length > 0 ? ` (${filters.length})` : ''}</button>
+        <button className="btn sm" data-testid="present-laser" aria-pressed={laser} onClick={() => setLaser((v) => !v)}>● {s('Pointer (L)', 'نشانگر (L)')}</button>
+        <button className="btn sm" data-testid="present-countdown-btn" aria-expanded={cdOpen} onClick={() => setCdOpen((v) => !v)}>⏱ {s('Timer', 'زمان‌سنج')}</button>
+        {cdOpen && (
+          <span className="row" style={{ gap: 6 }} data-testid="present-cd-panel">
+            <input type="number" min={0} max={600} className="input sm" style={{ width: 70 }} value={limit || ''} placeholder={s('min', 'دقیقه')} data-testid="present-cd-min" onChange={(e) => { setLimit(Math.max(0, Math.min(600, Number(e.target.value) || 0))); }} />
+            <button className="btn sm" data-testid="present-cd-toggle" onClick={() => setTalkOn((v) => !v)}>{talkOn ? s('Pause', 'توقف') : s('Start', 'شروع')}</button>
+            <button className="btn sm" onClick={() => { setTalk(0); setTalkOn(false); }}>{s('Reset', 'صفر')}</button>
+          </span>
+        )}
         <span data-testid="present-counter">{t('slide.counter', { n: i + 1, total: n })}</span>
         <button className="btn sm" data-testid="present-presenter" onClick={() => setPresenter(true)}>{s('Presenter view (P)', 'نمای سخنران (P)')}</button>
         <button className="btn sm" onClick={onExit}>{t('slide.exit')}</button>

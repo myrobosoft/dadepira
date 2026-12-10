@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DECORS, FONT_IDS, PALETTE_PRESETS, normalizeTheme, themeTextContrast } from '../core/deckThemes';
+import { COLOR_VARIANTS, DECORS, FONT_IDS, FONT_PAIRS, PALETTE_PRESETS, themeVariant, normalizeTheme, themeTextContrast } from '../core/deckThemes';
 import type { DeckTheme, DecorKind } from '../core/types';
 import { useT } from '../i18n';
 import type { Key } from '../i18n';
@@ -99,6 +99,18 @@ export function ThemeEditor({ initial, onSave, onClose }: { initial: DeckTheme; 
           </div>
 
           <div className="theme-colors">
+            <div className="field"><span className="label">{t('theme.fontPairs')}</span>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }} data-testid="font-pairs">
+                {FONT_PAIRS.map((p) => (
+                  <button key={p.id} className={`btn sm${th.fontTitle === p.title && th.fontBody === p.body ? ' primary' : ''}`} data-testid={`fontpair-${p.id}`} onClick={() => set({ fontTitle: p.title, fontBody: p.body })}>{t(`fontpair.${p.id}` as Key)}</button>
+                ))}
+              </div></div>
+            <div className="field"><span className="label">{t('theme.variants')}</span>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }} data-testid="color-variants">
+                {COLOR_VARIANTS.map((v) => (
+                  <button key={v.id} className="btn sm" data-testid={`variant-${v.id}`} title={t(`variant.${v.id}` as Key)} aria-label={t(`variant.${v.id}` as Key)} onClick={() => { const x = themeVariant(th, v.id); set({ accent: x.accent, series: x.series, decorColor: undefined }); }}><span style={{ width: 14, height: 14, borderRadius: 7, background: v.accent, display: 'inline-block', border: '1px solid #0003' }} /> {t(`variant.${v.id}` as Key)}</button>
+                ))}
+              </div></div>
             <div className="field"><label className="label" htmlFor="th-ft">{t('theme.fontTitle')}</label>{fontSelect(th.fontTitle, (v) => set({ fontTitle: v }), 'th-ft')}</div>
             <div className="field"><label className="label" htmlFor="th-fb">{t('theme.fontBody')}</label>{fontSelect(th.fontBody, (v) => set({ fontBody: v }), 'th-fb')}</div>
           </div>

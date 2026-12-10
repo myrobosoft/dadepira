@@ -73,4 +73,54 @@ export function installExtra3(F: Reg, h: H): void {
   const mat = (a: Res[]) => { const i = d(a, 2), s = d(a, 0), m = d(a, 1), b = basisOf(a, 5); if (!(i <= s && s < m)) throw E.num(); return { DIM: yf(i, m, b), DSM: yf(s, m, b), A: yf(i, s, b) }; };
   def('PRICEMAT', 5, 6, (a) => { const rate = n(a, 3), yld = n(a, 4); if (rate < 0 || yld < 0) throw E.num(); const { DIM, DSM, A } = mat(a); return (100 + DIM * rate * 100) / (1 + DSM * yld) - A * rate * 100; });
   def('YIELDMAT', 5, 6, (a) => { const rate = n(a, 3), pr = n(a, 4); if (rate < 0 || pr <= 0) throw E.num(); const { DIM, DSM, A } = mat(a); const q = pr / 100 + A * rate; return ((1 + DIM * rate) - q) / q / DSM; });
+
+  // ---- bonds with an odd (short or long) first or last coupon period: ODDFPRICE/ODDFYIELD/ODDLPRICE/ODDLYIELD
+  const dd = (s: number, e: number, basis: number) => (basis === 0 ? call('DAYS360', [s, e, false]) : basis === 4 ? call('DAYS360', [s, e, true]) : e - s);
+  /** normal length of a coupon period [s, e] */
+  const NL = (s: number, e: number, f: number, basis: number) => (basis === 1 ? e - s : basis === 3 ? 365 / f : 360 / f);
+  const oddFirst = (a: Res[], rate: number, yld: number, red: number): number => {
+    const settle = d(a, 0), mat = d(a, 1), iss = d(a, 2), fc = d(a, 3), f = freqOf(a, 7), basis = basisOf(a, 8);
+    if (!(mat > fc && fc > settle && settle > iss)) throw E.num();
+    const step = 12 / f, cp = 100 * rate / f;
+    const q: number[] = [fc]; // quasi-coupon dates going back from the first coupon until one is on/before the issue date
+    for (let j = 1; q[q.length - 1] > iss && j < 1000; j++) q.push(addM(fc, -j * step));
+    let sDC = 0, sA = 0;
+    for (let i = 1; i < q.length; i++) {
+      const lo = Math.max(q[i], iss), hi = q[i - 1], nl = NL(q[i], q[i - 1], f, basis);
+      sDC += dd(lo, hi, basis) / nl;
+      if (settle > lo) sA += dd(lo, Math.min(hi, settle), basis) / nl;
+    }
+    let N = 0;
+    while (addM(fc, N * step) <= mat) N++;
+    const E0 = NL(q[1], q[0], f, basis), dsc = dd(settle, fc, basis) / E0, g = 1 + yld / f;
+    let p = red / Math.pow(g, N - 1 + dsc) + cp * sDC / Math.pow(g, dsc) - cp * sA;
+    for (let k = 2; k <= N; k++) p += cp / Math.pow(g, k - 1 + dsc);
+    return p;
+  };
+  def('ODDFPRICE', 8, 9, (a) => { const rate = n(a, 4), yld = n(a, 5), red = n(a, 6); if (rate < 0 || yld < 0 || red <= 0) throw E.num(); return oddFirst(a, rate, yld, red); });
+  def('ODDFYIELD', 8, 9, (a) => {
+    const rate = n(a, 4), pr = n(a, 5), red = n(a, 6); if (rate < 0 || pr <= 0 || red <= 0) throw E.num();
+    let lo = 0, hi = 1;
+    while (oddFirst(a, rate, hi, red) > pr && hi < 1e4) hi *= 2;
+    if (oddFirst(a, rate, lo, red) < pr) throw E.num();
+    for (let i = 0; i < 200; i++) { const mid = (lo + hi) / 2; if (oddFirst(a, rate, mid, red) > pr) lo = mid; else hi = mid; }
+    return (lo + hi) / 2;
+  });
+  const oddLast = (a: Res[]) => {
+    const settle = d(a, 0), mat = d(a, 1), last = d(a, 2), rate = n(a, 3), f = freqOf(a, 6), basis = basisOf(a, 7), red = n(a, 5);
+    if (!(mat > settle && settle > last) || rate < 0 || red <= 0) throw E.num();
+    const step = 12 / f, cp = 100 * rate / f;
+    const q: number[] = [last];
+    for (let j = 1; q[q.length - 1] < mat && j < 1000; j++) q.push(addM(last, j * step));
+    let sDC = 0, sA = 0;
+    for (let i = 1; i < q.length; i++) {
+      const lo = q[i - 1], hi = Math.min(q[i], mat), nl = NL(q[i - 1], q[i], f, basis);
+      sDC += dd(lo, hi, basis) / nl;
+      if (settle > lo) sA += dd(lo, Math.min(hi, settle), basis) / nl;
+    }
+    const E0 = NL(q[0], q[1], f, basis), dsm = dd(settle, mat, basis) / E0;
+    return { cp, sDC, sA, dsm, f, red };
+  };
+  def('ODDLPRICE', 8, 9, (a) => { const yld = n(a, 4); if (yld < 0) throw E.num(); const o = oddLast(a); return (o.red + o.cp * o.sDC) / (1 + o.dsm * yld / o.f) - o.cp * o.sA; });
+  def('ODDLYIELD', 8, 9, (a) => { const pr = n(a, 4); if (pr <= 0) throw E.num(); const o = oddLast(a); return ((o.red + o.cp * o.sDC) / (pr + o.cp * o.sA) - 1) * o.f / o.dsm; });
 }

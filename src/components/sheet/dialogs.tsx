@@ -10,6 +10,8 @@ import { isValidName } from '../../core/sheet';
 import { formatCustom } from '../../core/numcode';
 import type { FindOpts, Sheet, SortKey, Workbook } from '../../core/sheet';
 import { columnLabel } from '../../core/sheetOps';
+import { DATE_GROUPS } from '../../core/dateGroup';
+import type { DateGroup } from '../../core/dateGroup';
 import type { Table } from '../../core/types';
 import { Modal } from '../ui';
 import { useSx } from './sxText';
@@ -250,18 +252,31 @@ export function NumFmtDialog({ initial, sample, onApply, onClose }: { initial: s
   );
 }
 
-export function PivotDialog({ fields, onApply, onClose }: { fields: string[]; onApply: (o: { rowField: number; colField: number | null; valueField: number; agg: 'sum' | 'avg' | 'min' | 'max' | 'count' }) => void; onClose: () => void }) {
+export function PivotDialog({ fields, onApply, onClose }: { fields: string[]; onApply: (o: { rowField: number; colField: number | null; valueField: number; agg: 'sum' | 'avg' | 'min' | 'max' | 'count'; rowGroup?: DateGroup; colGroup?: DateGroup; trend?: boolean }) => void; onClose: () => void }) {
   const s = useSx();
   const [rowF, setRowF] = useState(0);
   const [colF, setColF] = useState(-1);
   const [valF, setValF] = useState(Math.min(1, fields.length - 1));
   const [agg, setAgg] = useState<'sum' | 'avg' | 'min' | 'max' | 'count'>('sum');
+  const [rowG, setRowG] = useState<DateGroup | ''>('');
+  const [colG, setColG] = useState<DateGroup | ''>('');
+  const [trend, setTrend] = useState(true);
+  const groupSel = (v: DateGroup | '', set: (g: DateGroup | '') => void, id: string) => (
+    <div className="sx-dlg-row"><span className="sx-dlg-lab">{s('Group dates', 'گروه‌بندی تاریخ')}</span>
+      <select className="input" value={v} onChange={(e) => set(e.target.value as DateGroup | '')} data-testid={id}>
+        <option value="">{s('(no grouping)', '(بدون گروه‌بندی)')}</option>
+        {DATE_GROUPS.map((g) => <option key={g.id} value={g.id}>{s(g.en, g.fa)}</option>)}
+      </select></div>
+  );
   const AGGS: ['sum' | 'avg' | 'min' | 'max' | 'count', string, string][] = [['sum', 'Sum', 'جمع'], ['avg', 'Average', 'میانگین'], ['count', 'Count', 'تعداد'], ['min', 'Min', 'کمینه'], ['max', 'Max', 'بیشینه']];
   const opts = fields.map((f, i) => <option key={i} value={i}>{f}</option>);
   return (
-    <Modal title={s('Pivot table', 'جدول محوری')} onClose={onClose} narrow footer={<Foot onClose={onClose} onOk={() => onApply({ rowField: rowF, colField: colF < 0 ? null : colF, valueField: valF, agg })} okId="sx-pivot-ok" />}>
+    <Modal title={s('Pivot table', 'جدول محوری')} onClose={onClose} narrow footer={<Foot onClose={onClose} onOk={() => onApply({ rowField: rowF, colField: colF < 0 ? null : colF, valueField: valF, agg, rowGroup: rowG || undefined, colGroup: colF < 0 ? undefined : colG || undefined, trend: !!rowG && trend })} okId="sx-pivot-ok" />}>
       <div className="sx-dlg-row"><span className="sx-dlg-lab">{s('Rows', 'سطرها')}</span><select className="input" value={rowF} onChange={(e) => setRowF(+e.target.value)} data-testid="sx-pivot-row">{opts}</select></div>
+      {groupSel(rowG, setRowG, 'sx-pivot-rowgroup')}
+      {rowG && <label className="sx-check"><input type="checkbox" checked={trend} onChange={(e) => setTrend(e.target.checked)} data-testid="sx-pivot-trend" /> {s('Also draw a trend chart (line) under the table', 'یک نمودار روند (خطی) هم زیر جدول بکش')}</label>}
       <div className="sx-dlg-row"><span className="sx-dlg-lab">{s('Columns', 'ستون‌ها')}</span><select className="input" value={colF} onChange={(e) => setColF(+e.target.value)} data-testid="sx-pivot-col"><option value={-1}>{s('(none)', '(هیچ)')}</option>{opts}</select></div>
+      {colF >= 0 && groupSel(colG, setColG, 'sx-pivot-colgroup')}
       <div className="sx-dlg-row"><span className="sx-dlg-lab">{s('Values', 'مقادیر')}</span><select className="input" value={valF} onChange={(e) => setValF(+e.target.value)} data-testid="sx-pivot-val">{opts}</select></div>
       <div className="sx-dlg-row"><span className="sx-dlg-lab">{s('Summarize by', 'خلاصه با')}</span><select className="input" value={agg} onChange={(e) => setAgg(e.target.value as typeof agg)} data-testid="sx-pivot-agg">{AGGS.map(([k, en, fa]) => <option key={k} value={k}>{s(en, fa)}</option>)}</select></div>
       <div className="muted" style={{ fontSize: 12 }}>{s('Creates a new sheet with the summary. Run it again to refresh after the data changes.', 'یک برگهٔ جدید با خلاصه می‌سازد. پس از تغییر داده‌ها دوباره اجرا کنید تا تازه شود.')}</div>

@@ -383,6 +383,8 @@ export interface SlideShape extends ElFx {
   kind: 'shape';
   rect: SlideRect;
   shape: ShapeStyle;
+  /** web link, or an in-deck jump (#next, #prev, #first, #last, #slide:N) that works while presenting: makes the shape a button */
+  link?: string;
 }
 
 /** A picture (stored inside the project as a data URL, scaled down when added). */
@@ -415,9 +417,17 @@ export interface SlideTable extends ElFx {
 
 export type SlideEl = SlideText | SlideChart | SlideApp | SlideDiagram | SlideShape | SlideImage | SlideTable;
 
+/** A slide's own background; overrides the theme's background for this slide only. */
+export type SlideBg =
+  | { kind: 'solid'; color: string }
+  | { kind: 'gradient'; from: string; to: string; angle: number }
+  | { kind: 'image'; src: string; fit: 'cover' | 'contain'; /** 0..80 % veil over the picture */ dim: number; /** is the picture dark or light? decides text colour and veil colour */ tone: 'dark' | 'light' };
+
 export interface Slide {
   id: string;
   theme: SlideTheme;
+  /** background of this slide only (default: the theme's) */
+  bg?: SlideBg;
   elements: SlideEl[];
   notes: string;
   transition?: SlideTransition;

@@ -190,7 +190,7 @@ function Group({ label, children, cols, collapsed }: { label: string; children: 
         </button>
         {open && ref.current && (
           <Popup anchor={ref.current} onClose={() => setOpen(false)}>
-            <div className={`sx-gbody sx-gpop${cols ? ' cols' : ''}`}>{children}</div>
+            <div className={`sx-gbody sx-gpop${cols ? ' cols' : ''}`} onClick={(e) => { const b = (e.target as HTMLElement).closest('button'); if (b && !b.hasAttribute('aria-haspopup')) setOpen(false); }}>{children}</div>
           </Popup>
         )}
       </div>
@@ -622,6 +622,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big text={<span>⚡</span>} label={s('Flash Fill (Ctrl+E)', 'پر کردن فلش (Ctrl+E)')} onClick={() => a('flashFill')} />
               <Btn big text={<span>Σ</span>} label={s('Subtotal', 'جمع جزء')} onClick={() => a('subtotal')} />
               <Btn big text={<span>⧉</span>} label={s('Consolidate', 'تجمیع')} onClick={() => a('consolidate')} />
+              <Btn big text={<span>⇄</span>} label={s('Compare sheets', 'مقایسهٔ برگه‌ها')} onClick={() => a('compare')} />
               <Btn big icon="table" label={s('Pivot table', 'جدول محوری')} onClick={() => a('pivot')} />
               <Btn big icon="find" label={s('Find & replace', 'یافتن و جایگزینی')} onClick={() => a('find', 'replace')} />
               <Btn big text={<span>☑</span>} label={s('Data validation', 'اعتبارسنجی')} onClick={() => a('dvDialog')} />

@@ -32,7 +32,7 @@ export function openProjectText(text: string, wasProtected = false): void {
   try {
     project = parseProject(text);
   } catch (e) {
-    toast('error', tr('project.openFail', { reason: e instanceof ProjectFormatError ? e.message : String(e) }));
+    toast('error', tr('project.openFail', { reason: e instanceof ProjectFormatError ? tr('project.badFile') : String(e) }), 9000);
     return;
   }
   const apply = () => {
@@ -92,7 +92,7 @@ export async function filesToDrafts(files: File[], onProject?: (text: string) =>
       drafts.push(await buildDraftAsync(f.name, text, (p) => setProgress({ label: f.name, pct: p })));
     } catch (e) {
       const code = e instanceof ImportError ? e.code : null;
-      toast('error', tr('import.fail', { file: f.name, reason: code ? tr(`import.err.${code}`) : String(e) }), 6000);
+      toast('error', tr('import.fail', { file: f.name, reason: code ? tr(`import.err.${code}`) : `${tr('import.err.other')} (${e instanceof Error ? e.message : String(e)})` }), 9000);
     }
   }
   setProgress(null);

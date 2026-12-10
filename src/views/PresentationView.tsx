@@ -6,7 +6,7 @@ import type { AlignOp, ArrangeOp, MergeOp, ShapeType } from '../core/shapes';
 import { keyOf } from '../core/keys';
 import { useEffect, useRef, useState } from 'react';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
-import { allThemes, newCustomTheme, resolveTheme } from '../core/deckThemes';
+import { COLOR_VARIANTS, allThemes, newCustomTheme, resolveTheme, themeVariant } from '../core/deckThemes';
 import { uid } from '../core/ids';
 import { DiagramEditor } from '../components/DiagramView';
 import { SAMPLE_DIAGRAM } from '../core/diagram';
@@ -16,12 +16,16 @@ import { DeckFilters } from '../components/DeckFilters';
 import { useSx } from '../components/sheet/sxText';
 import type { SlideLayout } from '../core/slides';
 import { LAYOUT_LABELS, SLIDE_LAYOUTS } from '../core/slides';
+import { SMART_KINDS, smartArt, smartItems } from '../core/smartArt';
+import type { SmartKind } from '../core/smartArt';
 import type { DeckTheme, Presentation, Slide, SlideEl, SlideImage, SlideRect, SlideShape, SlideTable, SlideText } from '../core/types';
 import { cellsFromTable, cellsToText, fitRect, imageEl, parseCells, tableEl } from '../core/slideRich';
 import { fileToSlideImage } from '../core/slideImage';
+import { SlideBgEditor } from '../components/SlideBgEditor';
 import { exportPptx } from '../components/pptxExport';
 import { DECK_TEMPLATES, buildDeck } from '../core/deckTemplates';
 import { Modal } from '../components/ui';
+import { SlideLinkField } from '../components/SlideLinkField';
 import { ANIM_KINDS, TRANS_KINDS, planAnimations } from '../core/slideAnim';
 import type { AnimKind, TransKind } from '../core/types';
 import { Icon } from '../components/Icon';
@@ -57,6 +61,9 @@ export function PresentationView() {
   const [editMaster, setEditMaster] = useState(false);
   const [sorter, setSorter] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
+  const [smartOpen, setSmartOpen] = useState(false);
+  const [smartKind, setSmartKind] = useState<SmartKind>('process');
+  const [smartText, setSmartText] = useState('');
   const customThemes = useStore((s) => s.themes);
   const [themeEd, setThemeEd] = useState<DeckTheme | null>(null);
 
@@ -120,6 +127,11 @@ export function PresentationView() {
     ) : null
   );
 
+  // hooks must run in the same order on every render: keep them above the early return below
+  // (they used to sit below it, so creating the first presentation crashed the whole app)
+  const imgInput = useRef<HTMLInputElement>(null);
+  const allTables = useStore((x) => x.tables);
+
   if (!pres || !slide) {
     return (
       <div className="empty-state">
@@ -164,7 +176,6 @@ export function PresentationView() {
     setSelected(el.id);
     setShapeMenu(false);
   };
-  const imgInput = useRef<HTMLInputElement>(null);
   const addImageFile = async (f: File | undefined) => {
     if (!f) return;
     try {
@@ -175,7 +186,6 @@ export function PresentationView() {
     } catch { askConfirm({ title: sx('Image', 'تصویر'), message: sx('This file could not be read as a picture.', 'این فایل به‌عنوان تصویر خوانده نشد.'), confirmLabel: 'OK', onConfirm: () => undefined }); }
     if (imgInput.current) imgInput.current.value = '';
   };
-  const allTables = useStore((x) => x.tables);
   const addTable = () => {
     const t0 = allTables[0];
     const cells = t0 ? cellsFromTable(t0.columns.map((c) => c.name), t0.rows as unknown[][], 6) : [['A', 'B', 'C'], ['1', '2', '3'], ['4', '5', '6']];
@@ -183,10 +193,28 @@ export function PresentationView() {
     setSlide({ ...slide!, elements: [...slide!.elements, el] });
     setSelected(el.id);
   };
+  const addButton = () => {
+    const el = shapeEl({ x: 760, y: 840, w: 400, h: 110 }, 'round');
+    el.shape = { ...el.shape, fill: 'var(--accent)', stroke: 'none', strokeW: 0, text: sx('Next ▶', 'بعدی ◀'), textColor: '#ffffff', textSize: 44, bold: true };
+    el.link = '#next';
+    setSlide({ ...slide, elements: [...slide.elements, el] });
+    setSelected(el.id);
+  };
   const addDiagram = () => {
     const el = diagramEl({ x: 260, y: 160, w: 1400, h: 800 }, SAMPLE_DIAGRAM);
     setSlide({ ...slide, elements: [...slide.elements, el] });
     setSelected(el.id);
+  };
+  const insertSmart = () => {
+    const kind = SMART_KINDS.find((k) => k.id === smartKind)!;
+    const items = smartItems(smartText, kind.max);
+    if (items.length < kind.min) return;
+    const accent = resolveTheme(slide.theme, customThemes).accent;
+    const els = smartArt(smartKind, items, { x: 160, y: 260, w: 1600, h: 700 }, { rtl: lang === 'fa', accent });
+    setSlide({ ...slide, elements: [...slide.elements, ...els] });
+    setSelected(null);
+    setSmartOpen(false);
+    setSmartText('');
   };
   const delSlide = () =>
     askConfirm({
@@ -227,6 +255,22 @@ export function PresentationView() {
   return (
     <div className="pres">
     {tplModal}
+    {smartOpen && (() => {
+      const kind = SMART_KINDS.find((k) => k.id === smartKind)!;
+      const n = smartItems(smartText, 99).length;
+      return (
+        <Modal title={sx('Diagram from text', 'نمودار از متن')} onClose={() => setSmartOpen(false)}>
+          <div data-testid="smart-dialog" style={{ display: 'grid', gap: 10 }}>
+            <select className="input" value={smartKind} onChange={(e) => setSmartKind(e.target.value as SmartKind)} data-testid="smart-kind">
+              {SMART_KINDS.map((k) => <option key={k.id} value={k.id}>{sx(k.en, k.fa)}</option>)}
+            </select>
+            <textarea className="input" rows={8} value={smartText} onChange={(e) => setSmartText(e.target.value)} data-testid="smart-text" placeholder={sx('One item per line', 'هر مورد در یک خط')} />
+            <p className="hint">{sx(`${kind.min}–${kind.max} items`, `${kind.min} تا ${kind.max} مورد`)}{n > kind.max ? sx(` — only the first ${kind.max} are used`, ` — فقط ${kind.max} مورد اول استفاده می‌شود`) : ''}</p>
+            <button className="btn primary" disabled={n < kind.min} onClick={insertSmart} data-testid="smart-insert">{sx('Insert', 'درج')}</button>
+          </div>
+        </Modal>
+      );
+    })()}
       <div className="dash-bar">
         <UndoBar section="presentations" />
         <select className="select dash-select" aria-label={t('slide.select')} dir="auto" value={pres.id} onChange={(e) => { setActivePresentation(e.target.value); setIndex(0); }}>
@@ -246,6 +290,8 @@ export function PresentationView() {
         <button className="btn" onClick={() => imgInput.current?.click()} data-testid="add-image"><Icon name="upload" size={16} /> {sx('Picture', 'تصویر')}</button>
         <input ref={imgInput} type="file" accept="image/*" hidden data-testid="add-image-file" onChange={(e) => void addImageFile(e.target.files?.[0])} />
         <button className="btn" onClick={addTable} data-testid="add-table-el"><Icon name="table" size={16} /> {sx('Table', 'جدول')}</button>
+        <button className="btn" onClick={addButton} data-testid="add-button">{sx('Button', 'دکمه')}</button>
+        <button className="btn" onClick={() => setSmartOpen(true)} data-testid="add-smartart"><Icon name="relations" size={16} /> {sx('Diagram from text', 'نمودار از متن')}</button>
         <button className="btn" onClick={addDiagram} data-testid="add-diagram"><Icon name="relations" size={16} /> {sx('Flowchart', 'فلوچارت')}</button>
         <button className="btn" onClick={addApp} disabled={apps.length === 0} title={apps.length === 0 ? sx('Create an app first (Apps page)', 'ابتدا در صفحهٔ اپ‌ها یک اپ بسازید') : undefined} data-testid="add-app-el"><Icon name="app" size={16} /> {sx('Add app', 'افزودن اپ')}</button>
         </div>
@@ -356,7 +402,7 @@ export function PresentationView() {
               onClear={() => setExtra([])}
             />
           ) : sel ? (
-            <ElementProps
+            <ElementProps count={count}
               el={sel}
               onChange={patchEl}
               onDelete={() => { setSlide({ ...slide, elements: slide.elements.filter((x) => x.id !== sel.id) }); setSelected(null); }}
@@ -403,8 +449,30 @@ export function PresentationView() {
                       <button className="btn sm danger" onClick={() => deleteTheme(slide.theme)}><Icon name="trash" size={14} /> {t('theme.delete')}</button>
                     )}
                   </div>
-
+                  <div className="row" style={{ gap: 4, flexWrap: 'wrap', alignItems: 'center' }} data-testid="slide-variants">
+                    <span className="hint">{t('theme.variants')}</span>
+                    {COLOR_VARIANTS.map((v) => (
+                      <button key={v.id} className="btn ghost icon-only" data-testid={`slide-variant-${v.id}`} title={t(`variant.${v.id}` as Key)} aria-label={t(`variant.${v.id}` as Key)} onClick={() => {
+                        const base = resolveTheme(slide.theme, customThemes);
+                        const x = themeVariant(base, v.id);
+                        const out = base.custom ? { ...base, accent: x.accent, series: x.series, decorColor: undefined } : { ...newCustomTheme(uid('th'), `${t(`dtheme.${base.id}` as Key)} · ${t(`variant.${v.id}` as Key)}`, base), accent: x.accent, series: x.series, decorColor: undefined };
+                        saveTheme(out);
+                        setSlide({ ...slide, theme: out.id });
+                      }}><span style={{ width: 16, height: 16, borderRadius: 8, background: v.accent, display: 'inline-block', border: '1px solid #0004' }} /></button>
+                    ))}
+                  </div>
+                  <div className="pres-themes-scroll">
+                    <div className="theme-grid" role="radiogroup" aria-label={t('slide.theme')} data-testid="theme-grid">
+                      {allThemes(customThemes).map((th) => (
+                        <button key={th.id} role="radio" aria-checked={slide.theme === th.id} aria-pressed={slide.theme === th.id} className="theme-tile" data-testid={`theme-${th.id}`} title={th.custom ? th.name : t(`dtheme.${th.id}` as Key)} onClick={() => setSlide({ ...slide, theme: th.id })}>
+                          <ThemePreview theme={th} />
+                          <span dir="auto">{th.custom ? th.name : t(`dtheme.${th.id}` as Key)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+                <SlideBgEditor bg={slide.bg} onChange={(b) => setSlide({ ...slide, bg: b })} onAll={() => slide.bg && upd((p) => ({ ...p, slides: p.slides.map((x) => ({ ...x, bg: slide.bg })) }))} />
                 <div className="field">
                   <span className="label">{sx('Filters for the whole deck', 'فیلتر کل ارائه')}</span>
                   <DeckFilters testid="deck-filters" filters={pres.filters ?? []} queryIds={deckQueryIds(pres, dashboards)} onChange={(f) => upd((p) => ({ ...p, filters: f }))} />
@@ -461,16 +529,6 @@ export function PresentationView() {
                 <p className="hint">{t('slide.hint')}</p>
 
               </div>
-              <div className="pres-themes-scroll">
-                <div className="theme-grid" role="radiogroup" aria-label={t('slide.theme')} data-testid="theme-grid">
-                  {allThemes(customThemes).map((th) => (
-                    <button key={th.id} role="radio" aria-checked={slide.theme === th.id} aria-pressed={slide.theme === th.id} className="theme-tile" data-testid={`theme-${th.id}`} title={th.custom ? th.name : t(`dtheme.${th.id}` as Key)} onClick={() => setSlide({ ...slide, theme: th.id })}>
-                      <ThemePreview theme={th} />
-                      <span dir="auto">{th.custom ? th.name : t(`dtheme.${th.id}` as Key)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
         </aside>
@@ -493,7 +551,7 @@ export function PresentationView() {
   );
 }
 
-function ElementProps({ el, onChange, onDelete, onFront, onArrange, mergeIds, onMerge, onBreak }: { el: SlideEl; onChange: (fn: (e: SlideEl) => SlideEl) => void; onDelete: () => void; onFront: () => void; onArrange: (op: ArrangeOp) => void; mergeIds: string[]; onMerge: (op: MergeOp) => void; onBreak: () => void }) {
+function ElementProps({ count, el, onChange, onDelete, onFront, onArrange, mergeIds, onMerge, onBreak }: { count: number; el: SlideEl; onChange: (fn: (e: SlideEl) => SlideEl) => void; onDelete: () => void; onFront: () => void; onArrange: (op: ArrangeOp) => void; mergeIds: string[]; onMerge: (op: MergeOp) => void; onBreak: () => void }) {
   const t = useT();
   const dashboards = useStore((s) => s.dashboards);
   const sx = useSx();
@@ -536,14 +594,12 @@ function ElementProps({ el, onChange, onDelete, onFront, onArrange, mergeIds, on
               ))}
             </span>
           </div>
-          <div className="field">
-            <label className="label" htmlFor="p-link">{sx('Link (opens when clicked while presenting)', 'پیوند (هنگام نمایش با کلیک باز می‌شود)')}</label>
-            <input id="p-link" className="input" dir="ltr" data-testid="p-link" placeholder="https://…" value={text.link ?? ''} onChange={(e) => setText({ link: e.target.value || undefined })} />
-          </div>
+          <SlideLinkField id="p-link" value={text.link} count={count} onChange={(link) => setText({ link })} />
           <p className="hint">{t('slide.editHint')}</p>
         </>
       )}
       {el.kind === 'shape' && <ShapeArrange onArrange={onArrange} canMergeNow={mergeIds.length > 0 && !el.shape.parts} onMerge={onMerge} onBreak={onBreak} merged={!!el.shape.parts} />}
+      {el.kind === 'shape' && <SlideLinkField id="p-slink" value={el.link} count={count} onChange={(link) => onChange((x) => ({ ...(x as typeof el), link }))} />}
       {el.kind === 'shape' && <ShapeProps st={el.shape} onChange={(p) => onChange((x) => ({ ...(x as typeof el), shape: { ...(x as typeof el).shape, ...p } }))} />}
       {el.kind === 'diagram' && splitPages(el.code).length > 1 && (
         <label className="label" style={{ display: 'grid', gap: 2 }}>{sx('Page shown on this slide', 'صفحهٔ نمایش‌داده‌شده در این اسلاید')}
@@ -604,10 +660,7 @@ function ElementProps({ el, onChange, onDelete, onFront, onArrange, mergeIds, on
             <label className="label" htmlFor="p-alt">{sx('Description (alt text)', 'توضیح تصویر (متن جایگزین)')}</label>
             <input id="p-alt" className="input" dir="auto" value={el.alt ?? ''} onChange={(e) => onChange((x) => ({ ...(x as SlideImage), alt: e.target.value || undefined }))} />
           </div>
-          <div className="field">
-            <label className="label" htmlFor="p-ilink">{sx('Link', 'پیوند')}</label>
-            <input id="p-ilink" className="input" dir="ltr" placeholder="https://…" value={el.link ?? ''} onChange={(e) => onChange((x) => ({ ...(x as SlideImage), link: e.target.value || undefined }))} />
-          </div>
+            <SlideLinkField id="p-ilink" value={el.link} count={count} onChange={(link) => onChange((x) => ({ ...(x as SlideImage), link }))} />
         </>
       )}
       {el.kind === 'table' && <TableProps el={el} onChange={onChange} />}

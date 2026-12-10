@@ -1,9 +1,9 @@
 import { ShapeArrange, ShapeProps } from '../ShapeView';
 import type { AlignOp, ArrangeOp, MergeOp, ShapeStyle } from '../../core/shapes';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { fitOf, repRowsOf } from '../../core/sheet';
 import { colIndex, colName as colLetter } from '../../core/a1';
-import type { PageSetup, PasteSpecialOpts } from '../../core/sheet';
+import type { CompareSetup, PageSetup, PasteSpecialOpts } from '../../core/sheet';
 import { SUBTOTAL_FNS } from '../../core/subtotal';
 import { CONS_FNS } from '../../core/consolidate';
 import { explainError } from '../../core/audit';
@@ -272,6 +272,91 @@ export function ConsolidateDialog({ initial, onRun, onClose }: { initial: string
         <label className="sx-chk"><input type="checkbox" data-testid="cs-labels" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> {s('Use labels in the top row and left column', 'استفاده از برچسب‌های ردیف بالا و ستون چپ')}</label>
         <p className="hint">{s('The result is written to a new sheet.', 'نتیجه در یک برگهٔ جدید نوشته می‌شود.')}</p>
         {msg && <p className="hint" data-testid="cs-msg">{msg}</p>}
+      </div>
+    </Modal>
+  );
+}
+
+export function CompareDialog({ names, active, titles, setups, onSaveSetups, onRun, onClose }: { names: string[]; active: string; setups: CompareSetup[]; onSaveSetups: (list: CompareSetup[]) => void; titles: (a: string, b: string, header: boolean) => string[]; onRun: (o: { a: string; b: string; mode: 'cell' | 'key'; keyCols: string[]; compareCols: string[]; header: boolean; ignoreCase: boolean; summary: boolean; highlight: boolean }) => string | null; onClose: () => void }) {
+  const s = useSx();
+  const [a, setA] = useState(active);
+  const [b, setB] = useState(names.find((n) => n !== active) ?? active);
+  const [mode, setMode] = useState<'cell' | 'key'>('cell');
+  const [header, setHeader] = useState(true);
+  const [ic, setIc] = useState(false);
+  const [sum, setSum] = useState(true);
+  const [hl, setHl] = useState(true);
+  const [keys, setKeys] = useState<string[]>([]);
+  const [off, setOff] = useState<string[]>([]);
+  const [msg, setMsg] = useState('');
+  const [list, setList] = useState<CompareSetup[]>(setups);
+  const [pick, setPick] = useState('');
+  const [nm, setNm] = useState('');
+  const all = useMemo(() => titles(a, b, header), [titles, a, b, header]);
+  const k = keys.filter((x) => all.includes(x));
+  const cmp = all.filter((t) => !k.includes(t) && !off.includes(t));
+  const toggle = (l: string[], set: (v: string[]) => void, t: string) => set(l.includes(t) ? l.filter((x) => x !== t) : [...l, t]);
+  const load = (name: string) => {
+    setPick(name);
+    const u = list.find((x) => x.name === name);
+    if (!u) return;
+    setMode(u.mode); setHeader(u.header); setIc(u.ignoreCase); setSum(u.summary); setHl(u.highlight); setKeys(u.keyCols); setOff(u.offCols); setNm(u.name);
+  };
+  const save = () => {
+    const name = nm.trim();
+    if (!name) return;
+    const u: CompareSetup = { name, mode, keyCols: k, offCols: off.filter((x) => all.includes(x)), header, ignoreCase: ic, summary: sum, highlight: hl };
+    const next = list.some((x) => x.name === name) ? list.map((x) => (x.name === name ? u : x)) : [...list, u];
+    setList(next); setPick(name); onSaveSetups(next);
+    setMsg(s(`Saved “${name}”.`, `«${name}» ذخیره شد.`));
+  };
+  const del = () => {
+    if (!pick) return;
+    const next = list.filter((x) => x.name !== pick);
+    setList(next); setPick(''); onSaveSetups(next);
+    setMsg(s(`Deleted “${pick}”.`, `«${pick}» حذف شد.`));
+  };
+  return (
+    <Modal title={s('Compare two sheets', 'مقایسهٔ دو برگه')} onClose={onClose} narrow footer={<><button className="btn" onClick={onClose}>{s('Close', 'بستن')}</button><button className="btn primary" data-testid="cmp-ok" disabled={a === b || (mode === 'key' && (!k.length || !cmp.length))} onClick={() => setMsg(onRun({ a, b, mode, keyCols: k, compareCols: cmp, header, ignoreCase: ic, summary: sum, highlight: hl }) ?? '')}>{s('Compare', 'مقایسه')}</button></>}>
+      <div className="sx-fc-body" style={{ maxHeight: '70vh', overflow: 'auto' }}>
+        {list.length > 0 && (
+          <div className="field"><span className="label">{s('Saved settings', 'تنظیمات ذخیره‌شده')}</span>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <select className="input" data-testid="cmp-setups" value={pick} onChange={(e) => load(e.target.value)}>
+                <option value="">{s('— choose —', '— انتخاب کنید —')}</option>
+                {list.map((x) => <option key={x.name}>{x.name}</option>)}
+              </select>
+              <button className="btn" data-testid="cmp-setup-del" disabled={!pick} onClick={del}>{s('Delete', 'حذف')}</button>
+            </div></div>
+        )}
+        <label className="field"><span className="label">{s('First sheet (e.g. last month)', 'برگهٔ اول (مثلاً ماه قبل)')}</span>
+          <select className="input" data-testid="cmp-a" value={a} onChange={(e) => setA(e.target.value)}>{names.map((n) => <option key={n}>{n}</option>)}</select></label>
+        <label className="field"><span className="label">{s('Second sheet (e.g. this month)', 'برگهٔ دوم (مثلاً این ماه)')}</span>
+          <select className="input" data-testid="cmp-b" value={b} onChange={(e) => setB(e.target.value)}>{names.map((n) => <option key={n}>{n}</option>)}</select></label>
+        <label className="sx-chk"><input type="checkbox" data-testid="cmp-header" checked={header} onChange={(e) => setHeader(e.target.checked)} /> {s('First row has the column titles', 'ردیف اول عنوان ستون‌هاست')}</label>
+        <label className="field"><span className="label">{s('How to match', 'روش تطبیق')}</span>
+          <select className="input" data-testid="cmp-mode" value={mode} onChange={(e) => setMode(e.target.value as 'cell' | 'key')}>
+            <option value="cell">{s('Same cell address (A1 with A1, …)', 'همان آدرس سلول (A1 با A1، …)')}</option>
+            <option value="key">{s('Match each person/item by an ID (order may differ, choose columns)', 'تطبیق هر نفر/مورد با شناسه (ترتیب فرق کند مشکلی نیست، ستون‌ها قابل انتخاب)')}</option>
+          </select></label>
+        {mode === 'key' && (
+          <>
+            <div className="field"><span className="label">{s('1) Which column(s) identify the same row? (e.g. national ID, or first + last name)', '۱) کدام ستون(ها) یک ردیف را مشخص می‌کنند؟ (مثلاً شمارهٔ ملی، یا نام + نام خانوادگی)')}</span>
+              {all.map((t) => <label key={t} className="sx-chk"><input type="checkbox" data-testid="cmp-keycol" checked={k.includes(t)} onChange={() => toggle(k, setKeys, t)} /> {t}</label>)}</div>
+            <div className="field"><span className="label">{s('2) Which columns should be checked for changes? (e.g. job, number of dependants)', '۲) کدام ستون‌ها از نظر تغییر بررسی شوند؟ (مثلاً شغل، تعداد عائله)')}</span>
+              {all.filter((t) => !k.includes(t)).map((t) => <label key={t} className="sx-chk"><input type="checkbox" data-testid="cmp-valcol" checked={cmp.includes(t)} onChange={() => toggle(off, setOff, t)} /> {t}</label>)}</div>
+          </>
+        )}
+        <label className="sx-chk"><input type="checkbox" data-testid="cmp-case" checked={ic} onChange={(e) => setIc(e.target.checked)} /> {s('Ignore upper/lower case', 'تفاوت حروف بزرگ و کوچک نادیده گرفته شود')}</label>
+        {mode === 'key' && <label className="sx-chk"><input type="checkbox" data-testid="cmp-summary" checked={sum} onChange={(e) => setSum(e.target.checked)} /> {s('Also make a summary sheet (counts, totals, % change)', 'یک برگهٔ خلاصه هم بساز (شمار تغییرها، مجموع و درصد تغییر)')}</label>}
+        <label className="sx-chk"><input type="checkbox" data-testid="cmp-highlight" checked={hl} onChange={(e) => setHl(e.target.checked)} /> {s('Colour the changes in the second sheet (yellow = changed, green = new)', 'تغییرها در برگهٔ دوم رنگی شوند (زرد = تغییر کرده، سبز = تازه)')}</label>
+        <div className="field"><span className="label">{s('Save these settings for next time', 'ذخیرهٔ این تنظیمات برای دفعهٔ بعد')}</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input className="input" data-testid="cmp-setup-name" value={nm} placeholder={s('e.g. Monthly report', 'مثلاً گزارش ماهانه')} onChange={(e) => setNm(e.target.value)} />
+            <button className="btn" data-testid="cmp-setup-save" disabled={!nm.trim()} onClick={save}>{s('Save', 'ذخیره')}</button>
+          </div></div>
+        <p className="hint">{s('The differences are written to a new third sheet. Your two sheets are not changed.', 'تفاوت‌ها در یک برگهٔ سوم نوشته می‌شود. دو برگهٔ شما تغییری نمی‌کند.')}</p>
+        {msg && <p className="hint" data-testid="cmp-msg">{msg}</p>}
       </div>
     </Modal>
   );

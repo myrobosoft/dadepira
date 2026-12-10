@@ -3,15 +3,26 @@ import { isErr } from './a1';
 import type { Rect } from './a1';
 import { pivotData } from './pivot';
 import { colName } from './a1';
-import { sheetFromMatrix, fmtKey } from './sheet';
+import { sheetFromMatrix, fmtKey, DEFAULT_ROW_H } from './sheet';
+import type { SheetChart } from './sheetCharts';
 import type { Sheet, Workbook } from './sheet';
 import type { Cell, ChartAgg } from './types';
+import { dateGroupLabel } from './dateGroup';
+import type { DateGroup } from './dateGroup';
 
 export interface PivotSpec {
   rowField: number;
   colField: number | null;
   valueField: number;
   agg: ChartAgg;
+  /** group the dates of the row / column field by year, quarter or month (Gregorian or Jalali) */
+  rowGroup?: DateGroup;
+  colGroup?: DateGroup;
+  /** add the month name to month groups */
+  names?: 'fa' | 'en';
+  /** also draw a line (trend) chart under the table; the Total row / column is left out */
+  trend?: boolean;
+  trendTitle?: string;
 }
 
 /** Header names of a data range (the first row when `header`, otherwise "Column A", …). */
@@ -36,14 +47,24 @@ export function buildPivotSheet(id: string, name: string, sh: Sheet, wb: Workboo
     }
     rows.push(row);
   }
+  const regroup = (field: number | null, g: DateGroup | undefined) => {
+    if (g === undefined || field === null) return;
+    const ci = field;
+    for (const row of rows) row[ci] = dateGroupLabel(row[ci], g, spec.names) ?? (spec.names === 'fa' ? '(تاریخ نیست)' : '(not a date)');
+  };
+  regroup(spec.rowField, spec.rowGroup);
+  regroup(spec.colField, spec.colGroup);
   const uniq = fields.map((f, i) => (fields.indexOf(f) === i ? f : `${f} (${i + 1})`));
   const p = pivotData({ columns: uniq }, rows, { rowField: uniq[spec.rowField], colField: spec.colField === null ? undefined : uniq[spec.colField], valueField: uniq[spec.valueField], agg: spec.agg });
   const n = (x: number | null) => (x === null ? '' : String(parseFloat(x.toPrecision(12))));
   const hasCols = spec.colField !== null;
   const out: string[][] = [];
-  out.push([uniq[spec.rowField], ...(hasCols ? [...p.cols, 'Total'] : [`${spec.agg.toUpperCase()} of ${uniq[spec.valueField]}`])]);
+  const fa = spec.names === 'fa';
+  const AGG_FA: Record<string, string> = { sum: 'جمع', avg: 'میانگین', count: 'تعداد', min: 'کمینه', max: 'بیشینه' };
+  const totalLabel = fa ? 'جمع کل' : 'Total';
+  out.push([uniq[spec.rowField], ...(hasCols ? [...p.cols, totalLabel] : [fa ? `${AGG_FA[spec.agg] ?? spec.agg} ${uniq[spec.valueField]}` : `${spec.agg.toUpperCase()} of ${uniq[spec.valueField]}`])]);
   p.rows.forEach((label, i) => out.push([label, ...(hasCols ? [...p.cells[i].map(n), n(p.rowTotals[i])] : [n(p.rowTotals[i])])]));
-  out.push(['Total', ...(hasCols ? [...p.colTotals.map(n), n(p.grandTotal)] : [n(p.grandTotal)])]);
+  out.push([totalLabel, ...(hasCols ? [...p.colTotals.map(n), n(p.grandTotal)] : [n(p.grandTotal)])]);
   const ns = sheetFromMatrix(id, name, out, rtl);
   const fmt = { ...ns.fmt };
   const w = out[0].length;
@@ -52,5 +73,9 @@ export function buildPivotSheet(id: string, name: string, sh: Sheet, wb: Workboo
     fmt[fmtKey(out.length - 1, c)] = { ...(fmt[fmtKey(out.length - 1, c)] ?? {}), b: true };
   }
   for (let r = 1; r < out.length; r++) fmt[fmtKey(r, 0)] = { ...(fmt[fmtKey(r, 0)] ?? {}), b: true };
-  return { ...ns, fmt, freeze: { rows: 1, cols: 1 }, colW: { 0: 150 } };
+  const charts: SheetChart[] | undefined = spec.trend && out.length > 2
+    ? [{ id: `${id}-trend`, type: 'line', rect: { r1: 0, c1: 0, r2: out.length - 2, c2: hasCols ? w - 2 : w - 1 }, title: spec.trendTitle ?? '', x: 12, y: (out.length + 1) * DEFAULT_ROW_H + 12, w: 560, h: 300, stacked: false, header: true, labels: true }]
+    : undefined;
+  // the pivot follows the source sheet's digit style (Persian digits on → Persian digits in the pivot too)
+  return { ...ns, faDigits: sh.faDigits, fmt, freeze: { rows: 1, cols: 1 }, colW: { 0: 150 }, ...(charts ? { charts } : {}) };
 }

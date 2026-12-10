@@ -8,7 +8,47 @@ export const FONT_STACKS: Record<string, string> = {
   humanist: "'Trebuchet MS', 'Segoe UI', Verdana, 'Vazirmatn Variable', sans-serif",
   condensed: "'Arial Narrow', 'Franklin Gothic Medium', 'Roboto Condensed', 'Vazirmatn Variable', sans-serif",
   mono: "ui-monospace, 'SF Mono', Menlo, Consolas, 'Vazirmatn Variable', monospace",
+  // The next ones are system fonts: they show only where installed, otherwise the bundled Vazirmatn is used.
+  naskh: "'Noto Naskh Arabic', 'Scheherazade New', 'Traditional Arabic', 'Vazirmatn Variable', serif",
+  nazanin: "'B Nazanin', 'Nazanin', 'Noto Naskh Arabic', 'Vazirmatn Variable', serif",
+  titr: "'B Titr', 'B Zar', 'Vazirmatn Variable', sans-serif",
+  iransans: "'IRANSansX', 'IRANSans', 'Vazirmatn Variable', sans-serif",
+  tahoma: "Tahoma, 'Segoe UI', 'Vazirmatn Variable', sans-serif",
+  elegant: "'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Vazirmatn Variable', serif",
 };
+
+/** Ready-made title + body font pairs. */
+export const FONT_PAIRS: { id: string; title: string; body: string }[] = [
+  { id: 'modern', title: 'sans', body: 'sans' },
+  { id: 'persian', title: 'persian', body: 'persian' },
+  { id: 'classic', title: 'serif', body: 'sans' },
+  { id: 'editorial', title: 'elegant', body: 'humanist' },
+  { id: 'formal', title: 'titr', body: 'nazanin' },
+  { id: 'friendly', title: 'humanist', body: 'humanist' },
+  { id: 'compact', title: 'condensed', body: 'sans' },
+  { id: 'office', title: 'tahoma', body: 'tahoma' },
+];
+
+/** One-click colour variants: change the accent and the chart colours, keep the background and fonts. */
+export const COLOR_VARIANTS: { id: string; accent: string; accentDark: string; series: string[] }[] = [
+  { id: 'blue', accent: '#2563eb', accentDark: '#7aa7ff', series: ['#2563eb', '#d97706', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'] },
+  { id: 'green', accent: '#15803d', accentDark: '#5fd48a', series: ['#15803d', '#d97706', '#0ea5e9', '#dc2626', '#7c3aed', '#0d9488', '#db2777', '#65a30d'] },
+  { id: 'orange', accent: '#c2410c', accentDark: '#ff9a5c', series: ['#c2410c', '#0369a1', '#ca8a04', '#15803d', '#7e22ce', '#be123c', '#0f766e', '#475569'] },
+  { id: 'purple', accent: '#7c3aed', accentDark: '#b69cff', series: ['#7c3aed', '#f97316', '#0891b2', '#16a34a', '#db2777', '#ca8a04', '#2563eb', '#dc2626'] },
+  { id: 'red', accent: '#b91c1c', accentDark: '#ff8080', series: ['#b91c1c', '#1d4ed8', '#ca8a04', '#15803d', '#7e22ce', '#0e7490', '#c2410c', '#475569'] },
+  { id: 'teal', accent: '#0f766e', accentDark: '#4fd1c5', series: ['#0f766e', '#ea580c', '#4f46e5', '#ca8a04', '#be185d', '#15803d', '#0284c7', '#64748b'] },
+  { id: 'gold', accent: '#a16207', accentDark: '#f2c94c', series: ['#a16207', '#1e40af', '#be123c', '#047857', '#6d28d9', '#c2410c', '#0e7490', '#52525b'] },
+  { id: 'gray', accent: '#374151', accentDark: '#c0c8d4', series: ['#374151', '#2563eb', '#d97706', '#059669', '#7c3aed', '#dc2626', '#0891b2', '#9ca3af'] },
+];
+
+/** The same theme with another accent / chart palette (id and name are given by the caller). */
+export function themeVariant(th: DeckTheme, variantId: string): DeckTheme {
+  const v = COLOR_VARIANTS.find((x) => x.id === variantId) ?? COLOR_VARIANTS[0];
+  const dark = isDark(th.surface);
+  // dark surfaces: lighten the series a little so they stand out
+  const series = dark ? v.series.map((c) => mix(c, '#ffffff', 0.28)) : v.series.slice();
+  return { ...th, accent: dark ? v.accentDark : v.accent, decorColor: undefined, series };
+}
 export const FONT_IDS = Object.keys(FONT_STACKS);
 
 /** A theme font is one of the stacks above, or the name of any font installed on the computer. */
@@ -48,6 +88,21 @@ export const BUILTIN_THEMES: DeckTheme[] = [
   t('aurora', 'Aurora', { bg: { kind: 'gradient', from: '#1a1040', to: '#0f2a4a', angle: 160 }, text: '#ffffff', text2: '#d8d4f2', text3: '#aaa6cf', accent: '#a99dff', series: ['#a99dff', '#ff7eb6', '#4de1c1', '#ffd166', '#5ab0ff', '#ff9f6e', '#b6f0a0', '#e08cff'], decor: 'blobs' }),
   t('paper', 'Paper', { bg: { kind: 'solid', color: '#f7f1e3' }, text: '#2d2418', text2: '#58493a', text3: '#6c5d4c', accent: '#8c2f39', series: ['#8c2f39', '#2f6b8c', '#b57f1d', '#4f7a4a', '#7a5a96', '#b5593a', '#2f8a82', '#6b6b6b'], decor: 'double-border', fontTitle: 'serif', fontBody: 'serif' }),
   t('minimal', 'Minimal', { bg: { kind: 'solid', color: '#ffffff' }, text: '#0d0d0d', text2: '#3d3d3d', text3: '#595959', accent: '#e11d48', series: ['#e11d48', '#111827', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2', '#6b7280'], decor: 'accent-tick', fontTitle: 'sans', titleBold: false }),
+  t('ocean', 'Ocean', { bg: { kind: 'gradient', from: '#e8f4fb', to: '#cfe8f5', angle: 160 }, text: '#0b2540', text2: '#2c4a66', text3: '#44627c', accent: '#0a6aa8', series: ['#0a6aa8', '#e07a1f', '#1b9e77', '#c0392b', '#7b5ea7', '#0c8ea0', '#b8860b', '#5b6b7a'], decor: 'wisp' }),
+  t('forest', 'Forest', { bg: { kind: 'solid', color: '#f1f6ef' }, text: '#14301c', text2: '#2f4d38', text3: '#48634f', accent: '#1f7a3d', series: ['#1f7a3d', '#d97a1a', '#2b7bb9', '#b8372c', '#7a5aa6', '#0e8a7d', '#b89416', '#5b6b60'], decor: 'left-bar' }),
+  t('sunset', 'Sunset', { bg: { kind: 'gradient', from: '#3a1c3f', to: '#8c3225', angle: 150 }, text: '#ffffff', text2: '#ffe3d6', text3: '#f5c4ae', accent: '#ffc857', series: ['#ffc857', '#ff8c6b', '#7fd6c2', '#f4a1c6', '#9ec9ff', '#c7e07a', '#ffa94d', '#d9d2e9'], decor: 'diagonal' }),
+  t('rose', 'Rose', { bg: { kind: 'solid', color: '#fff5f6' }, text: '#3a1220', text2: '#5f2d3d', text3: '#7a4455', accent: '#be1e4a', series: ['#be1e4a', '#2f6f9f', '#d98f1f', '#3d8b63', '#7a58a6', '#c25a1c', '#0f8a8a', '#6b6270'], decor: 'top-line' }),
+  t('lavender', 'Lavender', { bg: { kind: 'solid', color: '#f4f1fb' }, text: '#241a3d', text2: '#43386a', text3: '#5b5084', accent: '#6d4bd1', series: ['#6d4bd1', '#e0792b', '#1f9d8a', '#c8344f', '#3a7bd5', '#b9921a', '#d4569a', '#667085'], decor: 'blobs' }),
+  t('sand', 'Sand', { bg: { kind: 'solid', color: '#f6efe2' }, text: '#33281a', text2: '#5e4e38', text3: '#74644d', accent: '#a8620f', series: ['#a8620f', '#2b6a8a', '#7a8f2a', '#b53a3a', '#6d5aa0', '#0f8478', '#c79a1d', '#6b6358'], decor: 'bottom-bar' }),
+  t('mint', 'Mint', { bg: { kind: 'solid', color: '#effaf5' }, text: '#0f2f26', text2: '#2c5547', text3: '#436b5d', accent: '#0f8a68', series: ['#0f8a68', '#e0742a', '#2e78c2', '#c23b4a', '#7e5bb0', '#b8941a', '#d1558f', '#5d6e69'], decor: 'top-bar' }),
+  t('midnight', 'Midnight', { bg: { kind: 'solid', color: '#0b1020' }, text: '#eef1fb', text2: '#bcc4de', text3: '#929cc0', accent: '#7aa2ff', series: ['#7aa2ff', '#ffb454', '#59d2a0', '#ff7a8a', '#b79cff', '#4fd1e0', '#e6d067', '#a6b0c8'], decor: 'grid' }),
+  t('coral', 'Coral', { bg: { kind: 'solid', color: '#fff4ef' }, text: '#3b1a10', text2: '#64382a', text3: '#7d4f40', accent: '#d9482b', series: ['#d9482b', '#1f6f8b', '#c99a1a', '#3a8a5c', '#7a5aa6', '#0f8a8a', '#c2417a', '#6a625e'], decor: 'accent-tick' }),
+  t('graphite', 'Graphite', { bg: { kind: 'solid', color: '#1f2226' }, text: '#f3f4f6', text2: '#c9ced6', text3: '#9ba2ad', accent: '#5ec2b7', series: ['#5ec2b7', '#f0a35e', '#7fa8ff', '#f27a86', '#b79cff', '#d9c15a', '#8fd18f', '#aab2bf'], decor: 'left-bar' }),
+  t('saffron', 'Saffron', { bg: { kind: 'solid', color: '#fffaf0' }, text: '#33230a', text2: '#5f4513', text3: '#765a25', accent: '#b8730a', series: ['#b8730a', '#2a6f97', '#a23b3b', '#3b8a5a', '#6f56a6', '#0f857f', '#c2783b', '#6b645a'], decor: 'double-border' }),
+  t('firoozeh', 'Firoozeh', { bg: { kind: 'gradient', from: '#06383f', to: '#0a5560', angle: 145 }, text: '#ffffff', text2: '#d2f1ef', text3: '#a4d8d5', accent: '#ffd166', series: ['#ffd166', '#ff8f6b', '#8ee3c8', '#f7a8c8', '#a8c8ff', '#d3e87a', '#ffb347', '#d6e2e0'], decor: 'facets' }),
+  t('academic', 'Academic', { bg: { kind: 'solid', color: '#ffffff' }, text: '#14213d', text2: '#37435f', text3: '#4f5b76', accent: '#8d1b2f', series: ['#8d1b2f', '#1d4e89', '#b8860b', '#2d6a4f', '#6a4c93', '#c0522d', '#1a7f8e', '#5b6577'], decor: 'frame', fontTitle: 'serif', fontBody: 'sans' }),
+  t('official', 'Official', { bg: { kind: 'solid', color: '#f3f5f8' }, text: '#16202e', text2: '#3a4658', text3: '#546074', accent: '#1f4e8c', series: ['#1f4e8c', '#c46a1a', '#2f7d5b', '#b23a48', '#6a5a9a', '#157f8a', '#b48a14', '#5d6878'], decor: 'top-bar', fontTitle: 'tahoma', fontBody: 'tahoma' }),
+  t('anar', 'Anar', { bg: { kind: 'gradient', from: '#4a0e1f', to: '#7d1a2e', angle: 155 }, text: '#fff7f2', text2: '#f6d9d4', text3: '#e6b8b1', accent: '#ffd27a', series: ['#ffd27a', '#8fd6c8', '#ff9d8a', '#c3b0f0', '#9cc6ff', '#d4e38a', '#f7a8cf', '#e0d6d0'], decor: 'wisp' }),
 ];
 
 export function resolveTheme(id: string, custom: DeckTheme[] = []): DeckTheme {

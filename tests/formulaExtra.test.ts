@@ -275,3 +275,63 @@ test('LAMBDA called directly, recursion through LET, ISOMITTED', () => {
   assert.equal(code('=LAMBDA(x, x)(1, 2)'), '#VALUE!');
   assert.equal(code('=SUM(1,2)(3)'), '#VALUE!');
 });
+
+test('SUDOKU / SUDOKU_SOLVE sheet functions', () => {
+  assert.equal(calc('=ROWS(SUDOKU(2,5))'), 9);
+  assert.equal(calc('=COLUMNS(SUDOKU("hard",5))'), 9);
+  // a seeded puzzle solved gives a full valid grid: every row sums to 45
+  assert.equal(calc('=SUM(SUDOKU_SOLVE(SUDOKU(3,42)))'), 405);
+  assert.equal(calc('=COUNT(SUDOKU(1,9))'), 40);
+  assert.ok(calc('=SUDOKU(9)') instanceof Error || String(calc('=SUDOKU(9)')).includes('#'));
+});
+
+test('batch 4: Bessel, base conversion, complex trig, depreciation, misc — values from the Excel documentation', () => {
+  near(calc('=BESSELI(1.5,1)'), 0.981666428, 1e-8);
+  near(calc('=BESSELJ(1.9,2)'), 0.329925829, 2e-7); // Excel's own value is only good to ~1e-7; ours is the exact one
+  near(calc('=BESSELK(1.5,1)'), 0.277387804, 1e-8);
+  near(calc('=BESSELY(2.5,1)'), 0.145918138, 1e-8);
+  assert.equal(calc('=BIN2OCT("1111",3)'), '017');
+  assert.equal(calc('=OCT2BIN("3",3)'), '011');
+  assert.equal(calc('=OCT2HEX("100",4)'), '0040');
+  assert.equal(calc('=HEX2OCT("F",3)'), '017');
+  assert.equal(calc('=IMSIN("3+4i")'), '3.85373803791938-27.0168132580039i');
+  assert.equal(calc('=IMCOS("1+i")'), '0.833730025131149-0.988897705762865i');
+  assert.equal(calc('=IMLOG2("3+4i")'), '2.32192809488736+1.33780421245098i');
+  assert.equal(calc('=IMTAN("1+i")'), '0.271752585319512+1.08392332733869i');
+  assert.equal(calc('=IMSINH("4+3i")'), '-27.0168132580039+3.85373803791938i');
+  near(calc('=AMORLINC(2400,39679,39813,300,1,0.15,1)'), 360);
+  near(calc('=AMORDEGRC(2400,39679,39813,300,1,0.15,1)'), 776);
+  near(calc('=ROUND(VDB(2400,300,3650,0,1),2)'), 1.32);
+  near(calc('=ROUND(VDB(2400,300,120,6,18),2)'), 396.31);
+  near(calc('=BETADIST(2,8,10,1,3)'), 0.685470581, 1e-8);
+  assert.equal(calc('=LEFTB("abc",2)'), 'ab');
+  assert.equal(calc('=ENCODEURL("a b/c?")'), 'a%20b%2Fc%3F');
+  assert.equal(calc('=FORMATNUMBER(1234.5,1)'), '1,234.5');
+  assert.equal(calc('=FORMATNUMBER(-0.5,2,FALSE,TRUE)'), '(.50)');
+  near(calc('=PERCENTOF(A1:A2,A1:A4)', col([1, 1, 2, 4])), 0.25);
+  near(calc('=PCTCHANGE(125,100)'), 0.25);
+  near(calc('=PCTCHANGE(80,100)'), -0.2);
+  near(calc('=PCTCHANGE(-50,-100)'), 0.5); // less negative = improvement
+  assert.equal(String(calc('=PCTCHANGE(5,0)')), '#DIV/0!');
+  assert.equal(String(calc('=PCTCHANGE("x",1)')), '#VALUE!');
+  assert.equal(calc('=ISREF(A1)'), true);
+  assert.equal(calc('=ISREF(5)'), false);
+  assert.equal(calc('=CELL("address",B3)'), '$B$3');
+  assert.equal(calc('=CELL("row",B3)'), 3);
+  assert.equal(calc('=AREAS(A1:B3)'), 1);
+  const lg = calc('=INDEX(LOGEST(A1:A4,B1:B4),1,1)', [...col([1, 2, 4, 8]), ...col([1, 2, 3, 4], 1)]);
+  near(lg, 2, 1e-9);
+  assert.equal(calc('=ROWS(TRIMRANGE(A1:A5))', [[1, 0, '7'], [2, 0, '8']]), 2);
+});
+
+test('ODDF* / ODDL* bonds (Excel documentation examples)', () => {
+  const D = (y: number, m: number, d: number) => `DATE(${y},${m},${d})`;
+  near(calc(`=ODDFPRICE(${D(2008, 11, 11)},${D(2021, 3, 1)},${D(2008, 10, 15)},${D(2009, 3, 1)},0.0785,0.0625,100,2,1)`), 113.597717, 1e-5);
+  near(calc(`=ODDFYIELD(${D(2008, 11, 11)},${D(2021, 3, 1)},${D(2008, 10, 15)},${D(2009, 3, 1)},0.0575,84.5,100,2,0)`), 0.0772455, 1e-6);
+  near(calc(`=ODDLPRICE(${D(2008, 2, 7)},${D(2008, 6, 15)},${D(2007, 10, 15)},0.0375,0.0405,100,2,0)`), 99.87829, 1e-5);
+  near(calc(`=ODDLYIELD(${D(2008, 4, 20)},${D(2008, 6, 15)},${D(2007, 12, 24)},0.0375,99.875,100,2,0)`), 0.045192, 1e-6);
+  // price ↔ yield round trip
+  const p = calc(`=ODDFPRICE(${D(2008, 11, 11)},${D(2021, 3, 1)},${D(2008, 10, 15)},${D(2009, 3, 1)},0.0785,0.0625,100,2,1)`) as number;
+  near(calc(`=ODDFYIELD(${D(2008, 11, 11)},${D(2021, 3, 1)},${D(2008, 10, 15)},${D(2009, 3, 1)},0.0785,${p},100,2,1)`), 0.0625, 1e-8);
+  assert.equal(String(calc(`=ODDFPRICE(${D(2009, 1, 1)},${D(2021, 3, 1)},${D(2008, 10, 15)},${D(2008, 12, 1)},0.05,0.05,100,2,1)`)), '#NUM!'); // first coupon before settlement
+});

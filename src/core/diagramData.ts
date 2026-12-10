@@ -195,7 +195,7 @@ export function chartSvg(b: ChartBind, pts: ChartPoint[] | null, x: number, y: n
     body = pts.map((p, i) => { const v = yv(p.value), cx = left + slot * (i + 0.5); return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${Math.min(v, base).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(base - v)).toFixed(1)}" rx="2" fill="${col(0)}"/>` + (n <= 8 ? `<text x="${cx.toFixed(1)}" y="${(Math.min(v, base) - 3).toFixed(1)}" text-anchor="middle" font-size="10" fill="${ink}">${fmtN(p.value)}</text>` : '') + lab(i); }).join('');
   } else {
     const xy = pts.map((p, i) => [left + slot * (i + 0.5), yv(p.value)] as const);
-    body = (n > 1 ? `<polyline points="${xy.map(([a, c]) => `${a.toFixed(1)},${c.toFixed(1)}`).join(' ')}" fill="none" stroke="${col(0)}" stroke-width="2.2" stroke-linejoin="round"/>` : '') + xy.map(([a, c], i) => `<circle cx="${a.toFixed(1)}" cy="${c.toFixed(1)}" r="3.2" fill="${col(0)}" stroke="#fff" stroke-width="1.2"/>` + lab(i)).join('');
+    body = (n > 1 ? `<polyline points="${xy.map(([a, c]) => `${a.toFixed(1)},${c.toFixed(1)}`).join(' ')}" fill="none" stroke="${col(0)}" stroke-width="2.2" stroke-linejoin="round"/>` : '') + xy.map(([a, c], i) => `<circle cx="${a.toFixed(1)}" cy="${c.toFixed(1)}" r="3.2" fill="${col(0)}" stroke="#fff" stroke-width="1.2"/>` + (n <= 8 ? `<text x="${a.toFixed(1)}" y="${(c - 8).toFixed(1)}" text-anchor="middle" font-size="10" fill="${ink}">${fmtN(pts[i].value)}</text>` : '') + lab(i)).join('');
   }
   return title + `<line x1="${left}" x2="${left + pw}" y1="${base.toFixed(1)}" y2="${base.toFixed(1)}" stroke="${grid}"/>` + body;
 }
@@ -204,7 +204,7 @@ export function chartSvg(b: ChartBind, pts: ChartPoint[] | null, x: number, y: n
 export function applyBindings(d: Diagram, tables: Table[]): Diagram {
   if (!d.nodes.some((n) => n.data || n.chart)) return d;
   const nodes: DNode[] = d.nodes.map((n) => {
-    if (n.chart) return { ...n, label: '', chartPts: chartPoints(n.chart, tables), w: n.w ?? 260, h: n.h ?? 170 };
+    if (n.chart) return { ...n, shape: 'round' as const, label: '', chartPts: chartPoints(n.chart, tables), w: n.w ?? 280, h: n.h ?? 190 };
     if (!n.data) return n;
     const v = bindValue(n.data, tables);
     const lv = bindLevel(n.data, v);

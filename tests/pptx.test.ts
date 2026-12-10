@@ -4,6 +4,7 @@ import { presentationToPptx, hex6, imageSize, dataUrlBytes } from '../src/core/p
 import { buildDeck } from '../src/core/deckTemplates';
 import { resolveTheme } from '../src/core/deckThemes';
 import { imageEl } from '../src/core/slideRich';
+import { makeSlide, shapeEl } from '../src/core/slides';
 
 /** reads the stored (uncompressed) entries of a zip written by zipStore */
 function unzip(b: Uint8Array): Map<string, string> {
@@ -50,4 +51,39 @@ test('a deck becomes a package with every part referenced and notes only where t
   // XML is well formed enough: tags balance for the slide parts
   for (const [n, x] of z) if (n.endsWith('.xml') || n.endsWith('.rels')) assert.equal((x.match(/</g) ?? []).length, (x.match(/>/g) ?? []).length, n);
   assert.match(z.get('ppt/presentation.xml')!, /<p:sldId id="261"/);
+});
+
+test('slide backgrounds: colour, gradient and picture (with veil) reach the slide XML; text turns light on a dark one', () => {
+  const d = buildDeck('report', true);
+  d.slides[0].bg = { kind: 'solid', color: '#0f3d6e' };
+  d.slides[1].bg = { kind: 'gradient', from: '#102030', to: '#304050', angle: 90 };
+  d.slides[2].bg = { kind: 'image', src: PNG, fit: 'cover', dim: 30, tone: 'dark' };
+  const pres = { id: 'p', name: 'x', slides: d.slides, master: d.master };
+  const z = unzip(presentationToPptx(pres as never, { theme: resolveTheme('plain'), fa: false }));
+  assert.match(z.get('ppt/slides/slide1.xml')!, /<p:bg><p:bgPr><a:solidFill><a:srgbClr val="0F3D6E"\/>/);
+  assert.match(z.get('ppt/slides/slide2.xml')!, /<a:gradFill/);
+  const s3 = z.get('ppt/slides/slide3.xml')!;
+  assert.match(s3, /name="Background"/);
+  assert.match(s3, /name="Veil"/);
+  assert.match(s3, /<a:alpha val="30000"\/>/);
+  assert.ok([...z.keys()].some((k) => k.startsWith('ppt/media/')));
+  // a slide without its own background keeps the theme's
+  assert.match(z.get('ppt/slides/slide4.xml')!, /<p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"\/>/);
+});
+
+test('buttons: a jump becomes a slide jump to the right slide, a web link stays external, junk is dropped', () => {
+  const mk = () => makeSlide('blank', { title: 't', subtitle: 's', body: 'b' }, 'plain');
+  const a = mk(), b = mk(), c = mk();
+  const j = shapeEl({ x: 100, y: 100, w: 300, h: 100 }, 'round'); j.link = '#slide:3';
+  const w = shapeEl({ x: 100, y: 300, w: 300, h: 100 }, 'round'); w.link = 'https://example.com';
+  const bad = shapeEl({ x: 100, y: 500, w: 300, h: 100 }, 'round'); bad.link = '#bogus';
+  a.elements.push(j, w, bad);
+  const pres = { id: 'p', name: 'x', slides: [a, b, c], createdAt: 0 } as never;
+  const z = unzip(presentationToPptx(pres, { theme: resolveTheme('plain'), fa: false }));
+  const xml = z.get('ppt/slides/slide1.xml')!, rels = z.get('ppt/slides/_rels/slide1.xml.rels')!;
+  assert.match(xml, /action="ppaction:\/\/hlinksldjump"/);
+  assert.match(rels, /relationships\/slide" Target="slide3\.xml"/);
+  assert.match(rels, /Target="https:\/\/example\.com" TargetMode="External"/);
+  assert.equal((xml.match(/hlinkClick/g) ?? []).length, 2);
+  assert.ok(!rels.includes('#'));
 });

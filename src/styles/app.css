@@ -114,6 +114,8 @@ button {
   padding: 16px 12px;
   gap: 4px;
   min-height: 0;
+  overflow-y: auto; /* short windows: the last pages and the About/Guide links stay reachable */
+  scrollbar-width: thin;
 }
 
 .brand {
@@ -305,7 +307,9 @@ button {
 .content {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  /* a view that is taller than the window can still be scrolled to its last button (views that manage their own scrolling never overflow) */
+  overflow-y: auto;
   position: relative;
 }
 
@@ -1867,7 +1871,7 @@ html[dir='rtl'] .resize-handle { right: auto; left: 0; cursor: nesw-resize; tran
 
 /* =========================================================== presentations */
 .pres { height: 100%; display: flex; flex-direction: column; min-height: 0; padding: 16px 20px 20px; gap: 12px; }
-.pres-body { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 190px minmax(0, 1fr) 270px; gap: 14px; }
+.pres-body { flex: 1; min-height: 300px; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 190px minmax(0, 1fr) 270px; gap: 14px; }
 .pres-thumbs { overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px; }
 .thumb { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; line-height: 0; text-align: start; }
 .thumb.active { border-color: var(--accent); }
@@ -2052,7 +2056,8 @@ html[dir='rtl'] .resize-handle { right: auto; left: 0; cursor: nesw-resize; tran
 
 /* ribbon */
 .sx-ribbon { flex: none; background: var(--surface-2); border-bottom: 1px solid var(--border); user-select: none; }
-.sx-tabs { display: flex; align-items: center; gap: 2px; padding: 4px 8px 0; }
+.sx-tabs { display: flex; align-items: center; gap: 2px; padding: 4px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.sx-tabs > * { flex: none; white-space: nowrap; }
 .sx-tab { border: 0; background: transparent; color: var(--text-2); padding: 5px 14px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; font-size: 13px; }
 .sx-tab:hover { background: var(--surface-3); }
 .sx-tab.on { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
@@ -2194,9 +2199,9 @@ div.sx-fillprev { position: absolute; border: 1px dashed var(--text-2); pointer-
 .form-source-head .input { flex: 1; font-family: var(--font-mono, monospace); }
 .form-source-link { display: flex; flex-direction: column; gap: 4px; }
 .form-source-repeat { display: flex; gap: 6px; flex-wrap: wrap; }
-.pres-props.split { display: flex; flex-direction: column; overflow: hidden; align-self: stretch; }
-.pres-props-split { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
-.pres-themes-scroll { flex: 1; min-height: 0; overflow: auto; padding: 2px; border-top: 1px solid var(--border); padding-top: 10px; }
+.pres-props.split { display: flex; flex-direction: column; overflow-y: auto; align-self: stretch; }
+.pres-props-split { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.pres-themes-scroll { max-height: 260px; overflow: auto; padding: 2px; margin-top: 6px; }
 
 /* app designer */
 .app-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -2880,7 +2885,7 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 /* Touch screens: bigger tap targets without changing how the desktop looks */
 @media (pointer: coarse) {
   /* sheet: fingers need big targets for the fill handle and the row / column edges */
-  .sx-handle { width: 14px; height: 14px; border-radius: 50%; margin: -3px; }
+  .sx-handle { width: 20px; height: 20px; border-radius: 50%; margin: -6px; box-shadow: 0 0 0 3px #fff, 0 1px 4px rgba(0,0,0,.35); }
   .sx-handle::after { content: ''; position: absolute; inset: -16px; }
   .sx-ch .sx-rs { width: 22px; inset-inline-end: -11px; }
   .sx-rh .sx-rs.row { height: 22px; bottom: -11px; }
@@ -3058,3 +3063,47 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 }
 .slide-el.editable, .rel-head, .rel-col .port { touch-action: none; }
 [data-testid="dg-canvas"] [data-testid="dg-node"], [data-testid="dg-canvas"] circle, [data-testid="dg-canvas"] [data-testid="dg-edge"] { touch-action: none; }
+
+/* "Undo" button inside a message after a risky change */
+.toast .toast-undo { margin-inline-start: 6px; padding: 5px 12px; min-height: 32px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.toast .toast-undo:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+
+/* Sheets on a phone: a long press must start a cell selection, not select the text under the finger
+   (Android shows its own text handles and menu, which hides the grid). The cell editor stays selectable. */
+@media (pointer: coarse) {
+  [data-testid="sheet-grid"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  [data-testid="sheet-grid"] textarea { -webkit-user-select: text; user-select: text; }
+}
+
+/* narrow phones: keep the top bar and the presentation toolbar to one or two slim rows */
+@media (max-width: 480px) {
+  .topbar { row-gap: 4px; padding: 6px 8px; }
+  .topbar .save-pill { order: 0; font-size: 0; gap: 0; }
+  .topbar .save-pill::before { width: 10px; height: 10px; }
+  .topbar .save-pill.error { font-size: 11px; gap: 6px; }
+  .topbar .project-name { flex: 1 1 100px; }
+}
+@media (max-width: 760px) {
+  .pres > .dash-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; background: linear-gradient(to right, var(--bg, var(--surface)) 30%, rgba(0,0,0,0)) 0 0 / 36px 100% no-repeat local, linear-gradient(to left, var(--bg, var(--surface)) 30%, rgba(0,0,0,0)) 100% 0 / 36px 100% no-repeat local, linear-gradient(to right, rgba(0,0,0,.18), rgba(0,0,0,0)) 0 0 / 14px 100% no-repeat scroll, linear-gradient(to left, rgba(0,0,0,.18), rgba(0,0,0,0)) 100% 0 / 14px 100% no-repeat scroll; }
+  .pres > .dash-bar > * { flex: none; white-space: nowrap; }
+  .pres > .dash-bar .sv-note { display: none; }
+}
+
+/* Sheets ribbon on phones: smaller group buttons so more fit, and a soft fade shows there is more to swipe to */
+@media (max-width: 600px) {
+  /* edge shadows appear only on the side that has more to swipe to (background only, so popups are never clipped) */
+  .sx-panel { min-height: 62px; padding: 4px 6px; background: linear-gradient(to right, var(--surface) 30%, rgba(0,0,0,0)) 0 0 / 40px 100% no-repeat local, linear-gradient(to left, var(--surface) 30%, rgba(0,0,0,0)) 100% 0 / 40px 100% no-repeat local, linear-gradient(to right, rgba(0,0,0,.2), rgba(0,0,0,0)) 0 0 / 14px 100% no-repeat scroll, linear-gradient(to left, rgba(0,0,0,.2), rgba(0,0,0,0)) 100% 0 / 14px 100% no-repeat scroll, var(--surface); }
+  .sx-group.collapsed { padding: 0 1px; }
+  .sx-gcol { min-width: 0; padding: 3px 7px; }
+  .sx-gcol .sx-rl { font-size: 11px; }
+  .sx-gcol-ic { font-size: 16px; }
+}
+
+/* presenting: laser pointer, black screen, countdown */
+.present-stage.laser, .present-stage.laser * { cursor: none !important; }
+.laser-dot { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #ff2d2d 0 35%, rgba(255,45,45,.45) 60%, rgba(255,45,45,0) 72%); pointer-events: none; z-index: 5; }
+.present-black { position: fixed; inset: 0; background: #000; z-index: 6; cursor: pointer; }
+.present-countdown { position: fixed; top: 12px; inset-inline-end: 16px; z-index: 4; padding: 4px 12px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff; font: 600 20px/1.3 var(--font-mono, monospace); opacity: .35; transition: opacity .2s; pointer-events: none; }
+.present-overlay:hover .present-countdown { opacity: .9; }
+.present-countdown.low { background: #b45309; opacity: .95; }
+.present-countdown.over { background: #b91c1c; opacity: 1; }

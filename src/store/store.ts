@@ -12,6 +12,8 @@ export interface Toast {
   id: number;
   kind: 'info' | 'success' | 'error';
   text: string;
+  /** shows an Undo button that reverts the last data change (phones have no Ctrl+Z) */
+  undo?: boolean;
 }
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';

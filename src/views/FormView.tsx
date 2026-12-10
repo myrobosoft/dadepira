@@ -95,6 +95,9 @@ export function FormView() {
 
   useEffect(() => setHtml(form?.html ?? ''), [formId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a hook below the early return would crash the app when the first form is created
+  const dashboards = useStore((s) => s.dashboards);
+
   if (!form) {
     return (
       <div className="empty-state">
@@ -128,7 +131,6 @@ export function FormView() {
     setHtml(ed.getHtml());
   };
 
-  const dashboards = useStore((s) => s.dashboards);
   const diagrams = dashboards.flatMap((d) => d.widgets.filter((w) => w.type === 'diagram').map((w) => ({ id: w.id, label: `${d.name} / ${w.title || t('wtype.diagram')}`, widget: w })));
   /** Puts a flowchart widget of a dashboard into the form as a picture (the same on every record). */
   const addDiagram = (id: string) => {

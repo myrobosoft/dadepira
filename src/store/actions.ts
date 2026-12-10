@@ -58,10 +58,15 @@ import type { ConfirmRequest, PasswordPrompt, View } from './store';
 
 let toastSeq = 0;
 
-export function toast(kind: 'info' | 'success' | 'error', text: string, ms = 3600): void {
+export function toast(kind: 'info' | 'success' | 'error', text: string, ms = 3600, undo = false): void {
   const id = ++toastSeq;
-  setState((s) => ({ toasts: [...s.toasts, { id, kind, text }] }));
+  setState((s) => ({ toasts: [...s.toasts, { id, kind, text, ...(undo ? { undo: true } : {}) }] }));
   setTimeout(() => dismissToast(id), ms);
+}
+
+/** After a risky change to the tables: a message with an Undo button, kept on screen long enough to react. */
+export function toastUndoable(en: string, fa: string): void {
+  toast('success', getState().lang === 'fa' ? fa : en, 9000, true);
 }
 
 export function dismissToast(id: number): void {
@@ -165,6 +170,7 @@ export function deleteTable(name: string): void {
       selectedTable: s.selectedTable === name ? (tables[0]?.name ?? null) : s.selectedTable,
     };
   });
+  toastUndoable(`Table “${name}” deleted.`, `جدول «${name}» حذف شد.`);
 }
 
 function purgeTable(q: QueryDef, name: string): QueryDef {
@@ -338,10 +344,12 @@ export function deleteRows(table: string, rows: number[]): boolean {
     const more = Object.entries(p.cascaded).map(([n, c]) => `${n}: ${c}`).join('، ');
     if (more || p.nulled) toast('info', fa ? `حذف آبشاری — ${more}${p.nulled ? ` · ${p.nulled} مقدار خالی شد` : ''}` : `Cascade — ${more}${p.nulled ? ` · ${p.nulled} value(s) emptied` : ''}`, 5000);
     commitPlanned(p.tables);
+    toastUndoable(`${rows.length} row(s) deleted.`, `${rows.length} سطر حذف شد.`);
     return true;
   }
   const gone = new Set(rows);
   mapTable(table, (tb) => ({ ...tb, rows: tb.rows.filter((_, i) => !gone.has(i)) }));
+  toastUndoable(`${rows.length} row(s) deleted.`, `${rows.length} سطر حذف شد.`);
   return true;
 }
 
@@ -373,8 +381,14 @@ export function deleteColumn(table: string, col: number): boolean {
   const next = t && deleteColumnIn(t, col);
   if (!t || !next) return false;
   const gone = t.columns[col].name;
-  replaceTable(next);
-  setState((s) => ({ ...touchTables(dropFromDesign(s.tables, table, gone)) }));
+  // one state change = one undo step (it used to take two presses of Undo to bring the column back)
+  setState((s) => {
+    const cols = new Set(next.columns.map((c) => c.name));
+    const tables = dropFromDesign(s.tables.map((x) => (x.name === table ? next : x)), table, gone);
+    const relations = s.relations.filter((r) => (r.fromTable !== table || cols.has(r.fromColumn)) && (r.toTable !== table || cols.has(r.toColumn)));
+    return { ...touchTables(tables), relations, selectedTable: table };
+  });
+  toastUndoable(`Column “${gone}” deleted.`, `ستون «${gone}» حذف شد.`);
   return true;
 }
 

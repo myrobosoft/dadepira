@@ -3,6 +3,7 @@ import { ShapeView } from './ShapeView';
 import type { PointerEvent as RPointerEvent } from 'react';
 import { styleFromDeckTheme } from '../core/appPage';
 import { isTitle, resolveTheme, themeBackground, themeVars } from '../core/deckThemes';
+import { slideBgCss, slideTheme } from '../core/slideBg';
 import { DiagramBody } from './DiagramView';
 import { clampSlideRect, slideFilters } from '../core/slides';
 import { AppFrame } from './appdesigner/AppFrame';
@@ -11,6 +12,7 @@ import { SLIDE_H, SLIDE_W } from '../core/types';
 import type { AppDef, DashFilter, DeckFooter, DeckTheme, Slide, SlideApp, SlideChart, SlideEl, SlideImage, SlideRect, SlideTable, SlideText } from '../core/types';
 import { animState, planAnimations } from '../core/slideAnim';
 import { footerFor, fxStyle, listItems, safeLink } from '../core/slideRich';
+import { isDeckLink, webLink } from '../core/slideLink';
 import { useT } from '../i18n';
 import { useStore } from '../store/store';
 import { useQueryResults } from '../views/useQueryResults';
@@ -38,6 +40,7 @@ export function SlideCanvas({
   step,
   animate = false,
   master,
+  onLink,
 }: {
   slide: Slide;
   interactive?: boolean;
@@ -60,13 +63,15 @@ export function SlideCanvas({
   animate?: boolean;
   /** the deck's master items, drawn behind the slide's own elements (unless the slide opts out) */
   master?: SlideEl[];
+  /** slide show: an element with a link was clicked (the canvas opens web links itself and reports in-deck jumps) */
+  onLink?: (link: string) => void;
 }) {
   const [ref, { w }] = useSize<HTMLDivElement>();
   const width = fixedWidth ?? w;
   const scale = width / SLIDE_W;
   const dashboards = useStore((s) => s.dashboards);
   const customThemes = useStore((s) => s.themes);
-  const theme = useMemo(() => resolveTheme(slide.theme, customThemes), [slide.theme, customThemes]);
+  const theme = useMemo(() => slideTheme(resolveTheme(slide.theme, customThemes), slide.bg), [slide.theme, slide.bg, customThemes]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
@@ -131,7 +136,7 @@ export function SlideCanvas({
       {width > 0 && (
         <div
           className={`slide slide-${slide.theme}`}
-          style={{ ...themeVars(theme), background: themeBackground(theme), color: theme.text, width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})` }}
+          style={{ ...themeVars(theme), background: slide.bg ? slideBgCss(slide.bg) : themeBackground(theme), color: theme.text, width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})` }}
         >
           <ThemeDecor kind={theme.decor} />
           {!slide.noMaster && master?.map((el) => (
@@ -159,13 +164,18 @@ export function SlideCanvas({
               <div
                 key={el.id}
                 className={`slide-el${selected ? ' selected' : ''}${interactive ? ' editable' : ''}`}
-                style={{ left: r.x, top: r.y, width: r.w, height: r.h, ...fxStyle(el), ...animStyle(el.id) }}
+                style={{ left: r.x, top: r.y, width: r.w, height: r.h, ...fxStyle(el), ...animStyle(el.id), ...(!interactive && onLink && 'link' in el && safeLink(el.link) ? { cursor: 'pointer' } : {}) }}
                 data-anim={step === undefined ? undefined : animState(plan, el.id, step)}
                 onPointerDown={(e) => start(e, el, 'move')}
                 onPointerMove={move}
                 onPointerUp={end}
                 onPointerCancel={end}
                 onDoubleClick={() => interactive && el.kind === 'text' && setEditing(el.id)}
+                onClick={!interactive && onLink && 'link' in el && safeLink(el.link) ? (e) => {
+                  e.stopPropagation();
+                  const l = safeLink(el.link);
+                  if (isDeckLink(l)) onLink(l); else window.open(l, /^https?:/i.test(l) ? '_blank' : '_self', 'noopener,noreferrer');
+                } : undefined}
               >
                 {el.kind === 'text' ? (
                   <TextBody el={el} theme={theme} editing={editing === el.id} onCommit={(text) => { setEditing(null); patch(el.id, (x) => ({ ...(x as SlideText), text })); }} />
@@ -199,7 +209,7 @@ export function SlideCanvas({
 }
 
 function ImageBody({ el, interactive }: { el: SlideImage; interactive: boolean }) {
-  const href = safeLink(el.link);
+  const href = webLink(el.link);
   const img = <img src={el.src} alt={el.alt ?? ''} draggable={false} style={{ width: '100%', height: '100%', objectFit: el.fit === 'fill' ? 'fill' : el.fit, borderRadius: el.radius ?? 0, display: 'block' }} />;
   if (href && !interactive) return <a href={href} target={/^https?:/i.test(href) ? '_blank' : undefined} rel="noopener noreferrer" style={{ display: 'block', width: '100%', height: '100%' }} onClick={(e) => e.stopPropagation()}>{img}</a>;
   return img;
@@ -247,7 +257,7 @@ function TextBody({ el, theme, editing, onCommit }: { el: SlideText; theme: Deck
       />
     );
   }
-  const href = safeLink(el.link);
+  const href = webLink(el.link);
   if (el.list) {
     const items = listItems(el.text, el.list, document.documentElement.lang === 'fa');
     return (

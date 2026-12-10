@@ -1,6 +1,7 @@
 // More Excel-compatible functions (finance, dates, statistics, arrays, text, engineering). Registered into FUNCS by formula.ts.
 import type { Arr, Res, Val } from './formula';
 import { XlError } from './a1';
+import { makeSudoku, solve as solveSudoku, consistent as sudokuOk } from './sudoku';
 
 /** helpers of the formula engine that these functions use */
 export interface H {
@@ -143,7 +144,7 @@ function det(M: number[][]): number {
 const dow = (serial: number) => new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000).getUTCDay(); // 0 = Sunday
 
 /** Functions of this file that can return a whole range (the workbook lets their result spill into neighbouring cells). */
-export const SPILL_FNS = ['LINEST', 'TREND', 'GROWTH', 'FREQUENCY', 'MMULT', 'MINVERSE', 'MUNIT', 'TAKE', 'DROP', 'VSTACK', 'HSTACK', 'CHOOSECOLS', 'CHOOSEROWS', 'TOCOL', 'TOROW', 'WRAPROWS', 'WRAPCOLS', 'EXPAND', 'RANDARRAY', 'TEXTSPLIT', 'REGEXEXTRACT', 'LET', 'MAP', 'SCAN', 'BYROW', 'BYCOL', 'MAKEARRAY', 'GROUPBY', 'PIVOTBY', 'MODE.MULT', 'OFFSET', 'MEREC_W', 'ROC_W', 'SWARA_W', 'DEMATEL_W'];
+export const SPILL_FNS = ['AI_LIST', 'STOCKHISTORY', 'FILTERXML', 'TRIMRANGE', 'LOGEST', 'SUDOKU', 'SUDOKU_SOLVE', 'LINEST', 'TREND', 'GROWTH', 'FREQUENCY', 'MMULT', 'MINVERSE', 'MUNIT', 'TAKE', 'DROP', 'VSTACK', 'HSTACK', 'CHOOSECOLS', 'CHOOSEROWS', 'TOCOL', 'TOROW', 'WRAPROWS', 'WRAPCOLS', 'EXPAND', 'RANDARRAY', 'TEXTSPLIT', 'REGEXEXTRACT', 'LET', 'MAP', 'SCAN', 'BYROW', 'BYCOL', 'MAKEARRAY', 'GROUPBY', 'PIVOTBY', 'MODE.MULT', 'OFFSET', 'MEREC_W', 'ROC_W', 'SWARA_W', 'DEMATEL_W'];
 
 export function installExtra(F: Reg, h: H): void {
   const { E, isArr, toNum, toStr, scalar, flat, numbers, matrix } = h;
@@ -457,6 +458,24 @@ export function installExtra(F: Reg, h: H): void {
     if (r < m.length || c < m[0].length) throw E.value();
     const pad: Val = a.length > 3 ? scalar(a[3]) : E.na();
     return Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => (i < m.length && j < m[0].length ? m[i][j] : pad)));
+  });
+  def('SUDOKU', 0, 2, (a) => {
+    const lv = a.length > 0 ? scalar(a[0]) : 2;
+    const names: Record<string, number> = { easy: 1, medium: 2, normal: 2, hard: 3, expert: 4 };
+    const level = typeof lv === 'string' ? names[lv.trim().toLowerCase()] ?? Number(lv) : lv === null ? 2 : Number(lv);
+    if (!(level >= 1 && level <= 4)) throw E.value();
+    const sd = a.length > 1 && scalar(a[1]) !== null ? Math.trunc(h.toNum(scalar(a[1]))) : Math.floor(Math.random() * 4294967296);
+    const { puzzle } = makeSudoku(sd, level);
+    return Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => (puzzle[r * 9 + c] ? puzzle[r * 9 + c] : null)));
+  });
+  def('SUDOKU_SOLVE', 1, 1, (a) => {
+    const m = rowsOf(a[0]);
+    if (m.length !== 9 || m.some((r) => r.length !== 9)) throw E.value();
+    const g = m.flat().map((v) => { if (v === null || v === '') return 0; const x = Number(v); if (!Number.isInteger(x) || x < 0 || x > 9) throw E.value(); return x; });
+    if (!sudokuOk(g)) throw E.num();
+    const r = solveSudoku(g, 1);
+    if (!r.solution) throw E.num();
+    return Array.from({ length: 9 }, (_, i) => r.solution!.slice(i * 9, i * 9 + 9));
   });
   def('RANDARRAY', 0, 5, (a) => {
     const r = opt(a, 0, 1), c = opt(a, 1, 1), lo = opt(a, 2, 0), hi = opt(a, 3, 1); const int = a.length > 4 && h.toBool(scalar(a[4]));

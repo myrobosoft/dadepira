@@ -21,7 +21,7 @@ export function ActionPlanPanel({ plan }: { plan: ActionPlan }) {
     const go = () => {
       closeConfirm();
       const r = applyActionPlan(plan);
-      if (r.ok) { setDone(true); toast('success', s('Done. You can undo it with Ctrl+Z.', 'انجام شد. با Ctrl+Z می‌توانید برگردانید.'), 5000); }
+      if (r.ok) { setDone(true); toast('success', s('Done.', 'انجام شد.'), 9000, true); }
       else toast('error', r.reason === 'stale' ? s('The table changed since the preview. Run the query again.', 'جدول از زمان پیش‌نمایش تغییر کرده است. کوئری را دوباره اجرا کنید.') : r.reason === 'exists' ? s('A table with this name already exists.', 'جدولی با این نام هست.') : s('The table design refuses these changes.', 'طراحی جدول این تغییرها را نمی‌پذیرد.'));
     };
     if (plan.kind === 'make' || (plan.deleted === 0 && !plan.cascade)) return go();

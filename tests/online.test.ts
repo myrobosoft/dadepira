@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Workbook, newSheet, setCells } from '../src/core/sheet';
+import { forceOnline, setOnlineFetch } from '../src/core/online';
+import { bahtText, detectLanguage } from '../src/core/formulaExtra5';
+import { onUdfChange } from '../src/core/udf';
+
+const mk = (f: string) => setCells(newSheet('s', 'S'), [{ r: 0, c: 0, raw: f }]);
+const val = (f: string): unknown => new Workbook([mk(f)]).get(0, 0, 0);
+const wait = () => new Promise((r) => setTimeout(r, 20));
+
+test('internet functions are off by default and say so', () => {
+  forceOnline(null);
+  assert.equal(String(val('=WEBSERVICE("https://example.com/x")')), '#OFFLINE!');
+  assert.equal(String(val('=WEBSERVICE("ftp://x")')), '#VALUE!');
+});
+
+test('WEBSERVICE: #GETTING_DATA first, then the text, and the sheet is told to recalculate', async () => {
+  forceOnline(true); let calls = 0; let refreshed = 0;
+  setOnlineFetch(async (u) => { calls++; return 'hello ' + u.slice(-1); });
+  const off = onUdfChange(() => refreshed++);
+  assert.equal(String(val('=WEBSERVICE("https://example.com/a")')), '#GETTING_DATA');
+  await wait();
+  assert.ok(refreshed >= 1);
+  assert.equal(val('=WEBSERVICE("https://example.com/a")'), 'hello a');
+  assert.equal(calls, 1, 'second evaluation uses the cache');
+  off(); forceOnline(null); setOnlineFetch(null);
+});
+
+test('a failed request shows #OFFLINE!', async () => {
+  forceOnline(true); setOnlineFetch(async () => { throw new Error('net'); });
+  val('=WEBSERVICE("https://example.com/b")'); await wait();
+  assert.equal(String(val('=WEBSERVICE("https://example.com/b")')), '#OFFLINE!');
+  forceOnline(null); setOnlineFetch(null);
+});
+
+test('TRANSLATE (MyMemory format) and STOCKHISTORY (Stooq CSV) parse their answers', async () => {
+  forceOnline(true);
+  setOnlineFetch(async (u) => u.includes('mymemory')
+    ? JSON.stringify({ responseStatus: 200, responseData: { translatedText: 'سلام' } })
+    : 'Date,Open,High,Low,Close,Volume\n2024-01-02,10,12,9,11,1000\n2024-01-03,11,13,10,12,2000\n');
+  val('=TRANSLATE("hello","en","fa")'); val('=STOCKHISTORY("AAPL",DATE(2024,1,1),DATE(2024,1,5))'); await wait();
+  assert.equal(val('=TRANSLATE("hello","en","fa")'), 'سلام');
+  assert.equal(val('=TRANSLATE("same","en","en")'), 'same');
+  const sh = mk('=STOCKHISTORY("AAPL",DATE(2024,1,1),DATE(2024,1,5),0,1,0,1,2)');
+  new Workbook([sh]); await wait();
+  const wb2 = new Workbook([sh]);
+  assert.equal(wb2.get(0, 0, 1), 'Close');
+  assert.equal(wb2.get(0, 1, 1), 11);
+  assert.equal(wb2.get(0, 2, 2), 11);
+  forceOnline(null); setOnlineFetch(null);
+});
+
+test('DETECTLANGUAGE guesses by script and common words', () => {
+  assert.equal(detectLanguage('سلام، حال شما چطور است؟ گچ'), 'fa');
+  assert.equal(detectLanguage('مرحبا كيف حالك'), 'ar');
+  assert.equal(detectLanguage('Привет мир'), 'ru');
+  assert.equal(detectLanguage('こんにちは'), 'ja');
+  assert.equal(detectLanguage('the cat is in the house and it is happy'), 'en');
+  assert.equal(detectLanguage('le chat est dans la maison et il est content'), 'fr');
+  assert.equal(detectLanguage('der Hund ist nicht in dem Haus und ich bin da'), 'de');
+});
+
+test('EUROCONVERT uses the fixed euro rates (Excel documentation example)', () => {
+  assert.equal(val('=EUROCONVERT(1.2,"DEM","EUR")'), 0.61);
+  assert.equal(val('=EUROCONVERT(100,"EUR","DEM")'), 195.58);
+  assert.equal(val('=EUROCONVERT(100,"FRF","DEM")'), 29.82);
+  assert.equal(String(val('=EUROCONVERT(1,"USD","EUR")')), '#VALUE!');
+});
+
+test('BAHTTEXT spells amounts in Thai', () => {
+  assert.equal(bahtText(1234), 'หนึ่งพันสองร้อยสามสิบสี่บาทถ้วน');
+  assert.equal(bahtText(11), 'สิบเอ็ดบาทถ้วน');
+  assert.equal(bahtText(21), 'ยี่สิบเอ็ดบาทถ้วน');
+  assert.equal(bahtText(101), 'หนึ่งร้อยเอ็ดบาทถ้วน');
+  assert.equal(bahtText(1000000), 'หนึ่งล้านบาทถ้วน');
+  assert.equal(bahtText(25.5), 'ยี่สิบห้าบาทห้าสิบสตางค์');
+  assert.equal(bahtText(0), 'ศูนย์บาทถ้วน');
+  assert.equal(bahtText(1), 'หนึ่งบาทถ้วน');
+  assert.equal(val('=INFO("recalc")'), 'Automatic');
+});

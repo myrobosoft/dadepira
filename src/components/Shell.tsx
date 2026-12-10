@@ -1,4 +1,8 @@
+import { undoData } from '../store/undo';
 import { isTauri } from '../core/tauri';
+import { onlineOn, setOnline } from '../core/online';
+import { csvSafe, setCsvSafe } from '../core/exporters';
+import { AiSettings } from './AiSettings';
 import { APP_VERSION, type UpdateResult } from '../core/version';
 import { autoUpdateEnabled, runUpdateCheck, setAutoUpdate, updateConfigured } from '../store/updates';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -60,10 +64,21 @@ function UpdateBox() {
 
 function AboutDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
+  const [net, setNet] = useState(onlineOn());
+  const [csvOn, setCsvOn] = useState(csvSafe());
   return (
     <Modal title={t('about.title')} narrow onClose={onClose} footer={<button className="btn" onClick={onClose}>{t('about.close')}</button>}>
       <div className="about" data-testid="about">
         <p>{t('about.desc')}</p>
+        <label className="about-net" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '8px 0' }}>
+          <input type="checkbox" data-testid="about-online" checked={net} onChange={(e) => { setNet(e.target.checked); setOnline(e.target.checked); }} />
+          <span><b>{t('about.online')}</b><br /><span className="hint">{t('about.onlineHint')}</span></span>
+        </label>
+        <label className="about-net" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '8px 0' }}>
+          <input type="checkbox" data-testid="about-csvsafe" checked={csvOn} onChange={(e) => { setCsvOn(e.target.checked); setCsvSafe(e.target.checked); }} />
+          <span><b>{t('about.csvSafe')}</b><br /><span className="hint">{t('about.csvSafeHint')}</span></span>
+        </label>
+        <AiSettings />
         <dl>
           <dt>{t('about.version')}</dt>
           <dd dir="ltr" data-testid="about-version">{APP_VERSION}</dd>
@@ -71,6 +86,8 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
           <dd dir="ltr">Hamid Haseli</dd>
           <dt>{t('about.contact')}</dt>
           <dd dir="ltr"><a href="mailto:Myrobosoft@gmail.com">Myrobosoft@gmail.com</a></dd>
+          <dt>{t('about.github')}</dt>
+          <dd dir="ltr"><a href="https://github.com/myrobosoft/dadepira" target="_blank" rel="noopener noreferrer" data-testid="about-github">github.com/myrobosoft/dadepira</a></dd>
         </dl>
         <UpdateBox />
       </div>
@@ -184,7 +201,7 @@ export function Topbar() {
         aria-label={t('project.name')}
       />
       <FileSquare />
-      <span className={`save-pill ${autoOn ? status : 'idle off'}`} role="status">
+      <span className={`save-pill ${autoOn ? status : 'idle off'}`} role="status" title={autoOn ? t(`save.${status}`) : t('save.off')}>
         {autoOn ? t(`save.${status}`) : t('save.off')}
       </span>
       <span className="spacer" />
@@ -334,7 +351,8 @@ export function Toasts() {
       )}
       {toasts.map((x) => (
         <div key={x.id} className={`toast ${x.kind}`} onClick={() => dismissToast(x.id)}>
-          {x.text}
+          <span dir="auto">{x.text}</span>
+          {x.undo && <button className="toast-undo" data-testid="toast-undo" onClick={(e) => { e.stopPropagation(); undoData(); dismissToast(x.id); }}>{lang === 'fa' ? 'برگردان' : 'Undo'}</button>}
         </div>
       ))}
     </div>

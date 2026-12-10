@@ -60,3 +60,28 @@ test('a total row at the bottom and a second table are reported, not removed', (
   assert.ok(b.d.notes?.some((n) => /more than one table/.test(n.en)));
   assert.equal(tab('c.csv', 'a,b\n1,2\n3,4\n5,6').d.notes, undefined);
 });
+
+test('safeFileName: long names are cut, trailing dots/spaces removed, empty falls back', async () => {
+  const { safeFileName } = await import('../src/core/exporters');
+  assert.ok(safeFileName('a'.repeat(300)).length <= 120);
+  assert.equal(safeFileName('report. '), 'report');
+  assert.equal(safeFileName('  '), 'export');
+});
+
+import { toCsv, csvNeutralize, setCsvSafe, csvSafe } from '../src/core/exporters';
+import { matrixToCsv } from '../src/core/sheet';
+test('CSV safe for Excel: formula-looking text gets an apostrophe, numbers do not (opt-in)', () => {
+  assert.equal(csvNeutralize('=1+1'), "'=1+1");
+  assert.equal(csvNeutralize('@SUM(A1)'), "'@SUM(A1)");
+  assert.equal(csvNeutralize('+1-2'), "'+1-2");
+  assert.equal(csvNeutralize('-5'), '-5');
+  assert.equal(csvNeutralize('+98912'), '+98912');
+  assert.equal(csvNeutralize('hello'), 'hello');
+  const rows = [['=cmd', 'ok', -3 as never]] as never;
+  assert.equal(toCsv(['a', 'b', 'c'], rows, false, false), 'a,b,c\r\n=cmd,ok,-3\r\n'); // default: unchanged
+  assert.equal(toCsv(['a', 'b', 'c'], rows, false, true), "a,b,c\r\n'=cmd,ok,-3\r\n");
+  assert.equal(matrixToCsv([['=x', '5']], ',', false, true), "'=x,5\r\n");
+  assert.equal(matrixToCsv([['=x', '5']], ',', false), '=x,5\r\n');
+  assert.equal(csvSafe(), false); // no localStorage here → off
+  setCsvSafe(true); // must not throw without localStorage
+});

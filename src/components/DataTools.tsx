@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties } from 'react';
 import { Modal } from './ui';
 import { CLEAN_OPS, FILTER_OPS, countMatches, parseTsv, profileColumn } from '../core/dataTools';
 import type { CleanOp, ColFilter, FilterOp } from '../core/dataTools';
@@ -48,6 +49,7 @@ export function ColumnMenu({ table, col, onSort, onProfile, onFilter }: { table:
   const fmt = useFmt();
   const [open, setOpen] = useState(false);
   const [rename, setRename] = useState<string | null>(null);
+  const [pos, setPos] = useState<CSSProperties>({});
   const [prep, setPrep] = useState(false);
   const [colop, setColop] = useState<'split' | 'merge' | 'transform' | 'date' | 'fuzzy' | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -61,9 +63,9 @@ export function ColumnMenu({ table, col, onSort, onProfile, onFilter }: { table:
   const run = (fn: () => void) => { setOpen(false); fn(); };
   return (
     <div className="colmenu" ref={ref}>
-      <button className="btn ghost icon-only sm" data-testid={`colmenu-${col}`} aria-haspopup="menu" aria-expanded={open} aria-label={s('Column menu', 'منوی ستون')} onClick={() => setOpen((v) => !v)}>⋮</button>
+      <button className="btn ghost icon-only sm" data-testid={`colmenu-${col}`} aria-haspopup="menu" aria-expanded={open} aria-label={s('Column menu', 'منوی ستون')} onClick={(e) => { if (!open) { const r = e.currentTarget.getBoundingClientRect(); const rtl = document.documentElement.dir === 'rtl'; setPos({ position: 'fixed', top: Math.min(r.bottom + 4, window.innerHeight - 160), ...(rtl ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 230)), right: 'auto' } : { right: Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 230)), left: 'auto' }), maxHeight: Math.max(160, window.innerHeight - Math.min(r.bottom + 4, window.innerHeight - 160) - 12) }); } setOpen((v) => !v); }}>⋮</button>
       {open && (
-        <div className="colmenu-pop" role="menu" data-testid="colmenu-pop">
+        <div className="colmenu-pop" role="menu" data-testid="colmenu-pop" style={pos}>
           <button role="menuitem" onClick={() => run(() => onSort(1))}>{s('Sort A → Z', 'مرتب‌سازی صعودی')}</button>
           <button role="menuitem" onClick={() => run(() => onSort(-1))}>{s('Sort Z → A', 'مرتب‌سازی نزولی')}</button>
           <button role="menuitem" data-testid="cm-filter" onClick={() => run(onFilter)}>{s('Filter…', 'فیلتر…')}</button>
@@ -191,7 +193,7 @@ export function FindReplaceDialog({ table, onClose }: { table: Table; onClose: (
   const n = find ? countMatches(table, { ...opts, replace: find + '\u0000' }) : 0;
   return (
     <Modal title={s('Find & replace', 'جستجو و جایگزینی')} onClose={onClose} footer={<><button className="btn" onClick={onClose}>{s('Close', 'بستن')}</button>
-      <button className="btn primary" data-testid="fr-go" disabled={!find} onClick={() => { const k = findReplace(table.name, opts); toast(k ? 'success' : 'info', k ? `${fmt(k)} ${s('cells replaced', 'سلول جایگزین شد')}` : s('No matches.', 'موردی پیدا نشد.')); if (k) onClose(); }}>{s('Replace all', 'جایگزینی همه')}</button></>}>
+      <button className="btn primary" data-testid="fr-go" disabled={!find} onClick={() => { const k = findReplace(table.name, opts); toast(k ? 'success' : 'info', k ? `${fmt(k)} ${s('cells replaced', 'سلول جایگزین شد')}` : s('No matches.', 'موردی پیدا نشد.'), k ? 9000 : 3600, k > 0); if (k) onClose(); }}>{s('Replace all', 'جایگزینی همه')}</button></>}>
       <div className="sx-fc-body col" style={{ gap: 8 }}>
         <input className="input" autoFocus dir="auto" data-testid="fr-find" placeholder={s('Find', 'جستجو')} value={find} onChange={(e) => setFind(e.target.value)} />
         <input className="input" dir="auto" data-testid="fr-rep" placeholder={s('Replace with', 'جایگزین با')} value={rep} onChange={(e) => setRep(e.target.value)} />
@@ -228,7 +230,7 @@ export function dedupeAction(table: Table, s: (en: string, fa: string) => string
     title: s('Remove duplicate rows', 'حذف سطرهای تکراری'),
     message: s('Rows that are identical in every column are removed; the first of each stays.', 'سطرهایی که در همهٔ ستون‌ها یکسانند حذف می‌شوند و اولی می‌ماند.'),
     confirmLabel: s('Remove', 'حذف'), danger: true,
-    onConfirm: () => { closeConfirm(); const n = removeDuplicateRows(table.name); toast(n ? 'success' : 'info', n ? `${fmt(n)} ${s('duplicate rows removed', 'سطر تکراری حذف شد')}` : s('No duplicates.', 'تکراری وجود نداشت.')); },
+    onConfirm: () => { closeConfirm(); const n = removeDuplicateRows(table.name); toast(n ? 'success' : 'info', n ? `${fmt(n)} ${s('duplicate rows removed', 'سطر تکراری حذف شد')}` : s('No duplicates.', 'تکراری وجود نداشت.'), n ? 9000 : 3600, n > 0); },
   });
 }
 
@@ -322,7 +324,7 @@ export function MergeDialog({ table, col, onClose }: { table: Table; col: number
   const toggle = (i: number) => setSel((v) => (v.includes(i) ? v.filter((x) => x !== i) : [...v, i]));
   const go = () => {
     const r = mergeColumnsAction(table.name, { cols: sel, sep, name, keepOriginals: keep });
-    if ('error' in r) toast('error', COLERR(s, r.error)); else { toast('success', s('Columns merged.', 'ستون‌ها ادغام شدند.')); onClose(); }
+    if ('error' in r) toast('error', COLERR(s, r.error)); else { toast('success', s('Columns merged.', 'ستون‌ها ادغام شدند.'), 9000, true); onClose(); }
   };
   return (
     <Modal title={s('Merge columns', 'ادغام ستون‌ها')} onClose={onClose} footer={<><button className="btn" onClick={onClose}>{s('Cancel', 'انصراف')}</button><button className="btn primary" data-testid="merge-go" onClick={go}>{s('Merge', 'ادغام')}</button></>}>
@@ -523,7 +525,7 @@ export function FuzzyDialog({ table, col, onClose }: { table: Table; col: number
   const [canon, setCanon] = useState<Record<number, string>>({});
   const [off, setOff] = useState<Set<number>>(new Set());
   const use = (): Cluster[] => found.map((c, i) => ({ ...c, canonical: canon[i] ?? c.canonical })).filter((_, i) => !off.has(i));
-  const go = () => { const n = applyClustersAction(table.name, col, use()); toast(n ? 'success' : 'info', n ? `${fmt(n)} ${s('cells unified', 'سلول یکسان شد')}` : s('Nothing to change.', 'چیزی برای تغییر نبود.')); if (n) onClose(); };
+  const go = () => { const n = applyClustersAction(table.name, col, use()); toast(n ? 'success' : 'info', n ? `${fmt(n)} ${s('cells unified', 'سلول یکسان شد')}` : s('Nothing to change.', 'چیزی برای تغییر نبود.'), n ? 9000 : 3600, n > 0); if (n) onClose(); };
   return (
     <Modal title={`${s('Similar spellings', 'نوشته‌های مشابه')} — ${table.columns[col].name}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>{s('Cancel', 'انصراف')}</button><button className="btn primary" data-testid="fz-go" disabled={!use().length} onClick={go}>{s('Unify selected groups', 'یکسان‌سازی گروه‌های انتخابی')}</button></>}>
       <div className="sx-fc-body col" style={{ gap: 8 }}>

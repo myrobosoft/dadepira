@@ -4,11 +4,12 @@ import { uid } from './ids';
 import { SLIDE_H, SLIDE_W } from './types';
 import type { DashFilter, Presentation, Slide, SlideApp, SlideChart, SlideDiagram, SlideEl, SlideRect, SlideShape, SlideText, SlideTheme } from './types';
 
-export type SlideLayout = 'title' | 'content' | 'chart' | 'blank' | 'section' | 'twoCol' | 'imageText' | 'table' | 'quote';
-export const SLIDE_LAYOUTS: SlideLayout[] = ['title', 'content', 'chart', 'blank', 'section', 'twoCol', 'imageText', 'table', 'quote'];
+export type SlideLayout = 'title' | 'content' | 'chart' | 'blank' | 'section' | 'twoCol' | 'imageText' | 'table' | 'quote' | 'threeCol' | 'compare' | 'agenda' | 'bigNumber' | 'kpi3' | 'thanks' | 'titleOnly' | 'fullPicture';
+export const SLIDE_LAYOUTS: SlideLayout[] = ['title', 'content', 'chart', 'blank', 'section', 'twoCol', 'imageText', 'table', 'quote', 'threeCol', 'compare', 'agenda', 'bigNumber', 'kpi3', 'thanks', 'titleOnly', 'fullPicture'];
 /** Names of the layouts added after the first four (those use the translation table). */
 export const LAYOUT_LABELS: Partial<Record<SlideLayout, [string, string]>> = {
   section: ['Section header', 'سرفصل بخش'], twoCol: ['Two columns', 'دو ستون'], imageText: ['Picture and text', 'تصویر و متن'], table: ['Title and table', 'عنوان و جدول'], quote: ['Quote', 'نقل‌قول'],
+  threeCol: ['Three columns', 'سه ستون'], compare: ['Compare two', 'مقایسهٔ دو مورد'], agenda: ['Agenda', 'فهرست مطالب'], bigNumber: ['Big number', 'عدد بزرگ'], kpi3: ['Three key numbers', 'سه شاخص کلیدی'], thanks: ['Thank you', 'پایان / تشکر'], titleOnly: ['Title only', 'فقط عنوان'], fullPicture: ['Full-slide picture', 'تصویر تمام‌صفحه'],
 };
 
 const MARGIN = 120;
@@ -86,6 +87,49 @@ export function makeSlide(layout: SlideLayout, texts: { title: string; subtitle:
   } else if (layout === 'quote') {
     els.push(textEl({ x: MARGIN + 100, y: 250, w: W - 200, h: 440 }, texts.body, { size: 72, italic: true, align: 'center' }));
     els.push(textEl({ x: MARGIN + 100, y: 740, w: W - 200, h: 90 }, texts.subtitle, { size: 40, align: 'center', color: 'accent', role: 'subtitle' }));
+  } else if (layout === 'threeCol') {
+    els.push(textEl({ x: MARGIN, y: 80, w: W, h: 140 }, texts.title, { size: 76, bold: true, role: 'title' }));
+    for (let i = 0; i < 3; i++) els.push(textEl({ x: MARGIN + i * 580, y: 260, w: 520, h: 700 }, texts.body, { size: 38, role: 'body', list: 'bullet' }));
+  } else if (layout === 'compare') {
+    els.push(textEl({ x: MARGIN, y: 80, w: W, h: 140 }, texts.title, { size: 76, bold: true, role: 'title' }));
+    for (let i = 0; i < 2; i++) {
+      const x = MARGIN + i * 870;
+      els.push(textEl({ x, y: 250, w: 810, h: 100 }, texts.subtitle, { size: 50, bold: true, color: 'accent' }));
+      els.push(shapeEl({ x, y: 355, w: 810, h: 6 }, 'rect'));
+      els.push(textEl({ x, y: 390, w: 810, h: 570 }, texts.body, { size: 40, role: 'body', list: 'bullet' }));
+    }
+  } else if (layout === 'agenda') {
+    els.push(textEl({ x: MARGIN, y: 80, w: W, h: 140 }, texts.title, { size: 76, bold: true, role: 'title' }));
+    for (let i = 0; i < 5; i++) {
+      const n = shapeEl({ x: MARGIN, y: 270 + i * 140, w: 90, h: 90 }, 'ellipse');
+      n.shape = { ...n.shape, fill: 'var(--accent)', stroke: 'none', strokeW: 0, text: String(i + 1), textColor: '#ffffff', textSize: 44, bold: true };
+      els.push(n);
+      els.push(textEl({ x: MARGIN + 130, y: 270 + i * 140, w: W - 130, h: 90 }, texts.subtitle, { size: 46 }));
+    }
+  } else if (layout === 'bigNumber') {
+    els.push(textEl({ x: MARGIN, y: 200, w: W, h: 340 }, '۱۲۳', { size: 260, bold: true, align: 'center', color: 'accent' }));
+    els.push(textEl({ x: MARGIN, y: 580, w: W, h: 130 }, texts.title, { size: 70, bold: true, align: 'center', role: 'title' }));
+    els.push(textEl({ x: MARGIN + 200, y: 730, w: W - 400, h: 110 }, texts.subtitle, { size: 42, align: 'center', color: 'muted', role: 'subtitle' }));
+  } else if (layout === 'kpi3') {
+    els.push(textEl({ x: MARGIN, y: 80, w: W, h: 140 }, texts.title, { size: 76, bold: true, role: 'title' }));
+    for (let i = 0; i < 3; i++) {
+      const x = MARGIN + i * 580;
+      const card = shapeEl({ x, y: 290, w: 520, h: 520 }, 'round');
+      card.shape = { ...card.shape, fill: 'var(--surface)', stroke: 'var(--border)', strokeW: 3 };
+      els.push(card);
+      els.push(textEl({ x: x + 20, y: 340, w: 480, h: 240 }, '۰۰۰', { size: 150, bold: true, align: 'center', color: 'accent' }));
+      els.push(textEl({ x: x + 20, y: 600, w: 480, h: 160 }, texts.subtitle, { size: 40, align: 'center', color: 'muted' }));
+    }
+  } else if (layout === 'thanks') {
+    els.push(textEl({ x: MARGIN, y: 330, w: W, h: 230 }, texts.title, { size: 140, bold: true, align: 'center', role: 'title' }));
+    els.push(shapeEl({ x: SLIDE_W / 2 - 110, y: 600, w: 220, h: 12 }, 'rect'));
+    els.push(textEl({ x: MARGIN, y: 650, w: W, h: 100 }, texts.subtitle, { size: 46, align: 'center', color: 'muted', role: 'subtitle' }));
+  } else if (layout === 'titleOnly') {
+    els.push(textEl({ x: MARGIN, y: 80, w: W, h: 140 }, texts.title, { size: 76, bold: true, role: 'title' }));
+  } else if (layout === 'fullPicture') {
+    const ph = shapeEl({ x: 0, y: 0, w: SLIDE_W, h: SLIDE_H }, 'rect');
+    ph.shape = { ...ph.shape, fill: 'none', stroke: 'var(--text-3)', strokeW: 4, dash: 'dashed', text: texts.subtitle, textColor: 'var(--text-3)', textSize: 44 };
+    els.push(ph);
   }
   return { id: uid('sl'), theme, elements: els, notes: '' };
 }
