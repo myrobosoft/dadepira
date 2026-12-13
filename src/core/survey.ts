@@ -830,7 +830,7 @@ export function detectQuestions(t: Table, newId: () => string): SurveyQuestion[]
   return t.columns.map((c, ci) => {
     const cells = t.rows.map((r) => r[ci]).filter((x) => toText(x) !== null);
     const base = { id: newId(), col: c.name, label: c.name };
-    if (!cells.length || c.type === 'date' || c.type === 'jdate' || c.type === 'image' || SKIP_NAME.test(c.name)) return { ...base, type: 'skip' as QType };
+    if (!cells.length || c.type === 'date' || c.type === 'jdate' || c.type === 'image' || c.type === 'file' || SKIP_NAME.test(c.name)) return { ...base, type: 'skip' as QType };
     const nums = cells.map(toNum);
     const allNum = nums.every((x) => x !== null);
     const distinct = new Set(cells.map((x) => String(x).trim()));

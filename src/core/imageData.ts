@@ -58,7 +58,7 @@ export function bestKeyColumn(
   const set = new Set(names);
   let best: { col: number; hits: number } | null = null;
   columns.forEach((c, ci) => {
-    if (c.type === 'image' || c.type === 'boolean') return;
+    if (c.type === 'image' || c.type === 'file' || c.type === 'boolean') return;
     let hits = 0;
     for (const r of rows) {
       const v = r[ci];

@@ -9,6 +9,8 @@ import { installExtra3 } from './formulaExtra3';
 import { installExtra4 } from './formulaExtra4';
 import { installExtra5 } from './formulaExtra5';
 import { installExtra6 } from './formulaExtra6';
+import { installExtra7 } from './formulaExtra7';
+import { pivotBlock, pivotLookup } from './pivotLookup';
 import { certaintyEquivalent, emvOf, matrixEvpi, treeFunction } from './mcdm/decisionTree';
 import { formatDate, fixedNumber, generalNumber, jalaliToSerial, jalaliMonthLength, nowSerial, serialFromUtc, serialToJalali, serialToParts, todaySerial, toLatinDigits } from './numfmt';
 
@@ -1575,6 +1577,7 @@ installExtra3(FUNCS, { E, isArr, toNum, toStr, toBool, scalar, flat, numbers, ma
 installExtra4(FUNCS, { E, isArr, toNum, toStr, toBool, scalar, flat, numbers, matrix, dateArg, addMonths, serialToParts, serialFromUtc, quantile, variance, mean, wildcardRe, compareVals, FUNCS: FUNCS as never });
 installExtra5(FUNCS, { E, isArr, toNum, toStr, toBool, scalar, flat, numbers, matrix, dateArg, addMonths, serialToParts, serialFromUtc, quantile, variance, mean, wildcardRe, compareVals, FUNCS: FUNCS as never });
 installExtra6(FUNCS, { E, isArr, toNum, toStr, toBool, scalar, flat, numbers, matrix, dateArg, addMonths, serialToParts, serialFromUtc, quantile, variance, mean, wildcardRe, compareVals, FUNCS: FUNCS as never });
+installExtra7(FUNCS, { E, isArr, toNum, toStr, toBool, scalar, flat, numbers, matrix, dateArg, addMonths, serialToParts, serialFromUtc, quantile, variance, mean, wildcardRe, compareVals, FUNCS: FUNCS as never });
 // AGGREGATE may receive error values as arguments (options 2/3/6/7 skip them)
 RAW_ERR.add('AGGREGATE');
 
@@ -1751,7 +1754,21 @@ FUNCS.SHEET = [0, 1, (a, env) => {
   return i + 1;
 }];
 FUNCS.SHEETS = [0, 1, (_a, env) => (env.acc.sheetNames?.() ?? []).length || 1];
-for (const nm of ['OFFSET', 'ISFORMULA', 'FORMULATEXT', 'SHEET', 'GROUPBY', 'PIVOTBY']) LAZY.add(nm);
+// GETPIVOTDATA(data_field, pivot_table, [field1, item1, …]): the pivot's cell for those items (or its grand total)
+FUNCS.GETPIVOTDATA = [2, 40, (a, env) => {
+  if ((a.length - 2) % 2 !== 0) throw E.ref();
+  const src = refNodeOf(a[1]);
+  const r1 = src.t === 'ref' ? src.r : src.r1, c1 = src.t === 'ref' ? src.c : src.c1;
+  const get = (r: number, c: number): Val => { const v = env.acc.getCell(src.sheet, r, c); return isErr(v) ? null : v; };
+  const grid = pivotBlock(get, r1, c1);
+  const pairs: [Val, Val][] = [];
+  for (let i = 2; i < a.length; i += 2) pairs.push([scalar(evalArg(env, a[i])), scalar(evalArg(env, a[i + 1]))]);
+  void evalArg(env, a[0]);
+  const v = pivotLookup(grid, pairs);
+  if (v === undefined) throw E.ref();
+  return v;
+}];
+for (const nm of ['OFFSET', 'ISFORMULA', 'FORMULATEXT', 'SHEET', 'GROUPBY', 'PIVOTBY', 'GETPIVOTDATA']) LAZY.add(nm);
 
 // ------------------------------------------------------ GROUPBY / PIVOTBY
 
@@ -1935,7 +1952,7 @@ export const FUNCTION_GROUPS: { id: string; names: string[] }[] = [
   { id: 'logic', names: ['LET', 'LAMBDA', 'ISOMITTED', 'MAP', 'REDUCE', 'SCAN', 'BYROW', 'BYCOL', 'MAKEARRAY', 'IF', 'IFS', 'IFERROR', 'IFNA', 'AND', 'OR', 'NOT', 'XOR', 'SWITCH', 'ISBLANK', 'ISNUMBER', 'ISTEXT', 'ISERROR', 'ISREF'] },
   { id: 'text', names: ['LEN', 'LEFT', 'RIGHT', 'MID', 'UPPER', 'LOWER', 'PROPER', 'TRIM', 'CONCAT', 'CONCATENATE', 'TEXTJOIN', 'SUBSTITUTE', 'REPLACE', 'FIND', 'SEARCH', 'REPT', 'VALUE', 'TEXT', 'EXACT', 'TEXTSPLIT', 'TEXTBEFORE', 'TEXTAFTER', 'ARRAYTOTEXT', 'VALUETOTEXT', 'REGEXTEST', 'REGEXEXTRACT', 'REGEXREPLACE', 'NUMBERVALUE', 'DOLLAR', 'UNICODE', 'UNICHAR', 'LEFTB', 'RIGHTB', 'MIDB', 'LENB', 'FINDB', 'SEARCHB', 'REPLACEB', 'PHONETIC', 'ENCODEURL', 'ASC', 'DBCS', 'JIS', 'FORMATNUMBER', 'WEBSERVICE', 'FILTERXML', 'TRANSLATE', 'DETECTLANGUAGE', 'BAHTTEXT', 'AI', 'COPILOT', 'AI_LIST'] },
   { id: 'date', names: ['DAYS360', 'TIMEVALUE', 'TODAY', 'NOW', 'DATE', 'YEAR', 'MONTH', 'DAY', 'WEEKDAY', 'DATEDIF', 'EDATE', 'EOMONTH', 'DAYS', 'JDATE', 'JYEAR', 'JMONTH', 'JDAY', 'JTEXT', 'NETWORKDAYS', 'NETWORKDAYS.INTL', 'WORKDAY', 'WORKDAY.INTL', 'ISOWEEKNUM', 'WEEKNUM', 'YEARFRAC'] },
-  { id: 'lookup', names: ['DSUM', 'DAVERAGE', 'DCOUNT', 'DCOUNTA', 'DMAX', 'DMIN', 'DGET', 'DPRODUCT', 'DSTDEV', 'DSTDEVP', 'DVAR', 'DVARP', 'ISNONTEXT', 'TYPE', 'ERROR.TYPE', 'COMPLEX', 'IMREAL', 'IMAGINARY', 'IMABS', 'IMARGUMENT', 'IMCONJUGATE', 'IMSUM', 'IMSUB', 'IMPRODUCT', 'IMDIV', 'IMSQRT', 'IMEXP', 'IMLN', 'IMPOWER', 'OFFSET', 'GROUPBY', 'PIVOTBY', 'ISFORMULA', 'FORMULATEXT', 'SHEET', 'SHEETS', 'VLOOKUP', 'HLOOKUP', 'XLOOKUP', 'MATCH', 'INDEX', 'CHOOSE', 'ROW', 'COLUMN', 'ROWS', 'COLUMNS', 'TRANSPOSE', 'INDIRECT', 'SEQUENCE', 'UNIQUE', 'FILTER', 'SORT', 'SORTBY', 'SPARKLINE', 'XMATCH', 'TAKE', 'DROP', 'VSTACK', 'HSTACK', 'CHOOSECOLS', 'CHOOSEROWS', 'TOCOL', 'TOROW', 'WRAPROWS', 'WRAPCOLS', 'EXPAND', 'RANDARRAY', 'SUDOKU', 'SUDOKU_SOLVE', 'AREAS', 'CELL', 'TRIMRANGE', 'IMSIN', 'IMCOS', 'IMTAN', 'IMCOT', 'IMSEC', 'IMCSC', 'IMSINH', 'IMCOSH', 'IMSECH', 'IMCSCH', 'IMLOG10', 'IMLOG2', 'INFO'] },
+  { id: 'lookup', names: ['GETPIVOTDATA', 'DSUM', 'DAVERAGE', 'DCOUNT', 'DCOUNTA', 'DMAX', 'DMIN', 'DGET', 'DPRODUCT', 'DSTDEV', 'DSTDEVP', 'DVAR', 'DVARP', 'ISNONTEXT', 'TYPE', 'ERROR.TYPE', 'COMPLEX', 'IMREAL', 'IMAGINARY', 'IMABS', 'IMARGUMENT', 'IMCONJUGATE', 'IMSUM', 'IMSUB', 'IMPRODUCT', 'IMDIV', 'IMSQRT', 'IMEXP', 'IMLN', 'IMPOWER', 'OFFSET', 'GROUPBY', 'PIVOTBY', 'ISFORMULA', 'FORMULATEXT', 'SHEET', 'SHEETS', 'VLOOKUP', 'HLOOKUP', 'XLOOKUP', 'MATCH', 'INDEX', 'CHOOSE', 'ROW', 'COLUMN', 'ROWS', 'COLUMNS', 'TRANSPOSE', 'INDIRECT', 'SEQUENCE', 'UNIQUE', 'FILTER', 'SORT', 'SORTBY', 'SPARKLINE', 'XMATCH', 'TAKE', 'DROP', 'VSTACK', 'HSTACK', 'CHOOSECOLS', 'CHOOSEROWS', 'TOCOL', 'TOROW', 'WRAPROWS', 'WRAPCOLS', 'EXPAND', 'RANDARRAY', 'SUDOKU', 'SUDOKU_SOLVE', 'AREAS', 'CELL', 'TRIMRANGE', 'IMSIN', 'IMCOS', 'IMTAN', 'IMCOT', 'IMSEC', 'IMCSC', 'IMSINH', 'IMCOSH', 'IMSECH', 'IMCSCH', 'IMLOG10', 'IMLOG2', 'INFO'] },
   { id: 'fin', names: ['COUPPCD', 'COUPNCD', 'COUPNUM', 'COUPDAYS', 'COUPDAYBS', 'COUPDAYSNC', 'PRICE', 'YIELD', 'DURATION', 'MDURATION', 'ACCRINT', 'ACCRINTM', 'PRICEDISC', 'YIELDDISC', 'PRICEMAT', 'YIELDMAT', 'PDURATION', 'RRI', 'FVSCHEDULE', 'ISPMT', 'DOLLARDE', 'DOLLARFR', 'CUMIPMT', 'CUMPRINC', 'DISC', 'INTRATE', 'RECEIVED', 'TBILLPRICE', 'TBILLYIELD', 'TBILLEQ', 'PMT', 'FV', 'PV', 'NPV', 'IRR', 'XNPV', 'XIRR', 'MIRR', 'IPMT', 'PPMT', 'NPER', 'RATE', 'SLN', 'SYD', 'DDB', 'DB', 'EFFECT', 'NOMINAL', 'AMORLINC', 'AMORDEGRC', 'VDB', 'EUROCONVERT', 'STOCKHISTORY', 'ODDFPRICE', 'ODDFYIELD', 'ODDLPRICE', 'ODDLYIELD'] },
   { id: 'mcdm', names: ['EMV', 'CERTAINTY_EQ', 'EVPI', 'TREE_EMV', 'TREE_BEST', 'TREE_EVPI', 'TREE_STAT', 'TREE_NODE', 'MCDM', 'MCDM_RANK', 'ENTROPY_W', 'CRITIC_W', 'MEREC_W', 'ROC_W', 'SWARA_W', 'DEMATEL_W', 'AHP_W', 'AHP_CR', 'BWM_W'] },
 ];

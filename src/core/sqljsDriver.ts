@@ -79,6 +79,12 @@ class SqlJsDriver implements SqlDriver {
   }
 }
 
+/** Opens an existing SQLite file (as bytes) for reading its tables. */
+export async function openSqliteBytes(bytes: Uint8Array): Promise<SqlDriver> {
+  const SQL = await loadSql();
+  return new SqlJsDriver(new SQL.Database(bytes));
+}
+
 export async function createSqlJsDriver(): Promise<SqlDriver> {
   const SQL = await loadSql();
   return new SqlJsDriver(new SQL.Database());

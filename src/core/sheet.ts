@@ -150,6 +150,10 @@ export interface Sheet {
   /** saved settings of Data ▸ Compare sheets (kept in the project file; the whole list lives on one sheet) */
   compareSetups?: CompareSetup[];
   /** Scenario Manager scenarios */
+  /** the last Solver model entered for this sheet (cell references as typed) */
+  /** last settings of Compare ranges (core/rangeCompare.ts) */
+  rangeCmp?: import('./rangeCompare').CompareSpec;
+  solver?: import('./solverSheet').SolverSpec;
   scenarios?: { name: string; cells: { r: number; c: number; v: string }[] }[];
   /** sheet protection is on: locked cells and the layout cannot be changed */
   protect?: boolean;
@@ -400,7 +404,7 @@ export class Workbook {
     return this.sparks.get(si * 1e9 + r * 1024 + c);
   }
 
-  private static SPILLERS = new RegExp(`\\b(FILTER|SORT|SORTBY|UNIQUE|SEQUENCE|TRANSPOSE|MCDM|MCDM_RANK|ENTROPY_W|CRITIC_W|AHP_W|BWM_W|${SPILL_FNS.join('|')})\\s*\\(`, 'i');
+  private static SPILLERS = new RegExp(`\\b(FILTER|SORT|SORTBY|UNIQUE|SEQUENCE|TRANSPOSE|FORECAST\\.ETS|FORECAST\\.ETS\\.CONFINT|MCDM|MCDM_RANK|ENTROPY_W|CRITIC_W|AHP_W|BWM_W|${SPILL_FNS.join('|')})\\s*\\(`, 'i');
   private static udfRe: { key: string; re: RegExp | null } = { key: '', re: null };
   /** Formulas that may return an array: the built-in spillers and every custom function (they can return lists / tables). */
   private static mayspill(raw: string): boolean {
@@ -915,7 +919,7 @@ const clipRect = (a: Rect, b: Rect): Rect | null => {
 };
 /** Rules whose test does not depend on the position of their range, so a piece of them can be copied elsewhere on its own. */
 const portableDv = (x: DvRule) => x.kind !== 'custom';
-const portableCf = (x: CfRule) => x.kind === 'scale' || x.kind === 'bar' || (x.kind === 'cell' && !(x.a ?? '').startsWith('=') && !(x.b ?? '').startsWith('='));
+const portableCf = (x: CfRule) => x.kind === 'scale' || x.kind === 'bar' || x.kind === 'icons' || (x.kind === 'cell' && !(x.a ?? '').startsWith('=') && !(x.b ?? '').startsWith('='));
 
 /**
  * Validation and conditional-format rules to copy together with `rc`: those completely inside it, and the part inside it

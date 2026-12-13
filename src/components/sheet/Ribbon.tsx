@@ -324,6 +324,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
     { label: s('Column width…', 'عرض ستون…'), onClick: () => a('sizeDialog', 'col') },
     { label: s('Row height…', 'ارتفاع ردیف…'), onClick: () => a('sizeDialog', 'row') },
     { label: s('AutoFit column width', 'تنظیم خودکار عرض'), onClick: () => a('autofit') },
+    { label: s('AutoFit row height', 'تنظیم خودکار ارتفاع'), onClick: () => a('autofitRows') },
     { sep: true, label: '' },
     { label: s('Hide rows', 'پنهان کردن ردیف‌ها'), onClick: () => a('hide', 'rows') },
     { label: s('Hide columns', 'پنهان کردن ستون‌ها'), onClick: () => a('hide', 'cols') },
@@ -594,6 +595,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
             </Group>
             <Group label={s('Forecast', 'پیش‌بینی')}>
               <Btn big text={<span>🎯</span>} label={s('Goal seek', 'جست‌وجوی هدف')} onClick={() => a('goalSeek')} />
+              <Btn big text={<span>⚖</span>} label={s('Solver', 'سالور')} onClick={() => a('solver')} />
               <Btn big text={<span>▦</span>} label={s('Data table', 'جدول داده')} onClick={() => a('dataTable')} />
               <Btn big text={<span>🗂</span>} label={s('Scenarios', 'سناریوها')} onClick={() => a('scenarios')} />
             </Group>
@@ -623,6 +625,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big text={<span>Σ</span>} label={s('Subtotal', 'جمع جزء')} onClick={() => a('subtotal')} />
               <Btn big text={<span>⧉</span>} label={s('Consolidate', 'تجمیع')} onClick={() => a('consolidate')} />
               <Btn big text={<span>⇄</span>} label={s('Compare sheets', 'مقایسهٔ برگه‌ها')} onClick={() => a('compare')} />
+              <Btn big text={<span>⇆</span>} label={s('Compare ranges', 'مقایسهٔ محدوده‌ها')} onClick={() => a('rangeCompare')} />
               <Btn big icon="table" label={s('Pivot table', 'جدول محوری')} onClick={() => a('pivot')} />
               <Btn big icon="find" label={s('Find & replace', 'یافتن و جایگزینی')} onClick={() => a('find', 'replace')} />
               <Btn big text={<span>☑</span>} label={s('Data validation', 'اعتبارسنجی')} onClick={() => a('dvDialog')} />

@@ -1,7 +1,7 @@
 import { coerce, detectType } from './typeDetect';
 import type { Cell, ColType, Table } from './types';
 
-export type ImportErrorCode = 'empty' | 'json_invalid' | 'json_no_records' | 'unsupported' | 'binary' | 'bad_excel';
+export type ImportErrorCode = 'empty' | 'json_invalid' | 'json_no_records' | 'unsupported' | 'binary' | 'bad_excel' | 'bad_sqlite';
 
 export class ImportError extends Error {
   code: ImportErrorCode;

@@ -63,6 +63,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
         <div style={{ flex: 1, display: 'grid', gap: 8 }}>
           {chk(s('Primary key (unique and required; several columns = composite key)', 'کلید اصلی (یکتا و الزامی؛ چند ستون = کلید ترکیبی)'), pk.includes(col.name), (v) => setPk((p) => (v ? [...p, col.name] : p.filter((n) => n !== col.name))), 'design-pk')}
           {chk(s('Autonumber (integer; fills itself with max + 1)', 'شماره‌گذار خودکار (صحیح؛ بزرگ‌ترین + ۱)'), !!sp.auto, (v) => set({ auto: v }), 'design-auto', col.type !== 'integer')}
+          {chk(s('Indexed (faster searches, sorting and joins on big tables)', 'ایندکس‌شده (جست‌وجو، مرتب‌سازی و پیوند سریع‌تر در جدول‌های بزرگ)'), !!sp.indexed, (v) => set({ indexed: v }), 'design-indexed')}
           {chk(s('Required', 'الزامی'), !!sp.required, (v) => set({ required: v }), 'design-required')}
           {chk(s('Unique', 'یکتا'), !!sp.unique, (v) => set({ unique: v }), 'design-unique')}
           <div className="field"><label className="label">{s('Default (text, =today or =now)', 'مقدار پیش‌فرض (متن، =today یا =now)')}</label>

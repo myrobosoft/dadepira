@@ -23,6 +23,8 @@ const PROJECT_KEY = 'project';
 const NOAUTO_KEY = 'dadepira.noautosave';
 /** Storage key of the open project's auto-save (set once the project is loaded). */
 let activeKey: string | null = null;
+/** Storage key of the open project (null before one is loaded). */
+export const activeProjectKey = (): string | null => activeKey;
 
 function noAutoList(): string[] {
   try {
@@ -233,6 +235,7 @@ export async function startPersistence(): Promise<void> {
       s.sheets !== last.sheets ||
       s.themes !== last.themes ||
       s.functions !== last.functions ||
+      s.accessConfig !== last.accessConfig ||
       s.projectName !== last.projectName;
     last = s;
     if (!changed) return;
@@ -263,6 +266,7 @@ export async function startPersistence(): Promise<void> {
           sheets: cur.sheets,
           themes: cur.themes,
           functions: cur.functions,
+          access: cur.accessConfig ?? undefined,
         },
         savedChunks,
       );

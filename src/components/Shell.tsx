@@ -20,6 +20,9 @@ import { GuideDialog, openGuide } from './GuideDialog';
 import { SqlExportDialog } from './SqlExportDialog';
 import { canSaveStandalone } from '../core/standalone';
 import { PrivacyDialog } from './PrivacyDialog';
+import { BackupReminder } from './BackupReminder';
+import { AccessDialog } from './AccessDialog';
+import { MergeDialog } from './MergeDialog';
 import { importFiles, openProjectText, quickSave, saveProjectFile, saveStandaloneHtml, startNewProject } from './projectIO';
 import { Modal, useClickOutside } from './ui';
 import { FunctionsDialog } from './FunctionsDialog';
@@ -180,6 +183,10 @@ export function Topbar() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [fnOpen, setFnOpen] = useState(false);
   const [mcOpen, setMcOpen] = useState(false);
+  const [mgOpen, setMgOpen] = useState(false);
+  const [acOpen, setAcOpen] = useState(false);
+  const accessLevel = useStore((s) => s.accessLevel);
+  const hasAccess = useStore((s) => !!s.accessConfig);
   const nFns = useStore((s) => s.functions.filter((f) => !f.kind || f.kind === 'fn').length);
   const nMacros = useStore((s) => s.functions.filter((f) => f.kind === 'macro').length);
 
@@ -211,6 +218,14 @@ export function Topbar() {
         <Icon name="folder" size={16} />
         <span className="tb-label">{t('project.open')}</span>
       </button>
+      <button className="btn" onClick={() => setAcOpen(true)} data-testid="access-open" data-level={accessLevel} title={lang === 'fa' ? 'سطح دسترسی و قفل' : 'Access level and lock'} aria-label={lang === 'fa' ? 'سطح دسترسی' : 'Access level'}>
+        {hasAccess ? (accessLevel === 'admin' ? '🔓' : '🔒') : '🔓'}
+        {hasAccess && <span className="tb-label"> {accessLevel === 'viewer' ? (lang === 'fa' ? 'فقط‌خواندنی' : 'Read-only') : accessLevel === 'entry' ? (lang === 'fa' ? 'ورود داده' : 'Data entry') : (lang === 'fa' ? 'مدیر' : 'Admin')}</span>}
+      </button>
+      <button className="btn" onClick={() => setMgOpen(true)} data-testid="merge-open" title={lang === 'fa' ? 'ادغام یک فایل پروژهٔ دیگر' : 'Merge another project file'} aria-label={lang === 'fa' ? 'ادغام پروژه' : 'Merge project'}>
+        <Icon name="folder" size={16} />
+        <span className="tb-label">{lang === 'fa' ? 'ادغام' : 'Merge'}</span>
+      </button>
       <button className="btn" onClick={() => void saveProjectFile()}>
         <Icon name="save" size={16} />
         <span className="tb-label">{t('project.save')}</span>
@@ -221,6 +236,8 @@ export function Topbar() {
       </button>
       <button className="btn" onClick={() => setMcOpen(true)} data-testid="mc-open" title={lang === 'fa' ? 'ماکروها و کتابخانهٔ مشترک' : 'Macros and shared library'} aria-label={lang === 'fa' ? 'ماکروها' : 'Macros'}>▶ {lang === 'fa' ? 'ماکرو' : 'Macros'}{nMacros > 0 ? ` ${nMacros}` : ''}</button>
       {fnOpen && <FunctionsDialog onClose={() => setFnOpen(false)} />}
+      {acOpen && <AccessDialog onClose={() => setAcOpen(false)} />}
+      {mgOpen && <MergeDialog onClose={() => setMgOpen(false)} />}
       {mcOpen && <MacroDialog onClose={() => setMcOpen(false)} />}
 
       <div className="seg" role="group" aria-label={t('lang.label')}>
@@ -232,6 +249,7 @@ export function Topbar() {
         </button>
       </div>
       <ThemeMenu />
+      <BackupReminder />
     </header>
   );
 }

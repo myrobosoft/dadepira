@@ -63,7 +63,7 @@ export function CombineDialog({ onClose }: { onClose: () => void }) {
       <div className="col" style={{ gap: 10, minWidth: 520 }} data-testid="cmb-dialog">
         <p className="hint">{s('Choose several Excel/CSV files. Rows are stacked under each other; columns are matched by header name (case, spaces and Arabic/Persian letter variants are ignored), in any order.', 'چند فایل اکسل/CSV انتخاب کنید. ردیف‌ها زیر هم قرار می‌گیرند و ستون‌ها بر اساس نام سرستون جور می‌شوند (حروف بزرگ و کوچک، فاصله و تفاوت ی/ک عربی و فارسی نادیده گرفته می‌شود)، به هر ترتیبی.')}</p>
         <div className="row" style={{ gap: 8 }}>
-          <input ref={pick} type="file" multiple hidden accept=".xlsx,.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.json" data-testid="cmb-file" onChange={(e) => { void load(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+          <input ref={pick} type="file" multiple hidden accept=".xlsx,.xlsm,.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.json" data-testid="cmb-file" onChange={(e) => { void load(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
           <input ref={dirPick} type="file" hidden data-testid="cmb-dir" {...({ webkitdirectory: '', directory: '' } as Record<string, string>)} onChange={(e) => { void load(folderDataFiles(Array.from(e.target.files ?? []))); e.target.value = ''; }} />
           <button className="btn" data-testid="cmb-folder" disabled={busy} onClick={() => dirPick.current?.click()}>{s('Add folder…', 'افزودن پوشه…')}</button>
           <button className="btn" data-testid="cmb-pick" disabled={busy} onClick={() => pick.current?.click()}>{busy ? s('Reading…', 'در حال خواندن…') : s('Add files…', 'افزودن فایل…')}</button>

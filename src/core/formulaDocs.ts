@@ -360,6 +360,11 @@ SUMX2PY2|x, y|Σ(x²+y²).|Σ(x²+y²).
 SUMXMY2|x, y|Σ(x−y)².|Σ(x−y)².
 SERIESSUM|x, n, m, coefficients|Power series sum.|مجموع سری توانی.
 FORECAST.LINEAR|x, known_y, known_x|Linear forecast.|پیش‌بینی خطی.
+FORECAST.ETS|target_date, values, timeline, [seasonality], [data_completion], [aggregation]|Forecast with exponential smoothing (trend and repeating pattern). Close to, not identical with, Excel.|پیش‌بینی با هموارسازی نمایی (روند و الگوی تکرارشونده). نزدیک به اکسل ولی نه دقیقاً یکسان.
+FORECAST.ETS.CONFINT|target_date, values, timeline, [confidence_level], [seasonality], [data_completion], [aggregation]|Half-width of the prediction interval of FORECAST.ETS.|نصف پهنای بازهٔ پیش‌بینی FORECAST.ETS.
+FORECAST.ETS.SEASONALITY|values, timeline, [data_completion], [aggregation]|Length of the repeating pattern found in the data (1 = none).|طول الگوی تکرارشوندهٔ یافت‌شده در داده (۱ = بدون الگو).
+FORECAST.ETS.STAT|values, timeline, statistic_type, [seasonality], [data_completion], [aggregation]|A statistic of the ETS model: 1 alpha, 2 beta, 3 gamma, 4 MASE, 5 SMAPE, 6 MAE, 7 RMSE, 8 step size.|یک آمارهٔ مدل ETS: ۱ آلفا، ۲ بتا، ۳ گاما، ۴ MASE، ۵ SMAPE، ۶ MAE، ۷ RMSE، ۸ اندازهٔ گام.
+GETPIVOTDATA|data_field, pivot_table, [field1, item1], …|A value from a pivot table: the cell for the given row / column items, or the grand total. Works on pivot sheets made here and tables laid out the same way.|مقداری از جدول محوری: سلول مربوط به ردیف/ستون‌های داده‌شده یا جمع کل. روی جدول‌های محوری ساخته‌شده در برنامه (و جدول‌های هم‌شکل) کار می‌کند.
 MODE.SNGL|n1, …|Most frequent value.|مد.
 MODE.MULT|n1, …|All most frequent values (spills).|همهٔ مدها (سرریز).
 COVAR|x, y|Population covariance.|کوواریانس جامعه.

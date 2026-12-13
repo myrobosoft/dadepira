@@ -10,7 +10,7 @@ import { DEFAULT_COL_W, DEFAULT_ROW_H, Workbook, borderSides, fmtKey, isFiltered
 import type { Sheet, SheetFmt } from './sheet';
 import { sheetDrawing } from './xlsxDrawing';
 import type { DrawingParts } from './xlsxDrawing';
-import { condToExcel } from './sheetRules';
+import { condToExcel, defaultIconThresholds, iconSetOf } from './sheetRules';
 import type { CfRule, DvRule } from './sheetRules';
 
 // ------------------------------------------------------------------------------------ zip
@@ -216,6 +216,12 @@ function cfXml(rules: CfRule[], st: Styles, prio: { n: number }): string {
       body = `<cfRule type="colorScale" priority="${p}"><colorScale>${cfvo}${cols.map((c) => `<color rgb="${argb(c)}"/>`).join('')}</colorScale></cfRule>`;
     } else if (r.kind === 'bar') {
       body = `<cfRule type="dataBar" priority="${p}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(r.colors?.[0] ?? '#638ec6')}"/></dataBar></cfRule>`;
+    } else if (r.kind === 'icons') {
+      const ic = iconSetOf(r.iset);
+      const th = r.ith && r.ith.length === ic.n - 1 ? r.ith : defaultIconThresholds(ic.n);
+      const t = r.imode === 'number' ? 'num' : r.imode === 'percentile' ? 'percentile' : 'percent';
+      const cfvo = [`<cfvo type="percent" val="0"/>`, ...th.map((x) => `<cfvo type="${t}" val="${x}"/>`)].join('');
+      body = `<cfRule type="iconSet" priority="${p}"><iconSet iconSet="${ic.excel}"${r.irev ? ' reverse="1"' : ''}${r.ionly ? ' showValue="0"' : ''}>${cfvo}</iconSet></cfRule>`;
     } else if (r.kind === 'cond' || r.kind === 'switch') {
       // a condition tree / switch has no Excel equivalent: written as formula ("expression") rules; a switch becomes ordered rules that stop at the first match
       const abs = `$${colName(r.rect.c1)}$${r.rect.r1 + 1}:$${colName(r.rect.c2)}$${r.rect.r2 + 1}`;
@@ -802,3 +808,20 @@ export async function xlsxToSheets(buf: ArrayBuffer, newId: () => string): Promi
   return out;
 }
 
+
+/** Excel workbook file names we can read: normal, macro-enabled and template variants (the cell data is stored the same way). */
+export const isExcelName = (name: string): boolean => /\.(xlsx|xlsm|xltx|xltm)$/i.test(name);
+/** The file name without its Excel extension. */
+export const excelBaseName = (name: string): string => name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, '');
+
+export interface MacroInfo {
+  /** a VBA project (vbaProject.bin) is inside — never read or run */
+  vba: boolean;
+  /** old Excel 4 macro sheets are inside — never run */
+  xlm: boolean;
+}
+/** Does this workbook carry macros? Only looks at the file list; nothing is read or executed. */
+export async function xlsxMacroInfo(buf: ArrayBuffer): Promise<MacroInfo> {
+  const names = [...(await unzip(buf)).keys()].map((n) => n.toLowerCase());
+  return { vba: names.some((n) => n === 'xl/vbaproject.bin'), xlm: names.some((n) => n.startsWith('xl/macrosheets/')) };
+}

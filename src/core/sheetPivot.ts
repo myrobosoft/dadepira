@@ -10,6 +10,9 @@ import type { Cell, ChartAgg } from './types';
 import { dateGroupLabel } from './dateGroup';
 import type { DateGroup } from './dateGroup';
 
+export type PivotChartKind = 'column' | 'bar' | 'line' | 'area' | 'pie';
+export const PIVOT_CHARTS: PivotChartKind[] = ['column', 'bar', 'line', 'area', 'pie'];
+
 export interface PivotSpec {
   rowField: number;
   colField: number | null;
@@ -22,6 +25,8 @@ export interface PivotSpec {
   names?: 'fa' | 'en';
   /** also draw a line (trend) chart under the table; the Total row / column is left out */
   trend?: boolean;
+  /** PivotChart: draw a chart of this kind under the table (the Total row / column is left out). Wins over `trend`. */
+  chart?: PivotChartKind;
   trendTitle?: string;
 }
 
@@ -73,8 +78,10 @@ export function buildPivotSheet(id: string, name: string, sh: Sheet, wb: Workboo
     fmt[fmtKey(out.length - 1, c)] = { ...(fmt[fmtKey(out.length - 1, c)] ?? {}), b: true };
   }
   for (let r = 1; r < out.length; r++) fmt[fmtKey(r, 0)] = { ...(fmt[fmtKey(r, 0)] ?? {}), b: true };
-  const charts: SheetChart[] | undefined = spec.trend && out.length > 2
-    ? [{ id: `${id}-trend`, type: 'line', rect: { r1: 0, c1: 0, r2: out.length - 2, c2: hasCols ? w - 2 : w - 1 }, title: spec.trendTitle ?? '', x: 12, y: (out.length + 1) * DEFAULT_ROW_H + 12, w: 560, h: 300, stacked: false, header: true, labels: true }]
+  const kind: PivotChartKind | undefined = spec.chart ?? (spec.trend ? 'line' : undefined);
+  // pie shows one series only: with a column field, the first column
+  const charts: SheetChart[] | undefined = kind && out.length > 2
+    ? [{ id: `${id}-${kind === 'line' && !spec.chart ? 'trend' : 'chart'}`, type: kind, rect: { r1: 0, c1: 0, r2: out.length - 2, c2: kind === 'pie' ? 1 : hasCols ? w - 2 : w - 1 }, title: kind === 'line' ? spec.trendTitle ?? '' : '', x: 12, y: (out.length + 1) * DEFAULT_ROW_H + 12, w: 560, h: 300, stacked: false, header: true, labels: true }]
     : undefined;
   // the pivot follows the source sheet's digit style (Persian digits on → Persian digits in the pivot too)
   return { ...ns, faDigits: sh.faDigits, fmt, freeze: { rows: 1, cols: 1 }, colW: { 0: 150 }, ...(charts ? { charts } : {}) };

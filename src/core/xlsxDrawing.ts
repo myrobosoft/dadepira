@@ -4,6 +4,8 @@ import { chartContent } from './sheetCharts';
 import type { SheetChart } from './sheetCharts';
 import type { Sheet, Workbook } from './sheet';
 import { isLine } from './shapes';
+import { clampOrder, clampPeriod } from './trend';
+import type { TrendSpec } from './trend';
 import type { ShapeStyle, ShapeType } from './shapes';
 
 const EMU = 9525;
@@ -72,6 +74,13 @@ function shapeAnchor(ch: SheetChart, n: number): string {
 const txXml = (s: string, sz = 1400) => `<c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="0"/></a:pPr><a:r><a:rPr lang="en-US" sz="${sz}" b="0"/><a:t>${esc(s)}</a:t></a:r></a:p></c:rich></c:tx>`;
 const PALETTE = ['4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47', '264478', '9E480E'];
 const strCache = (vals: string[]) => `<c:strCache><c:ptCount val="${vals.length}"/>${vals.map((v, i) => `<c:pt idx="${i}"><c:v>${esc(v)}</c:v></c:pt>`).join('')}</c:strCache>`;
+/** <c:trendline> for a series (Excel draws the line itself from the live cells). */
+export function trendlineXml(t: TrendSpec | undefined, color: string): string {
+  if (!t) return '';
+  const type = { linear: 'linear', poly: 'poly', exp: 'exp', log: 'log', power: 'power', ma: 'movingAvg' }[t.kind];
+  const ma = t.kind === 'ma';
+  return `<c:trendline><c:spPr><a:ln w="19050" cap="rnd"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:prstDash val="sysDash"/></a:ln></c:spPr><c:trendlineType val="${type}"/>${t.kind === 'poly' ? `<c:order val="${clampOrder(t.order)}"/>` : ''}${ma ? `<c:period val="${clampPeriod(t.period)}"/>` : ''}<c:dispRSqr val="${!ma && t.r2 ? 1 : 0}"/><c:dispEq val="${!ma && t.equation ? 1 : 0}"/></c:trendline>`;
+}
 const numCache = (vals: (number | null)[]) => `<c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${vals.length}"/>${vals.map((v, i) => (v === null ? '' : `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`)).join('')}</c:numCache>`;
 
 /** The chart part for one sheet chart; series reference the sheet's cells so the chart stays live in Excel. */
@@ -89,11 +98,12 @@ export function chartXml(wb: Workbook, si: number, sheetName: string, ch: SheetC
     const xc = ch.labels ? rc.c1 : c0;
     const yc = ch.labels ? c0 : c0 + 1;
     const xs = content.points.map((p) => p.x), ys = content.points.map((p) => p.y);
-    plot = `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/>${serName(yc, content.yName)}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="${PALETTE[0]}"/></a:solidFill></c:spPr></c:marker><c:xVal><c:numRef><c:f>${rng(xc)}</c:f>${numCache(xs)}</c:numRef></c:xVal><c:yVal><c:numRef><c:f>${rng(yc)}</c:f>${numCache(ys)}</c:numRef></c:yVal><c:smooth val="0"/></c:ser><c:axId val="111"/><c:axId val="222"/></c:scatterChart><c:valAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="222"/><c:crosses val="autoZero"/></c:valAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="111"/><c:crosses val="autoZero"/></c:valAx>`;
+    plot = `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/>${serName(yc, content.yName)}<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr><a:solidFill><a:srgbClr val="${PALETTE[0]}"/></a:solidFill></c:spPr></c:marker>${trendlineXml(ch.trend, PALETTE[1])}<c:xVal><c:numRef><c:f>${rng(xc)}</c:f>${numCache(xs)}</c:numRef></c:xVal><c:yVal><c:numRef><c:f>${rng(yc)}</c:f>${numCache(ys)}</c:numRef></c:yVal><c:smooth val="0"/></c:ser><c:axId val="111"/><c:axId val="222"/></c:scatterChart><c:valAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="222"/><c:crosses val="autoZero"/></c:valAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="111"/><c:crosses val="autoZero"/></c:valAx>`;
   } else {
     const d = content.data;
     const cat = ch.labels ? `<c:cat><c:strRef><c:f>${q}!${abs(rc.c1, r0)}:${abs(rc.c1, rc.r2)}</c:f>${strCache(d.categories)}</c:strRef></c:cat>` : `<c:cat><c:strLit><c:ptCount val="${d.categories.length}"/>${d.categories.map((v, i) => `<c:pt idx="${i}"><c:v>${esc(v)}</c:v></c:pt>`).join('')}</c:strLit></c:cat>`;
-    const sers = (line: boolean, extra = '') => d.series.map((s, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${serName(c0 + i, s.name)}${sp(i, line)}${extra}${cat}<c:val><c:numRef><c:f>${rng(c0 + i)}</c:f>${numCache(s.values)}</c:numRef></c:val></c:ser>`).join('');
+    const trendOn = !!ch.trend && ch.type !== 'bar' && ch.type !== 'pie' && !(ch.stacked && (ch.type === 'column' || ch.type === 'area'));
+    const sers = (line: boolean, extra = '') => d.series.map((s, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${serName(c0 + i, s.name)}${sp(i, line)}${extra}${trendOn ? trendlineXml(ch.trend, PALETTE[i % 8]) : ''}${cat}<c:val><c:numRef><c:f>${rng(c0 + i)}</c:f>${numCache(s.values)}</c:numRef></c:val></c:ser>`).join('');
     const axes = (horizontal: boolean) => `<c:catAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal ? 'l' : 'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:tickLblPos val="nextTo"/><c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${horizontal ? 'b' : 'l'}"/><c:majorGridlines/><c:numFmt formatCode="General" sourceLinked="1"/><c:tickLblPos val="nextTo"/><c:crossAx val="111"/><c:crosses val="autoZero"/></c:valAx>`;
     const grouping = ch.stacked ? 'stacked' : 'clustered';
     if (ch.type === 'column' || ch.type === 'bar') plot = `<c:barChart><c:barDir val="${ch.type === 'bar' ? 'bar' : 'col'}"/><c:grouping val="${grouping}"/><c:varyColors val="0"/>${sers(false, '<c:invertIfNegative val="0"/>')}<c:gapWidth val="80"/>${ch.stacked ? '<c:overlap val="100"/>' : ''}<c:axId val="111"/><c:axId val="222"/></c:barChart>${axes(ch.type === 'bar')}`;

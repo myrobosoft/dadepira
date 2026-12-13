@@ -6,8 +6,8 @@ import type { DecisionDef } from './mcdm/decision';
 // Shared data model for DadePira. Everything here is plain JSON-serialisable
 // so a whole project can be saved to / restored from a single file.
 
-export type ColType = 'integer' | 'real' | 'text' | 'date' | 'jdate' | 'boolean' | 'image';
-export const COL_TYPES: ColType[] = ['integer', 'real', 'text', 'date', 'jdate', 'boolean', 'image'];
+export type ColType = 'integer' | 'real' | 'text' | 'date' | 'jdate' | 'boolean' | 'image' | 'file';
+export const COL_TYPES: ColType[] = ['integer', 'real', 'text', 'date', 'jdate', 'boolean', 'image', 'file'];
 
 /** A stored cell. Booleans are stored as 1/0, dates as ISO-like text. */
 export type Cell = string | number | null;
@@ -28,6 +28,10 @@ export interface Table {
   cf?: import('./condFormat').DataCf;
   /** Primary key: the column names whose values together identify a row (never empty, never repeated). */
   pk?: string[];
+  /** Bytes of the attachments of 'file' columns, keyed by the unique file name written in the cell (see core/attachments.ts). */
+  files?: Record<string, { type: string; data: string }>;
+  /** Re-runnable import: the cleaning steps stored with the table, replayed on a fresh copy of the source file (core/refresh.ts). */
+  link?: { source: string; steps: import('./recipe').Step[]; at: number };
 }
 
 export interface Relation {
@@ -630,6 +634,8 @@ export interface ProjectFile {
   surveys?: Survey[];
   /** Multi-criteria decision problems (0.3). */
   decisions?: DecisionDef[];
+  /** PIN check for the access levels (core/access.ts) */
+  access?: import('./access').AccessConfig;
   /** Single-item export: the view and item the page opens on. */
   open?: { view: 'dashboard' | 'present' | 'apps' | 'forms'; id: string; kiosk?: boolean; lock?: boolean };
 }

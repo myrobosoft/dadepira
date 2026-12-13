@@ -1,6 +1,7 @@
 // Action queries (Access style): UPDATE / INSERT / DELETE / make-table. Nothing is changed by running one:
 // the statement runs on a scratch copy of the tables, the difference becomes a *plan* (counts + examples + design
 // violations) and only an explicit "Apply" puts the plan's rows into the project. The SELECT-only engine is untouched.
+import { expandSqlStats } from './sqlExtra';
 import { SQL_TYPE, canonJalaliLiterals, stripSqlNoise, SqlError } from './engine';
 import type { DriverFactory } from './engine';
 import { expandSqlMacros } from './sqlMacros';
@@ -68,7 +69,7 @@ export async function planAction(sql: string, tables: Table[], factory: DriverFa
   if (info.kind !== 'make' && !before) throw new SqlError('engine', fa ? `جدول «${info.table}» وجود ندارد.` : `Table “${info.table}” does not exist.`);
   if (info.kind === 'make' && before) throw new SqlError('engine', fa ? `جدول «${info.table}» از قبل هست؛ نام دیگری بدهید.` : `Table “${info.table}” already exists; choose another name.`);
 
-  const text = expandSqlMacros(canonJalaliLiterals(sql)).replace(/;\s*$/, '');
+  const text = expandSqlStats(expandSqlMacros(canonJalaliLiterals(sql))).replace(/;\s*$/, '');
   const driver = await factory();
   let cols: string[]; let out: Cell[][];
   try {

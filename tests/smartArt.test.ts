@@ -45,3 +45,23 @@ test('text colour reads on the accent', () => {
   assert.equal(dark.kind === 'shape' && dark.shape.textColor, '#ffffff');
   assert.equal(light.kind === 'shape' && light.shape.textColor, '#14171c');
 });
+
+import { agendaElements, slideTitleOf } from '../src/core/smartArt';
+import { makeSlide } from '../src/core/slides';
+
+test('agenda: one linked button per slide, titles used, untitled slides numbered, skip and limit respected', () => {
+  const mk = (title: string) => makeSlide('title', { title, subtitle: 's', body: 'b' }, 'plain');
+  const slides = [mk('Intro'), mk('Results'), makeSlide('blank', { title: '', subtitle: '', body: '' }, 'plain'), mk('End')];
+  assert.equal(slideTitleOf(slides[1]), 'Results');
+  const els = agendaElements(slides, new Set([0]), 'Agenda', 'Slide', false, 0);
+  const shifted = agendaElements(slides, new Set(), 'Agenda', 'Slide', false, 1).filter((e) => e.kind === 'shape');
+  assert.deepEqual(shifted.map((e) => e.kind === 'shape' && e.link), ['#slide:2', '#slide:3', '#slide:4', '#slide:5']);
+  const btns = els.filter((e) => e.kind === 'shape');
+  assert.deepEqual(btns.map((e) => e.kind === 'shape' && e.link), ['#slide:2', '#slide:3', '#slide:4']);
+  assert.deepEqual(btns.map((e) => e.kind === 'shape' && e.shape.text), ['2. Results', '3. Slide 3', '4. End']);
+  const many = agendaElements(Array.from({ length: 12 }, (_, i) => mk(`T${i}`)), new Set(), 'A', 'S', true);
+  assert.equal(many.filter((e) => e.kind === 'shape').length, 8);
+  for (const e of many) assert.ok(e.rect.x >= 0 && e.rect.x + e.rect.w <= 1920 && e.rect.y + e.rect.h <= 1080);
+  const x = (rtl: boolean) => agendaElements(Array.from({ length: 6 }, (_, i) => mk(`T${i}`)), new Set(), 'A', 'S', rtl).filter((e) => e.kind === 'shape').map((e) => e.rect.x);
+  assert.ok(x(true)[0] > x(true)[5] && x(false)[0] < x(false)[5]);
+});

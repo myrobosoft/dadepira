@@ -1,3 +1,5 @@
+import { indexColumns } from './tableDesign';
+import { ddStat, expandSqlStats, needsJalali, needsStat, sqlJalaliFunctions } from './sqlExtra';
 import { mcdmSqlFunctions, sqlDecisions } from './mcdm/sqlFuncs';
 import { qi } from './sqlBuilder';
 import { normalizeJdate } from './typeDetect';
@@ -31,6 +33,7 @@ export const SQL_TYPE: Record<ColType, string> = {
   date: 'TEXT',
   jdate: 'TEXT',
   image: 'TEXT',
+  file: 'TEXT',
   boolean: 'INTEGER',
 };
 
@@ -148,6 +151,10 @@ export class Engine {
         const marks = t.columns.map(() => '?').join(', ');
         driver.insertMany(`INSERT INTO ${qi(t.name)} VALUES (${marks})`, t.rows);
       }
+      // indexes (primary key and columns marked "indexed" in the table design) are built after the rows are in
+      if (t.rows.length > 1 && t.columns.length > 0) {
+        indexColumns(t).forEach((cols, i) => driver.exec(`CREATE INDEX ${qi(`dd_ix_${t.name}_${i}`)} ON ${qi(t.name)} (${cols.map(qi).join(', ')})`));
+      }
       this.loaded.set(t.name, t);
     }
     this.driver = driver;
@@ -174,7 +181,7 @@ export class Engine {
       return { ...r, ...p };
     }
     assertReadOnlySingle(sql);
-    sql = expandSqlMacros(canonJalaliLiterals(sql));
+    sql = expandSqlStats(expandSqlMacros(canonJalaliLiterals(sql)));
     await this.ensure(tables, version, neededTables(sql, tables));
     const start = performance.now();
     try {
@@ -194,6 +201,8 @@ export class Engine {
       }
       sql = rw.sql;
       // DD_NUM(x): text that is really a number ("12", "۱۲", "1,234", "50%") → the number; used by the IF / SUMIF… macros
+      if (needsStat(sql) && this.driver!.registerFunction) this.driver!.registerFunction('DD_STAT', (k: unknown, l: unknown, p?: unknown) => ddStat(k, l, p));
+      if (needsJalali(sql) && this.driver!.registerFunction) for (const [fn, impl] of Object.entries(sqlJalaliFunctions)) this.driver!.registerFunction(fn, impl as (...a: unknown[]) => unknown);
       if (sql.includes('DD_NUM') && this.driver!.registerFunction) this.driver!.registerFunction('DD_NUM', (v: unknown) => (typeof v === 'string' ? looseNumber(v) ?? v : v));
       if (/\b(MCDM_SCORE|MCDM_RANK|DECISION_SCORE|DECISION_RANK|TREE_EMV|TREE_BEST|TREE_EVPI|TREE_STAT|TREE_NODE)\s*\(/i.test(sql) && this.driver!.registerFunction) {
         for (const f of mcdmSqlFunctions(tables, sqlDecisions())) {

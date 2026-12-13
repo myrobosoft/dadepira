@@ -1,6 +1,8 @@
 import type { Survey } from '../core/survey';
 import type { DecisionDef } from '../core/mcdm/decision';
 import { useSyncExternalStore } from 'react';
+import { guardPatch } from '../core/access';
+import type { AccessConfig, Level } from '../core/access';
 import type { ImportDraft } from '../core/importers';
 import type { CustomFn } from '../core/udf';
 import type { Sheet } from '../core/sheet';
@@ -44,6 +46,9 @@ export interface AppState {
   autosaveOn: boolean;
   /** opened from a password-protected file: saving must ask for a password again, never write plain data over it */
   protectedProject: boolean;
+  /** PIN check stored with the project (null = no access levels); accessLevel is what this session may do (core/access.ts) */
+  accessConfig: AccessConfig | null;
+  accessLevel: Level;
   fileDirty: boolean;
   /** name of the file last written, shown in the tooltip */
   fileName: string | null;
@@ -100,6 +105,8 @@ export const initialState: AppState = {
   saveStatus: 'idle',
   autosaveOn: true,
   protectedProject: false,
+  accessConfig: null,
+  accessLevel: 'admin',
   fileDirty: false,
   fileName: null,
   projectName: '',
@@ -146,8 +153,19 @@ export function getState(): AppState {
   return state;
 }
 
+let blockedHandler: ((level: Level) => void) | null = null;
+/** Called (by the toast layer) whenever the access guard drops part of a change. */
+export function onAccessBlocked(fn: (level: Level) => void): void {
+  blockedHandler = fn;
+}
+
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
-  const next = typeof patch === 'function' ? patch(state) : patch;
+  let next = typeof patch === 'function' ? patch(state) : patch;
+  if (state.accessLevel !== 'admin') {
+    const g = guardPatch(state.accessLevel, state as unknown as { tables: Table[] }, next as Partial<{ tables: Table[] }>);
+    next = g.patch as Partial<AppState>;
+    if (g.blocked) blockedHandler?.(state.accessLevel);
+  }
   state = { ...state, ...next };
   listeners.forEach((l) => l());
 }

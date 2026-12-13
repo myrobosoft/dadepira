@@ -24,13 +24,16 @@ import type { Rule, Violation } from '../core/validate';
 import { findClusters } from '../core/fuzzy';
 import type { Cluster } from '../core/fuzzy';
 import { diffTables } from '../core/tableDiff';
+import { refreshTable } from '../core/refresh';
+import { draftToTableAsync } from '../core/importers';
+import { filesToDrafts } from './projectIO';
 import { deleteRecipe, describeStep, loadRecipes, recorder, saveRecipe } from '../core/recipe';
 import type { Recipe, StepResult } from '../core/recipe';
 import { TRANSFORMS } from '../core/transforms';
 import type { TransformKind } from '../core/transforms';
 import { pivot, transpose, unpivot } from '../core/reshape';
 import type { Agg } from '../core/reshape';
-import { addRiskAction, updateRisksAction, setTableCf, recordBudgetAction, updateTasksAction, addCheckinAction, recordResultsAction, setPlanSettingAction, addPlanItemAction, addDateColumnAction, applyClustersAction, snapshotTable, applyRecipeAction, transformColumnAction, addReshaped, mergeColumnsAction, splitColumnAction, imputeColumnAction, treatOutliersAction, cleanColumnAction, deleteColumn, duplicateColumn, findReplace, moveColumn, pasteRows, removeDuplicateRows, renameColumn, toast } from '../store/actions';
+import { addRiskAction, updateRisksAction, setTableCf, recordBudgetAction, updateTasksAction, addCheckinAction, recordResultsAction, setPlanSettingAction, addPlanItemAction, addDateColumnAction, applyClustersAction, snapshotTable, applyRecipeAction, setTableLink, commitRefresh, transformColumnAction, addReshaped, mergeColumnsAction, splitColumnAction, imputeColumnAction, treatOutliersAction, cleanColumnAction, deleteColumn, duplicateColumn, findReplace, moveColumn, pasteRows, removeDuplicateRows, renameColumn, toast } from '../store/actions';
 import { askConfirm, closeConfirm } from '../store/actions';
 
 const OP_NAMES: Record<FilterOp, [string, string]> = {
@@ -427,6 +430,26 @@ export function RecipeDialog({ table, onClose }: { table: Table; onClose: () => 
   const [saved, setSaved] = useState<Recipe[]>(() => loadRecipes());
   const [name, setName] = useState('');
   const [log, setLog] = useState<{ title: string; res: StepResult[] } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [rfNote, setRfNote] = useState('');
+  const refresh = async (f: File) => {
+    const drafts = await filesToDrafts([f]);
+    if (!drafts.length) return;
+    const d = drafts.find((x) => x.name.toLowerCase() === table.name.toLowerCase()) ?? drafts[0];
+    const fresh = await draftToTableAsync(d, table.name);
+    const r = refreshTable(table, fresh, f.name);
+    commitRefresh(table.name, r.table);
+    const bad = r.results.filter((x) => !x.ok).length;
+    setLog({ title: f.name, res: r.results });
+    setRfNote([
+      `${s('Rows', 'ردیف')}: ${fmt(r.rowsBefore)} → ${fmt(r.rowsAfter)}`,
+      r.added.length ? `${s('New columns', 'ستون‌های جدید')}: ${r.added.join('، ')}` : '',
+      r.missing.length ? `${s('Missing from the file', 'در فایل نیست')}: ${r.missing.join('، ')}` : '',
+      r.unreadable ? `${fmt(r.unreadable)} ${s('cells could not be read as the old type and were emptied', 'سلول با نوع قبلی خوانده نشد و خالی شد')}` : '',
+      bad ? `${fmt(bad)} ${s('steps skipped', 'مرحله رد شد')}` : '',
+    ].filter(Boolean).join(' · '));
+    toast('success', s('Table refreshed. One Undo reverts it.', 'جدول تازه شد. یک Undo آن را برمی‌گرداند.'));
+  };
   const save = () => {
     const n = name.trim();
     if (!n || !rec.steps.length) return;
@@ -458,6 +481,23 @@ export function RecipeDialog({ table, onClose }: { table: Table; onClose: () => 
             <button className="btn" data-testid="rc-run-now" onClick={() => run(s('Recorded steps', 'مرحله‌های ضبط‌شده'), rec.steps)}>{s('Apply to this table', 'اجرا روی این جدول')}</button>
           </div>
         )}
+        <hr />
+        <b>{s('Re-runnable import', 'واردسازی قابل بازاجرا')}</b>
+        <p className="hint">{s('Attach steps to this table, then, when a newer copy of the file arrives, press Refresh and pick it: the steps are replayed and your column types, design and key are kept.', 'مرحله‌ها را به این جدول وصل کن؛ وقتی نسخهٔ تازهٔ فایل رسید، «تازه‌سازی» را بزن و فایل را انتخاب کن: مرحله‌ها دوباره اجرا می‌شوند و نوع ستون‌ها، طراحی و کلید جدول می‌ماند.')}</p>
+        <input ref={fileRef} type="file" hidden data-testid="rf-file" accept=".csv,.tsv,.txt,.json,.xlsx,.xlsm,.xls" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void refresh(f); }} />
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          {rec.steps.length > 0 && !rec.on && <button className="btn" data-testid="rf-attach-rec" onClick={() => { setTableLink(table.name, rec.steps); toast('success', s('Steps attached to the table.', 'مرحله‌ها به جدول وصل شد.')); }}>{s('Attach recorded steps', 'وصل کردن مرحله‌های ضبط‌شده')}</button>}
+          {saved.map((r) => <button key={r.name} className="btn sm" data-testid="rf-attach-saved" onClick={() => { setTableLink(table.name, r.steps); toast('success', s('Steps attached to the table.', 'مرحله‌ها به جدول وصل شد.')); }}>{s('Attach', 'وصل کردن')}: {r.name}</button>)}
+          {table.link && <button className="btn primary" data-testid="rf-refresh" onClick={() => fileRef.current?.click()}>⟳ {s('Refresh from file…', 'تازه‌سازی از فایل…')}</button>}
+          {table.link && <button className="btn sm" data-testid="rf-unlink" onClick={() => setTableLink(table.name, null)}>{s('Detach steps', 'جدا کردن مرحله‌ها')}</button>}
+        </div>
+        {table.link ? (
+          <div data-testid="rf-state">
+            <p className="hint" dir="auto">{fmt(table.link.steps.length)} {s('steps attached', 'مرحله وصل است')}{table.link.source ? ` — ${s('last file', 'آخرین فایل')}: ${table.link.source}` : ''}</p>
+            {table.link.steps.length > 0 && stepList(table.link.steps)}
+          </div>
+        ) : <p className="hint" data-testid="rf-state">{s('No steps attached.', 'مرحله‌ای وصل نیست.')}</p>}
+        {rfNote && <p className="hint" data-testid="rf-note" dir="auto">{rfNote}</p>}
         <hr />
         <b>{s('Saved recipes', 'دستورکارهای ذخیره‌شده')}</b>
         {!saved.length && <p className="hint">{s('None yet.', 'هنوز نیست.')}</p>}

@@ -95,7 +95,7 @@ export function TypeSelect({
       onChange={(e) => onChange(e.target.value as ColType)}
       aria-label={t('col.type')}
     >
-      {(['integer', 'real', 'text', 'date', 'jdate', 'boolean', 'image'] as ColType[]).map((x) => (
+      {(['integer', 'real', 'text', 'date', 'jdate', 'boolean', 'image', 'file'] as ColType[]).map((x) => (
         <option key={x} value={x}>
           {t(`type.${x}`)}
         </option>

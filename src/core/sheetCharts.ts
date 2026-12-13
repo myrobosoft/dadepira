@@ -4,6 +4,7 @@ import type { Rect } from './a1';
 import type { CategoryData, ScatterPoint } from './chartData';
 import type { Sheet, Workbook } from './sheet';
 import type { ShapeStyle } from './shapes';
+import type { TrendSpec } from './trend';
 
 export type SheetChartType = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'scatter';
 export const SHEET_CHART_TYPES: SheetChartType[] = ['column', 'bar', 'line', 'area', 'pie', 'scatter'];
@@ -26,6 +27,8 @@ export interface SheetChart {
   labels: boolean;
   /** a drawn shape instead of a chart (same floating box: move, resize, delete) */
   shape?: ShapeStyle;
+  /** trendline over every series (scatter: over the points); not for pie, stacked or horizontal bars */
+  trend?: TrendSpec;
 }
 
 export type ChartContent = { kind: 'cat'; data: CategoryData } | { kind: 'scatter'; points: ScatterPoint[]; xName: string; yName: string };

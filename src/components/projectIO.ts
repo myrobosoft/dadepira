@@ -1,5 +1,7 @@
 import { decodeBytes, looksBinary, buildDraftAsync, buildCsvDraftAsync, ImportError } from '../core/importers';
-import { xlsxToSheets } from '../core/xlsx';
+import { hasSqliteMagic, isSqliteName, readSqliteTables } from '../core/sqliteImport';
+import { openSqliteBytes } from '../core/sqljsDriver';
+import { excelBaseName, isExcelName, xlsxMacroInfo, xlsxToSheets } from '../core/xlsx';
 import type { ImportDraft } from '../core/importers';
 import { downloadText, safeFileName } from '../core/exporters';
 import { DecryptError, decryptText, encryptText, isEncryptedText } from '../core/crypto';
@@ -55,9 +57,22 @@ export function openProjectText(text: string, wasProtected = false): void {
   } else apply();
 }
 
+/** Tells the person that macros in a workbook were left out (only data, formulas and formatting are read). */
+export async function noteMacros(name: string, buf: ArrayBuffer): Promise<void> {
+  try {
+    const m = await xlsxMacroInfo(buf);
+    if (m.vba || m.xlm) {
+      const fa = getState().lang === 'fa';
+      toast('info', fa ? `«${name}» ماکرو دارد. ماکروها وارد نشدند و اجرا نمی‌شوند؛ فقط داده‌ها، فرمول‌ها و قالب‌بندی خوانده شد.` : `"${name}" contains macros. They were not imported and will not run; only data, formulas and formatting were read.`, 9000);
+    }
+  } catch { /* the note is optional */ }
+}
+
 /** One draft per non-empty sheet of an Excel file. The sheet goes through the same layout analysis as a CSV (metadata lines, header rows). */
 async function xlsxDrafts(f: File): Promise<ImportDraft[]> {
-  const sheets = await xlsxToSheets(await f.arrayBuffer(), () => Math.random().toString(36).slice(2));
+  const buf = await f.arrayBuffer();
+  const sheets = await xlsxToSheets(buf, () => Math.random().toString(36).slice(2));
+  await noteMacros(f.name, buf);
   const field = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const out: ImportDraft[] = [];
   for (const sh of sheets) {
@@ -65,9 +80,32 @@ async function xlsxDrafts(f: File): Promise<ImportDraft[]> {
     while (rows.length && rows[rows.length - 1].every((c) => c.trim() === '')) rows.pop();
     if (rows.length < 2) continue;
     const text = rows.map((r) => r.map(field).join(',')).join('\n');
-    const d = await buildCsvDraftAsync(`${f.name.replace(/\.xlsx$/i, '')}${sheets.length > 1 ? '_' + sh.name : ''}.csv`, text, { delimiter: ',', hasHeader: true }, (p) => setProgress({ label: f.name, pct: p }));
+    const d = await buildCsvDraftAsync(`${excelBaseName(f.name)}${sheets.length > 1 ? '_' + sh.name : ''}.csv`, text, { delimiter: ',', hasHeader: true }, (p) => setProgress({ label: f.name, pct: p }));
     out.push(d);
   }
+  if (!out.length) throw new ImportError('empty');
+  return out;
+}
+
+/** One draft per table (and view) of a SQLite file. Read-only: the file is opened in memory and never run or changed. */
+async function sqliteDrafts(f: File, buf: ArrayBuffer): Promise<ImportDraft[]> {
+  let tables;
+  const drv = await openSqliteBytes(new Uint8Array(buf));
+  try { tables = readSqliteTables(drv); } finally { drv.close(); }
+  const field = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const out: ImportDraft[] = [];
+  const empty: string[] = [];
+  for (const t of tables) {
+    if (t.rows.length === 0 || t.columns.length === 0) { empty.push(t.name); continue; }
+    const text = [t.columns, ...t.rows.map((r) => r.map((c) => (c === null ? '' : String(c))))].map((r) => r.map(field).join(',')).join('\n');
+    const d = await buildCsvDraftAsync(`${t.name}.csv`, text, { delimiter: ',', hasHeader: true }, (p) => setProgress({ label: `${f.name} · ${t.name}`, pct: p }));
+    d.notes = [...(d.notes ?? [])];
+    if (t.isView) d.notes.push({ en: `This was a view in ${f.name}; its current rows are copied as a table.`, fa: `این در ${f.name} یک «نما» (view) بود؛ ردیف‌های فعلی‌اش به‌صورت جدول کپی می‌شود.` });
+    if (t.truncated) d.notes.push({ en: `Only the first ${t.rows.length.toLocaleString('en')} rows were read.`, fa: `فقط ${t.rows.length.toLocaleString('fa-IR')} ردیف اول خوانده شد.` });
+    if (t.blobs) d.notes.push({ en: `${t.blobs} cells held binary data (files or pictures); they were left empty.`, fa: `${t.blobs.toLocaleString('fa-IR')} سلول داده‌های دودویی (فایل یا تصویر) داشت؛ خالی ماند.` });
+    out.push(d);
+  }
+  if (empty.length) toast('info', getState().lang === 'fa' ? `جدول‌های خالی وارد نشدند: ${empty.join('، ')}` : `Empty tables were skipped: ${empty.join(', ')}`, 7000);
   if (!out.length) throw new ImportError('empty');
   return out;
 }
@@ -77,11 +115,15 @@ export async function filesToDrafts(files: File[], onProject?: (text: string) =>
   const drafts: ImportDraft[] = [];
   for (const f of files) {
     try {
-      if (/\.xlsx$/i.test(f.name)) {
+      if (isExcelName(f.name)) {
         try { drafts.push(...(await xlsxDrafts(f))); } catch (e) { throw e instanceof ImportError ? e : new ImportError('bad_excel'); }
         continue;
       }
       const buf = await f.arrayBuffer();
+      if (isSqliteName(f.name) || hasSqliteMagic(buf)) {
+        try { drafts.push(...(await sqliteDrafts(f, buf))); } catch (e) { throw e instanceof ImportError ? e : new ImportError('bad_sqlite'); }
+        continue;
+      }
       if (looksBinary(buf)) throw new ImportError('binary');
       const text = decodeBytes(buf);
       if (looksLikeProject(text)) {
@@ -108,7 +150,7 @@ export async function importFiles(files: File[]): Promise<void> {
   }
 }
 
-function currentProjectJson(name: string): string {
+export function currentProjectJson(name: string): string {
   const s = getState();
   return serializeProject({
     name,
@@ -126,6 +168,7 @@ function currentProjectJson(name: string): string {
     sheets: s.sheets,
     themes: s.themes,
     functions: s.functions,
+    access: s.accessConfig ?? undefined,
   });
 }
 
@@ -200,7 +243,7 @@ export function setPendingStandaloneStart(o: StandaloneStart | undefined): void 
 
 function startedProjectJson(name: string, o: StandaloneStart): string {
   const s = getState();
-  const full = { name, surveys: s.surveys, decisions: s.decisions, tables: s.tables, relations: s.relations, queries: s.queries, layout: s.layout, dashboards: s.dashboards, presentations: s.presentations, reports: s.reports, forms: s.forms, apps: s.apps, sheets: s.sheets, themes: s.themes, functions: s.functions };
+  const full = { name, surveys: s.surveys, decisions: s.decisions, tables: s.tables, relations: s.relations, queries: s.queries, layout: s.layout, dashboards: s.dashboards, presentations: s.presentations, reports: s.reports, forms: s.forms, apps: s.apps, sheets: s.sheets, themes: s.themes, functions: s.functions, access: s.accessConfig ?? undefined };
   const snap = o.only ? subsetProject(full, o.kind, o.id) : { ...full, open: { view: o.kind, id: o.id } };
   if (!snap) return currentProjectJson(name);
   const withKiosk = { ...snap, name: o.only ? snap.name : name, open: { view: o.kind, id: o.id, ...(o.kiosk ? { kiosk: true } : {}), ...(o.kiosk && o.lock ? { lock: true } : {}) } };

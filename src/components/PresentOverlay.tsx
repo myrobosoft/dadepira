@@ -25,13 +25,8 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
   const [fOpen, setFOpen] = useState(false);
   const n = presentation.slides.length;
   const [presenter, setPresenter] = useState(false);
-  const [secs, setSecs] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (!presenter || paused) return;
-    const h = setInterval(() => setSecs((x) => x + 1), 1000);
-    return () => clearInterval(h);
-  }, [presenter, paused]);
+  const [noteSize, setNoteSize] = useState(() => { try { const v = Number(localStorage.getItem('dadepira.noteSize')); return v >= 14 && v <= 44 ? v : 18; } catch { return 18; } });
+  const bumpNote = (d: number) => setNoteSize((v) => { const nv = Math.max(14, Math.min(44, v + d)); try { localStorage.setItem('dadepira.noteSize', String(nv)); } catch { /* storage blocked */ } return nv; });
   const go = useCallback((d: number) => setPos((p) => {
     const [ni, ns] = advance(p.i, p.step, plansRef.current, d > 0 ? 1 : -1);
     if (ni === p.i && ns === p.step) return p;
@@ -54,6 +49,8 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
     return () => clearInterval(h);
   }, [talkOn]);
   const left = limit * 60 - talk;
+  // opening the presenter view starts the one shared timer (also seen as the countdown in the audience view)
+  useEffect(() => { if (presenter && talk === 0) setTalkOn(true); }, [presenter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const r = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -113,15 +110,25 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
         </div>
         <div className="presenter-side" style={{ width: sideW }}>
           <div className="presenter-timer" data-testid="presenter-timer">
-            <b>{mmss(secs)}</b>
-            <button className="btn sm" onClick={() => setPaused((v) => !v)}>{paused ? s('Resume', 'ادامه') : s('Pause', 'توقف')}</button>
-            <button className="btn sm" onClick={() => { setSecs(0); setPaused(false); }}>{s('Reset', 'صفر')}</button>
+            <b dir="ltr">{mmss(talk)}</b>
+            <button className="btn sm" data-testid="presenter-pause" onClick={() => setTalkOn((v) => !v)}>{talkOn ? s('Pause', 'توقف') : s('Resume', 'ادامه')}</button>
+            <button className="btn sm" data-testid="presenter-reset" onClick={() => { setTalk(0); setTalkOn(true); }}>{s('Reset', 'صفر')}</button>
             <span className="hint">{new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>
+          </div>
+          <div className="presenter-limit" dir="auto">
+            <label>{s('Time limit (min)', 'زمان مجاز (دقیقه)')} <input type="number" min={0} max={600} className="input sm" style={{ width: 64 }} value={limit || ''} data-testid="presenter-limit" onChange={(e) => setLimit(Math.max(0, Math.min(600, Number(e.target.value) || 0)))} /></label>
+            {limit > 0 && <b className={`presenter-left${left <= 60 ? ' low' : ''}${left < 0 ? ' over' : ''}`} data-testid="presenter-left" dir="ltr">{left < 0 ? s('over ', 'اضافه ') : s('left ', 'مانده ')}{left < 0 ? '+' : ''}{mmss(Math.abs(left))}</b>}
           </div>
           <div className="presenter-label">{s('Next slide', 'اسلاید بعدی')}</div>
           {next ? <SlideCanvas slide={next} fixedWidth={sideW} footer={presentation.footer} master={presentation.master} index={i + 1} total={n} /> : <div className="presenter-end">{s('End of the show', 'پایان نمایش')}</div>}
-          <div className="presenter-label">{s('Notes', 'یادداشت‌ها')}</div>
-          <div className="presenter-notes" dir="auto" data-testid="presenter-notes">{slide.notes?.trim() || s('(no notes for this slide)', '(برای این اسلاید یادداشتی نیست)')}</div>
+          <div className="presenter-label row" style={{ justifyContent: 'space-between' }}>
+            <span>{s('Notes', 'یادداشت‌ها')}</span>
+            <span className="row" style={{ gap: 4 }}>
+              <button className="btn sm" data-testid="presenter-note-minus" aria-label={s('Smaller text', 'متن کوچک‌تر')} onClick={() => bumpNote(-2)}>A−</button>
+              <button className="btn sm" data-testid="presenter-note-plus" aria-label={s('Larger text', 'متن بزرگ‌تر')} onClick={() => bumpNote(2)}>A+</button>
+            </span>
+          </div>
+          <div className="presenter-notes" dir="auto" data-testid="presenter-notes" style={{ fontSize: noteSize }}>{slide.notes?.trim() || s('(no notes for this slide)', '(برای این اسلاید یادداشتی نیست)')}</div>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn sm" onClick={() => setPresenter(false)}>{s('Audience view (P)', 'نمای حضار (P)')}</button>
             <button className="btn sm" onClick={onExit}>{t('slide.exit')}</button>

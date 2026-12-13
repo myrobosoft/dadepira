@@ -181,7 +181,7 @@ export function replaceIn(table: Table, o: FindOpts): { rows: Cell[][]; changed:
       if (o.col !== undefined && o.col !== c) return;
       if (v === null) return;
       const type = table.columns[c].type;
-      if (type === 'image') return;
+      if (type === 'image' || type === 'file') return;
       const shown = displayCell(v, type);
       re.lastIndex = 0;
       if (!re.test(shown)) return;

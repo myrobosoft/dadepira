@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { MouseEvent as RMouseEvent } from 'react';
 import type { CategoryData, ScatterPoint } from '../../core/chartData';
 import { niceScale } from '../../core/chartData';
 import { OTHER_COLOR, arcPath, localPoint, barPath, runs, seriesColor, textWidth, truncate, useNumberFormats, useSize } from './chartUtils';
+import { seriesTrend, trendCurve } from '../../core/trend';
+import type { TrendCurve, TrendSpec } from '../../core/trend';
 import { Tooltip } from './Tooltip';
 import type { TipRow } from './Tooltip';
 
@@ -30,6 +32,27 @@ export function Legend({ names, hidden, onToggle }: { names: string[]; hidden: S
   );
 }
 
+
+/** Dashed trend curves plus their equation / R² text, clipped to the plot. */
+function TrendLayer({ curves, x, y, w, h, X, Y }: { curves: { c: TrendCurve; color: string }[]; x: number; y: number; w: number; h: number; X: (v: number) => number; Y: (v: number) => number }) {
+  const clipId = `tc${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (curves.length === 0) return null;
+  const texts = curves.filter(({ c }) => c.label);
+  return (
+    <g className="chart-trend" data-testid="chart-trend-layer">
+      <clipPath id={clipId}><rect x={x} y={y} width={w} height={h} /></clipPath>
+      <g clipPath={`url(#${clipId})`}>
+        {curves.map(({ c, color }, i) => (
+          <polyline key={i} points={c.pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')} fill="none" stroke={color} strokeWidth={2} strokeDasharray="6 4" strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
+        ))}
+      </g>
+      {texts.map(({ c, color }, i) => (
+        <text key={i} className="chart-trend-label" data-testid="chart-trend-label" x={x + 8} y={y + 14 + i * 14} fill={color} fontSize={11} {...DIR_LTR}>{c.label}</text>
+      ))}
+    </g>
+  );
+}
+
 // -------------------------------------------------------------- cartesian
 
 interface CartesianProps {
@@ -42,9 +65,11 @@ interface CartesianProps {
   label: string;
   /** Colour rule for a bar's value (single series only): returns good|warn|bad|info or null. */
   tone?: (v: number) => string | null;
+  /** trendline over each visible series (not for horizontal bars or stacked columns) */
+  trend?: TrendSpec;
 }
 
-export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect, label, tone }: CartesianProps) {
+export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect, label, tone, trend }: CartesianProps) {
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const fmt = useNumberFormats();
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -233,6 +258,14 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
               );
             })}
 
+          {trend && !horizontal && !canStack && (
+            <TrendLayer
+              curves={visible.map(({ s, i: si }) => ({ c: seriesTrend(s.values, trend), color: seriesColor(si) })).filter((t): t is { c: TrendCurve; color: string } => t.c !== null)}
+              x={m.l} y={m.t} w={pw} h={ph}
+              X={(v) => cMid(v - 1)} Y={vScale}
+            />
+          )}
+
           {/* crosshair for lines */}
           {hover && (kind === 'line' || kind === 'area') && <line className="chart-cross" x1={cMid(hover.i)} x2={cMid(hover.i)} y1={m.t} y2={m.t + ph} />}
 
@@ -352,7 +385,7 @@ export function PieChart({
 
 // ---------------------------------------------------------------- scatter
 
-export function ScatterChart({ points, xName, yName, label }: { points: ScatterPoint[]; xName: string; yName: string; label: string }) {
+export function ScatterChart({ points, xName, yName, label, trend }: { points: ScatterPoint[]; xName: string; yName: string; label: string; trend?: TrendSpec }) {
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const fmt = useNumberFormats();
   const [hover, setHover] = useState<{ i: number; x: number; y: number } | null>(null);
@@ -401,6 +434,17 @@ export function ScatterChart({ points, xName, yName, label }: { points: ScatterP
           {points.map((p, i) => (
             <circle key={i} cx={X(p.x)} cy={Y(p.y)} r={hover?.i === i ? 6 : 4.5} fill="var(--series-1)" fillOpacity={0.85} stroke="var(--surface)" strokeWidth={2} />
           ))}
+          {trend && (() => {
+            let c: TrendCurve | null = null;
+            if (trend.kind === 'ma') {
+              const sorted = [...points].sort((a, b) => a.x - b.x);
+              const ma = seriesTrend(sorted.map((p) => p.y), trend);
+              c = ma ? { label: '', pts: ma.pts.map((p) => ({ x: sorted[p.x - 1].x, y: p.y })) } : null;
+            } else {
+              c = trendCurve(points.map((p) => p.x), points.map((p) => p.y), trend, sx.min, sx.max, Math.max(1, 60 / (sx.max - sx.min)));
+            }
+            return c ? <TrendLayer curves={[{ c, color: 'var(--series-2, #ED7D31)' }]} x={m.l} y={m.t} w={pw} h={ph} X={X} Y={Y} /> : null;
+          })()}
           <rect x={m.l} y={m.t} width={pw} height={ph} fill="transparent" onMouseMove={onMove} />
         </svg>
       )}

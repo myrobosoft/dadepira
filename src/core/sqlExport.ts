@@ -26,6 +26,7 @@ function sqlType(t: ColType, d: SqlDialect): string {
     case 'boolean':
       return d === 'sqlite' ? 'INTEGER' : 'SMALLINT';
     case 'image':
+    case 'file':
       return d === 'sqlite' ? 'TEXT' : d === 'postgres' ? 'TEXT' : 'LONGTEXT';
     default:
       return d === 'mysql' ? 'LONGTEXT' : 'TEXT';

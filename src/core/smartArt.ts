@@ -104,3 +104,32 @@ export function smartArt(kind: SmartKind, items: string[], r: SlideRect, opts: S
   }
   return out;
 }
+
+const plain = (t: string) => t.replace(/\s+/g, ' ').trim();
+/** Title of a slide: the title text, else the first text, else "" */
+export function slideTitleOf(sl: { elements: SlideEl[] }): string {
+  const t = sl.elements.find((e) => e.kind === 'text' && e.role === 'title') ?? sl.elements.find((e) => e.kind === 'text');
+  return t && t.kind === 'text' ? plain(t.text).slice(0, 60) : '';
+}
+
+/**
+ * An agenda slide for the deck: one button per slide (title + number) that jumps to that slide while presenting.
+ * `offset` = how many slides will be inserted before them (the agenda itself), so the numbers and links stay right. Slides without a title are listed as "Slide N". Up to 8 entries (the first ones after `skip`), two columns when more than 4.
+ */
+export function agendaElements(slides: { elements: SlideEl[] }[], skip: Set<number>, heading: string, slideWord: string, rtl: boolean, offset = 0): SlideEl[] {
+  const entries: { i: number; title: string }[] = [];
+  slides.forEach((s, i) => { if (!skip.has(i) && entries.length < 8) entries.push({ i, title: slideTitleOf(s) || `${slideWord} ${i + 1 + offset}` }); });
+  const out: SlideEl[] = [textEl({ x: 120, y: 80, w: 1680, h: 140 }, heading, { size: 76, bold: true, role: 'title' })];
+  const cols = entries.length > 4 ? 2 : 1;
+  const perCol = Math.ceil(entries.length / cols);
+  const w = cols === 2 ? 810 : 1680, h = 100, gap = 24;
+  entries.forEach((e, k) => {
+    const col = Math.floor(k / perCol), row = k % perCol;
+    const x = rtl ? 120 + (cols - 1 - col) * (w + 60) : 120 + col * (w + 60);
+    const b = shapeEl({ x, y: 270 + row * (h + gap), w, h }, 'round');
+    b.shape = { ...b.shape, fill: 'var(--accent)', stroke: 'none', strokeW: 0, text: `${e.i + 1 + offset}. ${e.title}`, textColor: '#ffffff', textSize: 40, bold: true };
+    b.link = `#slide:${e.i + 1 + offset}`;
+    out.push(b);
+  });
+  return out;
+}

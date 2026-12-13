@@ -1,4 +1,6 @@
 import { COL_TYPES } from './types';
+import { normalizeAccess } from './access';
+import type { AccessConfig } from './access';
 import type { Survey } from './survey';
 import type { DecisionDef } from './mcdm/decision';
 import { normalizeDecision } from './mcdm/decision';
@@ -26,6 +28,7 @@ export interface ProjectSnapshot {
   functions?: CustomFn[];
   surveys?: Survey[];
   decisions?: DecisionDef[];
+  access?: AccessConfig;
   /** where a single-item export starts */
   open?: { view: 'dashboard' | 'present' | 'apps' | 'forms'; id: string; kiosk?: boolean; lock?: boolean };
 }
@@ -50,6 +53,7 @@ export function serializeProject(s: ProjectSnapshot): string {
     functions: s.functions?.length ? s.functions : undefined,
     surveys: s.surveys?.length ? s.surveys : undefined,
     decisions: s.decisions?.length ? s.decisions : undefined,
+    access: s.access,
     open: s.open,
   };
   return JSON.stringify(file);
@@ -95,6 +99,7 @@ export function parseProjectData(data: unknown): ProjectSnapshot {
   const open = o && ['dashboard', 'present', 'apps', 'forms'].includes(o.view ?? '') && typeof o.id === 'string' ? { view: o.view as 'dashboard' | 'present' | 'apps' | 'forms', id: o.id, ...(o.kiosk === true ? { kiosk: true } : {}), ...(o.kiosk === true && o.lock === true ? { lock: true } : {}) } : undefined;
   return {
     open,
+    access: normalizeAccess((f as { access?: unknown }).access),
     name: typeof f.name === 'string' && f.name.trim() ? f.name : 'Untitled',
     tables,
     relations: Array.isArray(f.relations) ? f.relations : [],

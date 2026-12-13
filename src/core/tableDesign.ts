@@ -22,6 +22,8 @@ export interface ColumnSpec {
   list?: string[];
   /** The value must exist in this column of another table (like a foreign key / lookup field). */
   lookup?: { table: string; column: string };
+  /** Build a search index on this column: faster filters, sorting and joins on big tables. */
+  indexed?: boolean;
   /** Message shown instead of the standard one when a value is refused. */
   message?: string;
   /** Free description of the column. */
@@ -249,4 +251,17 @@ export function summarizeRefused(t: Table, refused: AdmitResult['refused'], fa: 
   if (!refused.length) return '';
   const first = describeError(t, refused[0].errors[0], fa);
   return fa ? `${refused.length} سطر رد شد (سطر ${refused[0].index + 1}: ${first})` : `${refused.length} row(s) refused (row ${refused[0].index + 1}: ${first})`;
+}
+
+/** Column lists to index when the table is loaded into the SQL engine: the primary key (as a whole) and every column marked "indexed". */
+export function indexColumns(t: Table): string[][] {
+  const out: string[][] = [];
+  const names = new Set(t.columns.map((c) => c.name));
+  if (t.pk?.length && t.pk.every((n) => names.has(n))) out.push([...t.pk]);
+  for (const c of t.columns) {
+    if (!c.spec?.indexed) continue;
+    if (out.some((o) => o.length === 1 && o[0] === c.name)) continue;
+    out.push([c.name]);
+  }
+  return out;
 }

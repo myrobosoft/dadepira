@@ -10,6 +10,7 @@ import { explainError } from '../../core/audit';
 import { Modal } from '../ui';
 import { useSx } from './sxText';
 import { RangeInput } from './rangePick';
+import type { SolverSpec } from '../../core/solverSheet';
 
 export function PasteSpecialDialog({ onApply, onClose }: { onApply: (o: PasteSpecialOpts) => void; onClose: () => void }) {
   const s = useSx();
@@ -66,6 +67,48 @@ export function GoalSeekDialog({ initialTarget, onRun, onClose }: { initialTarge
         <label className="field"><span className="label">{s('To value', 'به مقدار')}</span><input className="input" dir="ltr" data-testid="gs-goal" value={goal} onChange={(e) => setGoal(e.target.value)} /></label>
         <label className="field"><span className="label">{s('By changing cell', 'با تغییر سلول')}</span><RangeInput testId="gs-change" value={change} onChange={setChange} /></label>
         {msg && <p className="hint" data-testid="gs-msg">{msg}</p>}
+      </div>
+    </Modal>
+  );
+}
+
+export function SolverDialog({ initial, onRun, onClose }: { initial: SolverSpec; onRun: (spec: SolverSpec) => string; onClose: () => void }) {
+  const s = useSx();
+  const [spec, setSpec] = useState<SolverSpec>(initial);
+  const [msg, setMsg] = useState('');
+  const up = (p: Partial<SolverSpec>) => setSpec((o) => ({ ...o, ...p }));
+  const setCon = (i: number, p: Partial<SolverSpec['cons'][number]>) => up({ cons: spec.cons.map((k, j) => (j === i ? { ...k, ...p } : k)) });
+  const ok = spec.objective.trim() !== '' && spec.vars.trim() !== '';
+  return (
+    <Modal title={s('Solver', 'سالور (حل مسئله)')} onClose={onClose} footer={<><button className="btn" onClick={onClose}>{s('Close', 'بستن')}</button><button className="btn primary" data-testid="sv-ok" disabled={!ok} onClick={() => setMsg(onRun(spec))}>{s('Solve', 'حل کن')}</button></>}>
+      <div className="sx-fc-body">
+        <label className="field"><span className="label">{s('Objective cell (a formula)', 'سلول هدف (دارای فرمول)')}</span><RangeInput testId="sv-obj" value={spec.objective} onChange={(v) => up({ objective: v })} /></label>
+        <div className="sx-dlg-row">
+          <span className="sx-dlg-lab">{s('Goal', 'هدف')}</span>
+          <select className="input" data-testid="sv-goal" value={spec.goal} onChange={(e) => up({ goal: e.target.value as SolverSpec['goal'] })}>
+            <option value="max">{s('Maximum', 'بیشترین')}</option>
+            <option value="min">{s('Minimum', 'کمترین')}</option>
+            <option value="value">{s('Reach a value', 'رسیدن به یک مقدار')}</option>
+          </select>
+          {spec.goal === 'value' && <input className="input" dir="ltr" data-testid="sv-target" value={spec.target} onChange={(e) => up({ target: e.target.value })} style={{ width: 110 }} />}
+        </div>
+        <label className="field"><span className="label">{s('Cells to change (ranges separated by commas)', 'سلول‌های قابل تغییر (محدوده‌ها با کاما جدا شوند)')}</span><RangeInput testId="sv-vars" value={spec.vars} onChange={(v) => up({ vars: v })} /></label>
+        <div className="label">{s('Constraints', 'قیدها')}</div>
+        {spec.cons.map((k, i) => (
+          <div className="sx-dlg-row" key={i} style={{ gap: 6 }}>
+            <input className="input" dir="ltr" data-testid={`sv-lhs-${i}`} value={k.lhs} placeholder="B4:B5" onChange={(e) => setCon(i, { lhs: e.target.value })} style={{ width: 100 }} />
+            <select className="input" data-testid={`sv-op-${i}`} value={k.op} onChange={(e) => setCon(i, { op: e.target.value as SolverSpec['cons'][number]['op'] })} style={{ width: 62 }}>
+              <option value="<=">≤</option><option value=">=">≥</option><option value="=">=</option>
+            </select>
+            <input className="input" dir="ltr" data-testid={`sv-rhs-${i}`} value={k.rhs} placeholder="C4:C5 / 100" onChange={(e) => setCon(i, { rhs: e.target.value })} style={{ width: 110 }} />
+            <button className="btn sm" data-testid={`sv-del-${i}`} onClick={() => up({ cons: spec.cons.filter((_, j) => j !== i) })} aria-label={s('Remove', 'حذف')}>✕</button>
+          </div>
+        ))}
+        <div><button className="btn sm" data-testid="sv-add" onClick={() => up({ cons: [...spec.cons, { lhs: '', op: '<=', rhs: '' }] })}>+ {s('Add constraint', 'افزودن قید')}</button></div>
+        <label className="sx-check"><input type="checkbox" data-testid="sv-nonneg" checked={spec.nonneg} onChange={(e) => up({ nonneg: e.target.checked })} /> {s('Cells to change must be ≥ 0', 'سلول‌های قابل تغییر ≥ ۰ باشند')}</label>
+        <label className="sx-check"><input type="checkbox" data-testid="sv-whole" checked={spec.whole} onChange={(e) => up({ whole: e.target.checked })} /> {s('Cells to change must be whole numbers', 'سلول‌های قابل تغییر عدد صحیح باشند')}</label>
+        <p className="hint" style={{ fontSize: 12 }}>{s('Straight-line (linear) models are solved exactly. Other models are searched numerically and the answer is approximate. The answer is written into the cells; Undo restores them.', 'مدل‌های خطی دقیق حل می‌شوند. مدل‌های دیگر با جست‌وجوی عددی حل می‌شوند و جواب تقریبی است. جواب در سلول‌ها نوشته می‌شود و با «واگرد» برمی‌گردد.')}</p>
+        {msg && <p className="hint" data-testid="sv-msg">{msg}</p>}
       </div>
     </Modal>
   );

@@ -79,7 +79,11 @@ import { sheetActive } from '../../store/sheetActive';
 import { ChartDialog, SheetChartView } from './chartUi';
 import { newChart } from '../../core/sheetCharts';
 import type { SheetChart, SheetChartType } from '../../core/sheetCharts';
-import { workbookToXlsx, xlsxToSheets } from '../../core/xlsx';
+import { isExcelName, workbookToXlsx, xlsxToSheets } from '../../core/xlsx';
+import { noteMacros } from '../projectIO';
+import { emptySolverSpec, runSolver } from '../../core/solverSheet';
+import { emptyCompareSpec, highlightDiffs, reportMatrix } from '../../core/rangeCompare';
+import { RangeCompareDialog } from './RangeCompareDialog';
 import { dvAt, dvItems, makeCf, validateInput } from '../../core/sheetRules';
 import { PickCtx } from './rangePick';
 import { expandStructured, growTables, renameTableRefs, tableMap, makeTable, tableAt, totalRowEdits, validTableName, TABLE_STYLES } from '../../core/tables';
@@ -88,7 +92,7 @@ import { TableDialog } from './pasteLinkDialogs';
 import { convertToRange } from '../../core/tables';
 import { repRowsOf } from '../../core/sheet';
 import { FormatCellsDialog } from './formatDialog';
-import { SpecialDialog, ShapeDialog, MultiShapeBar, GoalSeekDialog, LinkDialog, PageSetupDialog, PasteSpecialDialog, SubtotalDialog, DataTableDialog, ScenarioDialog, ConsolidateDialog, CompareDialog, ErrorCheckDialog, EvaluateDialog } from './pasteLinkDialogs';
+import { SpecialDialog, ShapeDialog, MultiShapeBar, GoalSeekDialog, SolverDialog, LinkDialog, PageSetupDialog, PasteSpecialDialog, SubtotalDialog, DataTableDialog, ScenarioDialog, ConsolidateDialog, CompareDialog, ErrorCheckDialog, EvaluateDialog } from './pasteLinkDialogs';
 import { applySubtotal, hasSubtotals, removeSubtotals } from '../../core/subtotal';
 import { flashFill } from '../../core/flashFill';
 import { Slicers } from './Slicers';
@@ -162,6 +166,22 @@ function fitColumn(sh: Sheet, wb: Workbook, si: number, c: number): number {
     if (w > best) best = w;
   }
   return Math.min(600, Math.ceil(best));
+}
+
+/** Height a row needs: one line per line of text (wrapped cells also wrap at the column width), tallest cell wins. */
+function fitRow(sh: Sheet, wb: Workbook, si: number, r: number): number {
+  let best = 0;
+  for (let c = 0; c < Math.min(sh.cols, 200); c++) {
+    if ((sh.data[r]?.[c] ?? '') === '') continue;
+    const f = sh.fmt[fmtKey(r, c)];
+    const fs = f?.fs ?? 13;
+    const font = `${f?.i ? 'italic ' : ''}${f?.b ? '700 ' : ''}${fs}px system-ui, Tahoma, sans-serif`;
+    const avail = Math.max(20, (sh.colW[c] ?? DEFAULT_COL_W) - 12);
+    let lines = 0;
+    for (const line of wb.text(si, r, c).split('\n')) lines += f?.wrap ? Math.max(1, Math.ceil(textWidth(line, font) / avail)) : 1;
+    best = Math.max(best, Math.ceil(lines * fs * 1.4 + 7));
+  }
+  return Math.max(DEFAULT_ROW_H, Math.min(600, best));
 }
 
 const TAB_COLORS: [string, string, string][] = [['none', 'بدون رنگ', ''], ['red', 'قرمز', '#e5484d'], ['orange', 'نارنجی', '#f5a524'], ['green', 'سبز', '#30a46c'], ['blue', 'آبی', '#3b82f6'], ['purple', 'بنفش', '#8e4ec6']];
@@ -256,7 +276,7 @@ export function SheetApp() {
     const rl = roles(buildGraph(sheets));
     return (r: number, c: number) => rl.role({ s: si, r, c });
   }, [showRoles, sheets, si]);
-  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
+  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
   const [selChart, setSelChart] = useState<string | null>(null);
   const [chartExtra, setChartExtra] = useState<string[]>([]);
   const [find, setFind] = useState<null | { replace: boolean; status: string }>(null);
@@ -874,7 +894,9 @@ export function SheetApp() {
   const importXlsxFile = async (file: File) => {
     try {
       const names = getState().sheets.map((x) => x.name);
-      const imported = await xlsxToSheets(await file.arrayBuffer(), () => uid('sh'));
+      const buf = await file.arrayBuffer();
+      const imported = await xlsxToSheets(buf, () => uid('sh'));
+      void noteMacros(file.name, buf);
       const taken = [...names];
       const fresh = imported.map((x) => {
         const name = uniqueName(x.name, taken);
@@ -1114,6 +1136,9 @@ export function SheetApp() {
       case 'goalSeek':
         setDlg({ kind: 'goalSeek' });
         break;
+      case 'solver':
+        setDlg({ kind: 'solver' });
+        break;
       case 'subtotal':
         setDlg({ kind: 'subtotal' });
         break;
@@ -1143,6 +1168,9 @@ export function SheetApp() {
         break;
       case 'compare':
         setDlg({ kind: 'compare' });
+        break;
+      case 'rangeCompare':
+        setDlg({ kind: 'rangeCmp' });
         break;
       case 'consolidate':
         setDlg({ kind: 'consolidate' });
@@ -1272,6 +1300,13 @@ export function SheetApp() {
           const colW = { ...x.colW };
           for (let c = rc.c1; c <= Math.min(rc.c2, Math.max(usedBounds(x).cols, rc.c1 + 0)); c++) colW[c] = fitColumn(x, cur.wb, cur.si, c);
           return { ...x, colW };
+        });
+        break;
+      case 'autofitRows':
+        commitSheet((x) => {
+          const rowH = { ...x.rowH };
+          for (let r = rc.r1; r <= Math.min(rc.r2, x.rows - 1); r++) { const h = fitRow(x, cur.wb, cur.si, r); if (h === DEFAULT_ROW_H) delete rowH[r]; else rowH[r] = h; }
+          return { ...x, rowH };
         });
         break;
       case 'hide':
@@ -1522,7 +1557,7 @@ export function SheetApp() {
       default:
         break;
     }
-    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
+    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
   };
 
   // ---- keyboard
@@ -1651,7 +1686,7 @@ export function SheetApp() {
     if (hit.kind === 'col')
       items = [...base, { label: s('Insert column', 'درج ستون'), onClick: () => act('insertCols', 'before') }, { label: s('Delete column', 'حذف ستون'), onClick: () => act('deleteCols') }, { label: s('Column width…', 'عرض ستون…'), onClick: () => act('sizeDialog', 'col') }, { label: s('AutoFit', 'تنظیم خودکار عرض'), onClick: () => act('autofit') }, { label: s('Hide', 'پنهان'), onClick: () => act('hide', 'cols') }, { label: s('Unhide', 'نمایش'), onClick: () => act('unhide', 'cols') }];
     else if (hit.kind === 'row')
-      items = [...base, { label: s('Insert row', 'درج ردیف'), onClick: () => act('insertRows', 'before') }, { label: s('Delete row', 'حذف ردیف'), onClick: () => act('deleteRows') }, { label: s('Row height…', 'ارتفاع ردیف…'), onClick: () => act('sizeDialog', 'row') }, { label: s('Hide', 'پنهان'), onClick: () => act('hide', 'rows') }, { label: s('Unhide', 'نمایش'), onClick: () => act('unhide', 'rows') }];
+      items = [...base, { label: s('Insert row', 'درج ردیف'), onClick: () => act('insertRows', 'before') }, { label: s('Delete row', 'حذف ردیف'), onClick: () => act('deleteRows') }, { label: s('Row height…', 'ارتفاع ردیف…'), onClick: () => act('sizeDialog', 'row') }, { label: s('AutoFit row height', 'تنظیم خودکار ارتفاع'), onClick: () => act('autofitRows') }, { label: s('Hide', 'پنهان'), onClick: () => act('hide', 'rows') }, { label: s('Unhide', 'نمایش'), onClick: () => act('unhide', 'rows') }];
     else
       items = [...base, { label: s('Insert row', 'درج ردیف'), onClick: () => act('insertRows', 'before') }, { label: s('Insert column', 'درج ستون'), onClick: () => act('insertCols', 'before') }, { label: s('Delete row', 'حذف ردیف'), onClick: () => act('deleteRows') }, { label: s('Delete column', 'حذف ستون'), onClick: () => act('deleteCols') }, { sep: true, label: '' }, { label: s('Merge cells', 'ادغام سلول‌ها'), onClick: () => act('merge', 'all') }, { label: s('Unmerge cells', 'جدا کردن سلول‌ها'), onClick: () => act('merge', 'off') }, { label: s('Cell note…', 'یادداشت سلول…'), onClick: () => act('note') }, { label: s('Format cells…', 'قالب‌بندی سلول‌ها…'), hint: 'Ctrl+1', onClick: () => act('formatCells') }, { sep: true, label: '' }, { label: s('Clear contents', 'پاک کردن محتوا'), hint: 'Del', onClick: () => act('clear', 'contents') }, { label: s('Sort A → Z', 'مرتب‌سازی صعودی'), onClick: () => act('sort', 'asc') }, { label: s('Sort Z → A', 'مرتب‌سازی نزولی'), onClick: () => act('sort', 'desc') }];
     setCtx({ x, y, items });
@@ -1911,6 +1946,26 @@ export function SheetApp() {
           />
         );
       }
+      case 'rangeCmp':
+        return (
+          <RangeCompareDialog
+            initial={sh.rangeCmp ?? emptyCompareSpec(rectName(sel.rect))}
+            sheets={getState().sheets}
+            si={si}
+            onClose={close}
+            onSave={(spec) => commitSheet((x) => ({ ...x, rangeCmp: spec }))}
+            onHighlight={(run) => { commit((all) => highlightDiffs(all, run)); toast('success', s('Differences coloured: yellow = changed, red = only in A, green = only in B.', 'تفاوت‌ها رنگ شد: زرد = تغییر، قرمز = فقط در A، سبز = فقط در B.')); }}
+            onReport={(run) => {
+              const snap = getState().sheets;
+              const names = snap.map((x) => x.name);
+              const raw = (t: string) => (/^[=+@\-]/.test(t) && !isFinite(Number(t)) ? `'${t}` : t);
+              const grid = reportMatrix(run, snap, lang === 'fa');
+              const ns = setCells(freshSheet(freeSheetName(s('Range comparison', 'مقایسهٔ محدوده‌ها'), names), lang === 'fa'), grid.flatMap((row, r) => row.map((t, c) => ({ r, c, raw: raw(t) })).filter((x) => x.raw !== '')));
+              commit((all) => [...all, ns]);
+              setActiveSheet(ns.id);
+            }}
+          />
+        );
       case 'consolidate': {
         const q = (n: string) => (/^[A-Za-z_][\w.]*$/.test(n) ? n : `'${n.replace(/'/g, "''")}'`);
         const initial = single(sel.rect) ? '' : `${q(sh.name)}!${rectName(sel.rect)}`;
@@ -2027,6 +2082,19 @@ export function SheetApp() {
           />
         );
       }
+      case 'solver':
+        return (
+          <SolverDialog
+            initial={sh.solver ?? emptySolverSpec(`${colName(sel.active.c)}${sel.active.r + 1}`)}
+            onClose={close}
+            onRun={(spec) => {
+              const run = runSolver(getState().sheets, si, spec);
+              if (!run.ok) return s(run.error.en, run.error.fa);
+              commitSheet((x) => ({ ...setCells(x, run.writes), solver: spec }));
+              return s(run.message.en, run.message.fa);
+            }}
+          />
+        );
       case 'goalSeek':
         return (
           <GoalSeekDialog
@@ -2451,7 +2519,27 @@ export function SheetApp() {
               return { ...x, rowH };
             });
           }}
-          onAutoFitCol={(c) => commitSheet((x) => ({ ...x, colW: { ...x.colW, [c]: fitColumn(x, S.current.wb, S.current.si, c) } }))}
+          onAutoFitCol={(c) => {
+            const rc = S.current.sel.rect;
+            const whole = rc.r1 === 0 && c >= rc.c1 && c <= rc.c2;
+            commitSheet((x) => {
+              const colW = { ...x.colW };
+              for (let k = whole ? rc.c1 : c; k <= (whole ? Math.min(rc.c2, x.cols - 1) : c); k++) colW[k] = fitColumn(x, S.current.wb, S.current.si, k);
+              return { ...x, colW };
+            });
+          }}
+          onAutoFitRow={(r) => {
+            const rc = S.current.sel.rect;
+            const whole = rc.c1 === 0 && r >= rc.r1 && r <= rc.r2;
+            commitSheet((x) => {
+              const rowH = { ...x.rowH };
+              for (let k = whole ? rc.r1 : r; k <= (whole ? Math.min(rc.r2, x.rows - 1) : r); k++) {
+                const h = fitRow(x, S.current.wb, S.current.si, k);
+                if (h === DEFAULT_ROW_H) delete rowH[k]; else rowH[k] = h;
+              }
+              return { ...x, rowH };
+            });
+          }}
           onFillDone={onFillDone}
           onFillDouble={() => {
             const { sh: fsh, sel: fsel } = S.current;
@@ -2584,7 +2672,7 @@ export function SheetApp() {
           <span>{zoom}%</span>
         </div>
       </div>
-      <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden data-testid="sx-file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void (/\.xlsx$/i.test(f.name) ? importXlsxFile(f) : importCsvFile(f)); }} />
+      <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xltx,.xltm,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden data-testid="sx-file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void (isExcelName(f.name) ? importXlsxFile(f) : importCsvFile(f)); }} />
       {sh.slicers?.length && sh.filter ? (
         <Slicers
           list={sh.slicers}

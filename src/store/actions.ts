@@ -25,6 +25,10 @@ import { surveyReportHtml } from '../core/surveyReport';
 import { buildResultTables, resultLabels, sameTable } from '../core/surveyIo';
 import { uid, uniqueName } from '../core/ids';
 import { coerce } from '../core/typeDetect';
+import { linkSteps, unlink } from '../core/refresh';
+import type { AccessConfig, Level } from '../core/access';
+import { addFiles, removeFile, gcFiles } from '../core/attachments';
+import type { NewFile, AttachError } from '../core/attachments';
 import { emptyQuery } from '../core/sqlBuilder';
 import { chartEl, makeSlide } from '../core/slides';
 import { suggestRelations } from '../core/relations';
@@ -50,7 +54,7 @@ import type { Cell, ColType, Column, AppDef, AppMode, DeckTheme, Dashboard, Form
 import type { DecisionDef } from '../core/mcdm/decision';
 import { expertSurveyFor } from '../core/mcdm/expertSurvey';
 import { tr } from '../i18n';
-import { getState, setState } from './store';
+import { getState, onAccessBlocked, setState } from './store';
 import { clearUndo, recordUndo } from './undo';
 import type { ConfirmRequest, PasswordPrompt, View } from './store';
 
@@ -348,9 +352,26 @@ export function deleteRows(table: string, rows: number[]): boolean {
     return true;
   }
   const gone = new Set(rows);
-  mapTable(table, (tb) => ({ ...tb, rows: tb.rows.filter((_, i) => !gone.has(i)) }));
+  mapTable(table, (tb) => gcFiles({ ...tb, rows: tb.rows.filter((_, i) => !gone.has(i)) }));
   toastUndoable(`${rows.length} row(s) deleted.`, `${rows.length} سطر حذف شد.`);
   return true;
+}
+
+/** Attaches files to a cell of a 'file' column; returns the refusal reason, or null on success. */
+export function attachFiles(table: string, row: number, col: number, files: NewFile[]): AttachError | null {
+  const t = getState().tables.find((x) => x.name === table);
+  if (!t) return 'bad_cell';
+  const r = addFiles(t, row, col, files);
+  if (!r.ok) return r.error;
+  mapTable(table, () => r.table);
+  return null;
+}
+
+export function detachFile(table: string, row: number, col: number, name: string): void {
+  const t = getState().tables.find((x) => x.name === table);
+  if (!t) return;
+  const nt = removeFile(t, row, col, name);
+  mapTable(table, () => nt);
 }
 
 export function duplicateRows(table: string, rows: number[]): void {
@@ -384,7 +405,7 @@ export function deleteColumn(table: string, col: number): boolean {
   // one state change = one undo step (it used to take two presses of Undo to bring the column back)
   setState((s) => {
     const cols = new Set(next.columns.map((c) => c.name));
-    const tables = dropFromDesign(s.tables.map((x) => (x.name === table ? next : x)), table, gone);
+    const tables = dropFromDesign(s.tables.map((x) => (x.name === table ? gcFiles(next) : x)), table, gone);
     const relations = s.relations.filter((r) => (r.fromTable !== table || cols.has(r.fromColumn)) && (r.toTable !== table || cols.has(r.toColumn)));
     return { ...touchTables(tables), relations, selectedTable: table };
   });
@@ -594,6 +615,16 @@ export function applyRecipeAction(table: string, steps: Step[]): StepResult[] {
   const r = applyRecipe(t, steps);
   if (r.results.some((x) => x.ok && x.changed > 0)) mapTable(table, () => ({ ...r.table, name: t.name }));
   return r.results;
+}
+
+/** Stores the cleaning steps with the table (null removes them) so the import can be re-run on a newer file. */
+export function setTableLink(table: string, steps: Step[] | null): void {
+  mapTable(table, (tb) => (steps ? linkSteps(tb, steps) : unlink(tb)));
+}
+
+/** Replaces a table by its refreshed version as ONE undoable change. */
+export function commitRefresh(table: string, next: Table): void {
+  mapTable(table, () => ({ ...next, name: table }));
 }
 
 /** Adds a reshaped table (a new table; the source is untouched) and selects it. */
@@ -812,6 +843,7 @@ export function setActiveQuery(id: string): void {
 
 export function loadProject(p: ProjectSnapshot): void {
   setUdfTrusted(false);
+  setState({ accessLevel: 'admin', accessConfig: null });
   setState((s) => ({
     projectName: p.name,
     ...touchTables(p.tables),
@@ -841,9 +873,55 @@ export function loadProject(p: ProjectSnapshot): void {
     ...startPatch(p.open, s.view),
   }));
   clearUndo();
+  // a project with PINs opens read-only; unlocking asks for a PIN (see AccessDialog)
+  if (p.access) setState({ accessConfig: p.access, accessLevel: 'viewer' });
+}
+
+// ------------------------------------------------------------------ access levels (core/access.ts)
+let lastBlockedToast = 0;
+onAccessBlocked((level) => {
+  const now = Date.now();
+  if (now - lastBlockedToast < 2500) return;
+  lastBlockedToast = now;
+  const fa = getState().lang === 'fa';
+  toast('info', level === 'viewer'
+    ? (fa ? 'این پروژه فقط‌خواندنی است. برای ویرایش، قفل را با PIN باز کن (🔒 بالا).' : 'This project is read-only. Unlock it with a PIN to edit (🔒 at the top).')
+    : (fa ? 'سطح «ورود داده» ساختار را تغییر نمی‌دهد (ستون، جدول، پرس‌وجو، داشبورد…). برای این کار PIN مدیر لازم است.' : 'The data-entry level cannot change the structure (columns, tables, queries, dashboards…). The admin PIN is needed.'), 6000);
+});
+
+/** Admin only: sets (or removes, with null) the PINs stored with the project. */
+export function setAccessConfig(cfg: AccessConfig | null): void {
+  if (getState().accessLevel !== 'admin') return;
+  setState({ accessConfig: cfg });
+}
+/** After a correct PIN: the level it unlocked. */
+export function setAccessLevel(l: Level): void {
+  setState({ accessLevel: l });
+}
+
+/** Puts a merged snapshot (core/mergeProject.ts) into the open project. Functions that came from another file are untrusted until re-approved. */
+export function applyMergedProject(p: ProjectSnapshot, addedFunctions: boolean): void {
+  if (addedFunctions) setUdfTrusted(false);
+  setState(() => ({
+    ...touchTables(p.tables),
+    relations: p.relations,
+    queries: p.queries,
+    layout: p.layout,
+    dashboards: p.dashboards,
+    presentations: p.presentations,
+    reports: p.reports,
+    forms: p.forms,
+    apps: p.apps.map((a) => migrateApp(a, p.queries)),
+    surveys: p.surveys ?? [],
+    decisions: p.decisions ?? [],
+    sheets: p.sheets,
+    themes: p.themes,
+    functions: p.functions ?? [],
+  }));
 }
 
 export function newProject(): void {
+  setState({ accessLevel: 'admin', accessConfig: null });
   setState(() => ({
     projectName: '',
     ...touchTables([]),

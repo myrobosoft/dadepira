@@ -71,3 +71,21 @@ test('pivot sheet follows the source sheet digit style', () => {
   assert.equal(mk(true).faDigits, true);
   assert.equal(mk(false).faDigits, false);
 });
+
+test('PivotChart: any kind, Total row/column left out, pie takes the first series, none by default', () => {
+  const sh = setCells(newSheet('s', 'S'), [['r', 'c', 'v'], ['a', 'x', '1'], ['a', 'y', '2'], ['b', 'x', '3']].flatMap((row, r) => row.map((v, c) => ({ r, c, raw: v }))));
+  const wb = new Workbook([sh]);
+  const mk = (chart?: 'column' | 'bar' | 'line' | 'area' | 'pie', colField: number | null = 1) => buildPivotSheet('p', 'P', sh, wb, 0, { r1: 0, c1: 0, r2: 3, c2: 2 }, true, { rowField: 0, colField, valueField: 2, agg: 'sum', chart }, false);
+  // table: header + a + b + Total rows (4); columns: label, x, y, Total (4) → chart rows 0..2, cols 0..2
+  for (const k of ['column', 'bar', 'line', 'area'] as const) {
+    const ch = mk(k).charts![0];
+    assert.equal(ch.type, k);
+    assert.deepEqual(ch.rect, { r1: 0, c1: 0, r2: 2, c2: 2 });
+  }
+  assert.deepEqual(mk('pie').charts![0].rect, { r1: 0, c1: 0, r2: 2, c2: 1 });
+  assert.deepEqual(mk('column', null).charts![0].rect, { r1: 0, c1: 0, r2: 2, c2: 1 }); // no column field: one value column
+  assert.equal(mk(undefined).charts, undefined);
+  // `chart` wins over the older `trend` flag
+  const both = buildPivotSheet('p', 'P', sh, wb, 0, { r1: 0, c1: 0, r2: 3, c2: 2 }, true, { rowField: 0, colField: null, valueField: 2, agg: 'sum', trend: true, chart: 'bar' }, false);
+  assert.equal(both.charts![0].type, 'bar');
+});

@@ -1,4 +1,6 @@
 import { getState, setState, subscribe } from './store';
+import { getBackup, noteFileSaved, patchBackup } from '../core/backupReminder';
+import { backupProject } from './backupKey';
 
 /**
  * Tracks whether the project has changes that are not yet in a FILE the user saved (the browser's own auto-save does not count).
@@ -19,9 +21,14 @@ export function trackFileDirty(startDirty: boolean): void {
       s.functions !== last.functions || s.projectName !== last.projectName;
     last = s;
     if (changed && !s.fileDirty) setState({ fileDirty: true });
+    if (changed) {
+      const k = backupProject();
+      if (getBackup(k).lastSaved === null && getBackup(k).firstDirty === null) patchBackup(k, { firstDirty: Date.now() });
+    }
   });
 }
 
 export function markFileSaved(name: string | null): void {
   setState({ fileDirty: false, ...(name ? { fileName: name } : {}) });
+  noteFileSaved(backupProject());
 }

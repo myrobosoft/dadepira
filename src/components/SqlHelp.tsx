@@ -61,6 +61,10 @@ export const GROUPS: Group[] = [
     items: [
       { sig: 'COUNT(*) / COUNT(DISTINCT x)', en: 'row count / distinct count', fa: 'تعداد ردیف / مقادیر یکتا', ins: 'COUNT(DISTINCT col)' },
       { sig: 'SUM(x) · AVG(x) · MIN(x) · MAX(x)', en: 'basic aggregates', fa: 'جمع، میانگین، کمینه، بیشینه', ins: 'SUM(col)' },
+      { sig: 'MEDIAN(x)', en: 'median (with GROUP BY; not with OVER)', fa: 'میانه (با GROUP BY؛ با OVER نه)', ins: 'MEDIAN(col)' },
+      { sig: 'STDDEV(x) · STDDEV_POP(x)', en: 'standard deviation (sample / population)', fa: 'انحراف معیار (نمونه / جامعه)', ins: 'STDDEV(col)' },
+      { sig: 'VARIANCE(x) · VAR_POP(x)', en: 'variance (sample / population)', fa: 'واریانس (نمونه / جامعه)', ins: 'VARIANCE(col)' },
+      { sig: 'PERCENTILE(x, p)', en: 'percentile, p between 0 and 1 (0.9 = 90th)', fa: 'صدک؛ p بین ۰ و ۱ (۰٫۹ = صدک ۹۰)', ins: 'PERCENTILE(col, 0.9)' },
       { sig: "GROUP_CONCAT(x, ', ')", en: 'join values into text', fa: 'چسباندن مقدارها به یک متن', ins: "GROUP_CONCAT(col, ', ')" },
     ],
   },
@@ -83,6 +87,9 @@ export const GROUPS: Group[] = [
     en: 'Dates',
     fa: 'تاریخ',
     items: [
+      { sig: 'JALALI(date)', en: 'Jalali date text 1405/01/15 from a Gregorian date', fa: 'تاریخ شمسی (۱۴۰۵/۰۱/۱۵) از تاریخ میلادی', ins: 'JALALI(col)' },
+      { sig: 'GREGORIAN(date)', en: 'Gregorian 2026-04-04 from a Jalali date', fa: 'تاریخ میلادی از تاریخ شمسی', ins: 'GREGORIAN(col)' },
+      { sig: 'JYEAR(d) · JMONTH(d) · JDAY(d)', en: 'Jalali year / month / day (either calendar as input)', fa: 'سال / ماه / روز شمسی (ورودی هر دو تقویم)', ins: 'JMONTH(col)' },
       { sig: "strftime('%Y-%m', date_col)", en: 'Gregorian year-month of a date column', fa: 'سال-ماه میلادی', ins: "strftime('%Y-%m', col)" },
       { sig: "date('now') · date(x, '-7 day')", en: 'today / date arithmetic', fa: 'امروز / محاسبهٔ تاریخ', ins: "date('now')" },
       { sig: "julianday(a) - julianday(b)", en: 'days between two dates', fa: 'تعداد روز بین دو تاریخ', ins: 'julianday(a) - julianday(b)' },

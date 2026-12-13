@@ -43,3 +43,16 @@ export const DEFAULT_BG: Record<'solid' | 'gradient', SlideBg> = {
   solid: { kind: 'solid', color: '#0f3d6e' },
   gradient: { kind: 'gradient', from: '#0f3d6e', to: '#1b7fa8', angle: 135 },
 };
+
+/** The look of one slide (theme, background, transition, master on/off) copied to every other slide; content stays. */
+export function applySlideStyle<T extends { id: string; theme: string; bg?: unknown; transition?: unknown; noMaster?: boolean }>(slides: T[], from: T, parts: { theme?: boolean; bg?: boolean; transition?: boolean; master?: boolean } = { theme: true, bg: true, transition: true, master: true }): T[] {
+  return slides.map((s) => {
+    if (s.id === from.id) return s;
+    const n = { ...s };
+    if (parts.theme) n.theme = from.theme;
+    if (parts.bg) n.bg = from.bg === undefined ? undefined : JSON.parse(JSON.stringify(from.bg));
+    if (parts.transition) n.transition = from.transition === undefined ? undefined : { ...(from.transition as object) };
+    if (parts.master) n.noMaster = from.noMaster || undefined;
+    return n;
+  });
+}

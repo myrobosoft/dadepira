@@ -183,5 +183,6 @@ export function displayCell(value: Cell, type: ColType): string {
   if (value === null) return '';
   if (type === 'boolean') return value === 1 || value === '1' ? 'true' : 'false';
   if (type === 'image') return '🖼';
+  if (type === 'file') return String(value);
   return String(value);
 }

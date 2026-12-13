@@ -1,6 +1,6 @@
 // Small dense two-phase simplex (Bland's rule): minimise c·x subject to rows (a·x ≤ b | a·x = b | a·x ≥ b), x ≥ 0. Enough for BWM (≤ ~15 criteria).
 export interface LpRow { a: number[]; op: '<=' | '=' | '>='; b: number }
-export interface LpResult { ok: boolean; x: number[]; value: number }
+export interface LpResult { ok: boolean; x: number[]; value: number; /** why it failed (only when ok is false) */ why?: 'infeasible' | 'unbounded' | 'limit' }
 
 export function simplex(c: number[], rows: LpRow[]): LpResult {
   const n = c.length, m = rows.length;
@@ -20,6 +20,7 @@ export function simplex(c: number[], rows: LpRow[]): LpResult {
     else if (r.op === '>=') { T[i][s++] = -1; T[i][a] = 1; basis[i] = a; artCols.push(a++); }
     else { T[i][a] = 1; basis[i] = a; artCols.push(a++); }
   });
+  let unbounded = false;
   const run = (cost: number[], allowed: number): boolean => {
     for (let iter = 0; iter < 5000; iter++) {
       // reduced costs
@@ -37,7 +38,7 @@ export function simplex(c: number[], rows: LpRow[]): LpResult {
           if (ratio < best - 1e-12 || (Math.abs(ratio - best) <= 1e-12 && basis[i] < basis[leave])) { best = ratio; leave = i; }
         }
       }
-      if (leave < 0) return false; // unbounded
+      if (leave < 0) { unbounded = true; return false; } // unbounded
       const p = T[leave][enter];
       for (let j = 0; j < W; j++) T[leave][j] /= p;
       for (let i = 0; i < m; i++) if (i !== leave) { const f = T[i][enter]; if (f !== 0) for (let j = 0; j < W; j++) T[i][j] -= f * T[leave][j]; }
@@ -49,10 +50,10 @@ export function simplex(c: number[], rows: LpRow[]): LpResult {
   if (nArt) {
     const c1 = new Array(W - 1).fill(0);
     for (const j of artCols) c1[j] = 1;
-    if (!run(c1, W - 1)) return { ok: false, x: [], value: NaN };
+    if (!run(c1, W - 1)) return { ok: false, x: [], value: NaN, why: 'limit' };
     let infeas = 0;
     for (let i = 0; i < m; i++) if (c1[basis[i]] === 1) infeas += T[i][W - 1];
-    if (infeas > 1e-7) return { ok: false, x: [], value: NaN };
+    if (infeas > 1e-7) return { ok: false, x: [], value: NaN, why: 'infeasible' };
     // drive artificials out of the basis where possible
     for (let i = 0; i < m; i++) {
       if (c1[basis[i]] === 1) {
@@ -68,7 +69,7 @@ export function simplex(c: number[], rows: LpRow[]): LpResult {
   }
   const c2 = new Array(W - 1).fill(0);
   for (let j = 0; j < n; j++) c2[j] = c[j];
-  if (!run(c2, n + nSlack)) return { ok: false, x: [], value: NaN };
+  if (!run(c2, n + nSlack)) return { ok: false, x: [], value: NaN, why: unbounded ? 'unbounded' : 'limit' };
   const x = new Array(n).fill(0);
   for (let i = 0; i < m; i++) if (basis[i] < n) x[basis[i]] = T[i][W - 1];
   return { ok: true, x, value: c.reduce((s2, cj, j) => s2 + cj * x[j], 0) };

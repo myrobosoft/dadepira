@@ -41,3 +41,20 @@ test('mid-tone gradient: text is chosen by the worst end, not by the darkest', (
   assert.equal(th.text, '#ffffff');
   assert.ok(themeTextContrast(th, th.text) >= 4.5);
 });
+
+import { applySlideStyle } from '../src/core/slideBg';
+test('apply one slide\'s style to all: theme, background, transition; content untouched, no shared objects', () => {
+  type T = { id: string; theme: string; elements: string[]; bg?: unknown; transition?: unknown };
+  const mk = (id: string, extra: Partial<T> = {}): T => ({ id, theme: 'plain', elements: [id], ...extra });
+  const from = mk('a', { theme: 'ocean', bg: { kind: 'solid', color: '#123456' }, transition: { kind: 'fade', ms: 300 } });
+  const out = applySlideStyle([from, mk('b'), mk('c', { bg: { kind: 'gradient' } })], from);
+  assert.deepEqual(out.map((s) => s.theme), ['ocean', 'ocean', 'ocean']);
+  assert.deepEqual(out[1].bg, from.bg); assert.notEqual(out[1].bg, from.bg);
+  assert.deepEqual(out[2].bg, from.bg);
+  assert.deepEqual(out[1].transition, { kind: 'fade', ms: 300 });
+  assert.deepEqual(out[1].elements, ['b']);
+  const only = applySlideStyle([from, mk('b', { bg: { kind: 'x' } })], from, { transition: true });
+  assert.deepEqual(only[1].bg, { kind: 'x' }); assert.equal(only[1].theme, 'plain');
+  const clear = applySlideStyle([mk('z'), mk('b', { bg: { kind: 'x' } })], mk('z'));
+  assert.equal(clear[1].bg, undefined);
+});

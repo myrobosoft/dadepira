@@ -16,7 +16,8 @@ import { DeckFilters } from '../components/DeckFilters';
 import { useSx } from '../components/sheet/sxText';
 import type { SlideLayout } from '../core/slides';
 import { LAYOUT_LABELS, SLIDE_LAYOUTS } from '../core/slides';
-import { SMART_KINDS, smartArt, smartItems } from '../core/smartArt';
+import { applySlideStyle } from '../core/slideBg';
+import { SMART_KINDS, agendaElements, smartArt, smartItems } from '../core/smartArt';
 import type { SmartKind } from '../core/smartArt';
 import type { DeckTheme, Presentation, Slide, SlideEl, SlideImage, SlideRect, SlideShape, SlideTable, SlideText } from '../core/types';
 import { cellsFromTable, cellsToText, fitRect, imageEl, parseCells, tableEl } from '../core/slideRich';
@@ -153,6 +154,13 @@ export function PresentationView() {
     const s = makeSlide(layout, placeholders(t), slide.theme);
     upd((p) => ({ ...p, slides: [...p.slides.slice(0, cur + 1), s, ...p.slides.slice(cur + 1)] }));
     setIndex(cur + 1);
+  };
+  const addAgenda = () => {
+    setLayoutMenu(false);
+    const s = makeSlide('titleOnly', placeholders(t), slide.theme);
+    s.elements = agendaElements(pres?.slides ?? [], new Set(), sx('Agenda', 'فهرست مطالب'), sx('Slide', 'اسلاید'), lang === 'fa', 1);
+    upd((q) => ({ ...q, slides: [s, ...q.slides] }));
+    setIndex(0);
   };
   const addText = () => {
     const el = textEl({ x: 360, y: 400, w: 1200, h: 120 }, t('slide.phText'), { size: 52 });
@@ -334,6 +342,7 @@ export function PresentationView() {
             <button className="btn sm" onClick={() => setLayoutMenu((v) => !v)} aria-expanded={layoutMenu} data-testid="add-slide"><Icon name="plus" size={14} /> {t('slide.add')}</button>
             {layoutMenu && (
               <div className="layout-menu" role="menu">
+                <button role="menuitem" className="menu-item" onClick={addAgenda} data-testid="layout-agendaAuto">{sx('Agenda from slide titles (linked)', 'فهرست مطالب از عنوان اسلایدها (با لینک)')}</button>
                 {SLIDE_LAYOUTS.map((l) => (
                   <button key={l} role="menuitem" className="menu-item" onClick={() => addSlide(l)} data-testid={`layout-${l}`}>{LAYOUT_LABELS[l] ? sx(...LAYOUT_LABELS[l]!) : t(`slide.layout.${l}` as Key)}</button>
                 ))}
@@ -441,6 +450,7 @@ export function PresentationView() {
                   <span className="label">{t('slide.theme')}</span>
                 <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 0 }}>
                     <button className="btn sm" data-testid="theme-all" onClick={() => upd((p) => ({ ...p, slides: p.slides.map((x) => ({ ...x, theme: slide.theme })) }))}>{t('theme.applyAll')}</button>
+                    <button className="btn sm" data-testid="style-all" title={sx('Theme, background and transition of this slide → every slide (content stays)', 'تم، پس‌زمینه و انتقال این اسلاید ← همهٔ اسلایدها (محتوا دست نمی‌خورد)')} onClick={() => upd((p) => ({ ...p, slides: applySlideStyle(p.slides, realSlide ?? slide) }))}>{sx('Whole style → all slides', 'کل استایل ← همهٔ اسلایدها')}</button>
                     <button className="btn sm" data-testid="theme-customize" onClick={() => {
                       const cur = resolveTheme(slide.theme, customThemes);
                       setThemeEd(cur.custom ? cur : newCustomTheme(uid('th'), t('theme.copyName', { name: t(`dtheme.${cur.id}` as Key) }), cur));
@@ -489,6 +499,7 @@ export function PresentationView() {
                 </div>
                 {!editMaster && <div className="field" data-testid="slide-transition">
                   <span className="label">{sx('Transition to this slide', 'انتقال به این اسلاید')}</span>
+                  <button className="btn sm" data-testid="trans-all" style={{ marginBottom: 4 }} onClick={() => upd((p) => ({ ...p, slides: applySlideStyle(p.slides, realSlide ?? slide, { transition: true }) }))}>{sx('Use this transition on all slides', 'این انتقال برای همهٔ اسلایدها')}</button>
                   <select className="select" data-testid="p-trans-kind" value={slide.transition?.kind ?? 'none'} onChange={(e) => setSlide({ ...slide, transition: e.target.value === 'none' ? undefined : { kind: e.target.value as TransKind, ms: slide.transition?.ms } })}>
                     {TRANS_KINDS.map(([k, en, fa]) => <option key={k} value={k}>{sx(en, fa)}</option>)}
                   </select>

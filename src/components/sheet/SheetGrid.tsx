@@ -63,6 +63,7 @@ interface Props {
   onResizeCol: (c: number, w: number) => void;
   onResizeRow: (r: number, h: number) => void;
   onAutoFitCol: (c: number) => void;
+  onAutoFitRow: (r: number) => void;
   onFillDone: (src: Rect, dst: Rect, copy?: boolean) => void;
   /** double-click on the fill handle: fill down as far as the neighbouring column has data */
   onFillDouble?: () => void;
@@ -607,7 +608,8 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     return (
       <div key={`${r},${c}`} className={cls} style={st} data-r={r} data-c={c} title={peer?.name} data-peer={peer ? peer.name : undefined}>
         {cs?.bar && <span className="sx-bar" style={{ width: `${cs.bar.pct}%`, background: cs.bar.color }} />}
-        {spark ? <Spark info={spark} w={w - 8} h={h - 6} /> : text !== '' && <span className="sx-txt" dir="auto">{text}</span>}
+        {cs?.icon && <span className="sx-icon" style={{ color: cs.icon.color }} aria-hidden data-testid="sx-icon">{cs.icon.glyph}</span>}
+        {spark ? <Spark info={spark} w={w - 8} h={h - 6} /> : text !== '' && !cs?.icon?.only && <span className="sx-txt" dir="auto">{text}</span>}
         {sh.notes?.[fmtKey(r, c)] !== undefined && <span className="sx-note" title={sh.notes[fmtKey(r, c)]} data-testid="sx-note" />}
         {p.hasDropdown && !p.edit && r === sel.active.r && c === sel.active.c && p.hasDropdown(r, c) && (
           <button type="button" className="sx-dd" data-nosel data-testid="sx-dropdown" aria-label="list" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); p.onDropdown?.(r, c, b.left, b.bottom); }}>
@@ -724,7 +726,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
           {(sh.groups ?? []).filter((g) => g.axis === 'row' && g.rect.r2 + 1 === r).map((g) => (
             <button key={g.rect.r1} type="button" className="sx-gtog" data-nosel data-testid="sx-gtog" aria-label="group" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onGroupToggle?.(g); }}>{groupCollapsed(sh, g) ? '+' : '−'}</button>
           ))}
-          <i className="sx-rs row" data-nosel onPointerDown={(e) => startResize('row', r, e)} />
+          <i className="sx-rs row" data-nosel onPointerDown={(e) => startResize('row', r, e)} onDoubleClick={() => p.onAutoFitRow(r)} />
         </div>,
       );
     }

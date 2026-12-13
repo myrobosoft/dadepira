@@ -39,7 +39,12 @@ import {
   cellProblem,
   updateCell,
   setView,
+  attachFiles,
+  detachFile,
 } from '../store/actions';
+import { createPortal } from 'react-dom';
+import { parseNames, humanSize, fileBytes, ATTACH_MAX_BYTES, ATTACH_MAX_FILES } from '../core/attachments';
+import type { NewFile } from '../core/attachments';
 import { useStore } from '../store/store';
 import { openGuide } from '../components/GuideDialog';
 import { ColumnMenu, FilterBar, FindReplaceDialog, PasteDialog, ReshapeDialog, RecipeDialog, useRecorder, ValidateDialog, VersionsDialog, PlanItemDialog, ResultsDialog, CheckinDialog, TaskProgressDialog, RiskDialog, BudgetEntryDialog, ColorsDialog, ProfileDrawer, dedupeAction } from '../components/DataTools';
@@ -48,7 +53,7 @@ import type { ColFilter } from '../core/dataTools';
 import { useSx } from '../components/sheet/sxText';
 import { redoData, undoData, useUndoDepth } from '../store/undo';
 
-const ACCEPT = '.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.xlsx,.json,.ndjson,.jsonl,text/csv,application/json';
+const ACCEPT = '.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.xlsx,.xlsm,.xltx,.xltm,.db,.sqlite,.sqlite3,.db3,.json,.ndjson,.jsonl,text/csv,application/json';
 const PAGE_SIZE = 100;
 
 export function DataView() {
@@ -130,7 +135,7 @@ function EmptyState() {
         <div className="quick-start" data-testid="quick-start">
           <div className="qs-title">{sx('Quick start', 'شروع سریع')}</div>
           <ol className="qs-steps">
-            <li><b>{sx('Bring data in', 'داده را وارد کنید')}</b><span>{sx('CSV, txt, Excel (.xlsx) or JSON. Instrument files with notes above the table and two header rows are understood; check the preview and save a template for next time.', 'CSV، txt، اکسل (.xlsx) یا JSON. فایل دستگاه‌ها با توضیح بالای جدول و دو ردیف سرستون فهمیده می‌شود؛ پیش‌نمایش را ببینید و برای دفعهٔ بعد قالب ذخیره کنید.')}</span><button className="btn sm" onClick={pick}>{t('data.import')}</button></li>
+            <li><b>{sx('Bring data in', 'داده را وارد کنید')}</b><span>{sx('CSV, txt, Excel (.xlsx, .xlsm), SQLite (.db) or JSON. Pick several files at once and each becomes a table. Instrument files with notes above the table and two header rows are understood; check the preview and save a template for next time.', 'CSV، txt، اکسل (.xlsx و .xlsm)، SQLite (.db) یا JSON. چند فایل را همزمان انتخاب کنید؛ هر کدام یک جدول می‌شود. فایل دستگاه‌ها با توضیح بالای جدول و دو ردیف سرستون فهمیده می‌شود؛ پیش‌نمایش را ببینید و برای دفعهٔ بعد قالب ذخیره کنید.')}</span><button className="btn sm" onClick={pick}>{t('data.import')}</button></li>
             <li><b>{sx('Check and clean', 'بررسی و پاک‌سازی')}</b><span>{sx('Fix types, rename or skip columns, remove duplicates, find and replace.', 'نوع‌ها را درست کنید، ستون‌ها را تغییر نام دهید یا نادیده بگیرید، تکراری‌ها را حذف کنید، جایگزینی کنید.')}</span><button className="btn sm" onClick={() => openGuide('data')}>{sx('Guide', 'راهنما')}</button></li>
             <li><b>{sx('Analyze', 'تحلیل کنید')}</b><span>{sx('The Analysis page suggests a method, runs it, checks the assumptions and explains the result. Samples side by side (Origin style) are stacked for you.', 'صفحهٔ تحلیل روش را پیشنهاد می‌دهد، اجرا می‌کند، فرض‌ها را می‌سنجد و نتیجه را توضیح می‌دهد. نمونه‌های کنار هم (سبک اوریجین) خودکار زیر هم گذاشته می‌شوند.')}</span><button className="btn sm" data-testid="qs-analysis" onClick={() => setView('analysis')}>{sx('Open Analysis', 'باز کردن تحلیل')}</button></li>
             <li><b>{sx('Share', 'خروجی بگیرید')}</b><span>{sx('Dashboards, reports and presentations, exported as files that open offline.', 'داشبورد، گزارش و ارائه؛ خروجی به‌صورت فایل‌هایی که آفلاین باز می‌شوند.')}</span><button className="btn sm" onClick={() => openGuide('export')}>{sx('Guide', 'راهنما')}</button></li>
@@ -607,6 +612,13 @@ const SheetRow = memo(function SheetRow({
       </td>
       {table.columns.map((c, ci) => {
         const v = row[ci];
+        if (c.type === 'file') {
+          return (
+            <td key={ci}>
+              <AttachCell table={table} row={ri} col={ci} value={v} />
+            </td>
+          );
+        }
         if (c.type === 'image') {
           return (
             <td key={ci}>
@@ -711,6 +723,93 @@ function CellEditor({
         }
       }}
     />
+  );
+}
+
+function readDataUrl(f: File): Promise<string | null> {
+  return new Promise((res) => {
+    const r = new FileReader();
+    r.onload = () => res(typeof r.result === 'string' ? r.result : null);
+    r.onerror = () => res(null);
+    r.readAsDataURL(f);
+  });
+}
+
+/** Cell of an attachment column: "📎 n" opens a small panel to add, download and remove files. */
+function AttachCell({ table, row, col, value }: { table: Table; row: number; col: number; value: Cell }) {
+  const t = useT();
+  const fa = useStore((s) => s.lang) === 'fa';
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const btn = useRef<HTMLButtonElement>(null);
+  const inp = useRef<HTMLInputElement>(null);
+  const names = parseNames(value);
+  const L = (en: string, faText: string) => (fa ? faText : en);
+  const msg: Record<string, string> = {
+    too_big: L(`File is larger than ${humanSize(ATTACH_MAX_BYTES)}.`, `حجم فایل بیشتر از ${humanSize(ATTACH_MAX_BYTES)} است.`),
+    too_many: L(`At most ${ATTACH_MAX_FILES} files per cell.`, `در هر خانه حداکثر ${ATTACH_MAX_FILES} فایل.`),
+    bad_col: L('This is not an attachment column.', 'این ستون پیوست نیست.'),
+    bad_cell: L('Cell not found.', 'خانه پیدا نشد.'),
+  };
+  async function add(list: FileList | null) {
+    if (!list || !list.length) return;
+    const out: NewFile[] = [];
+    for (const f of Array.from(list)) {
+      if (f.size > ATTACH_MAX_BYTES) { toast('error', `${f.name}: ${msg.too_big}`); return; }
+      const data = await readDataUrl(f);
+      if (!data) { toast('error', `${f.name}: ${L('could not be read.', 'خوانده نشد.')}`); return; }
+      out.push({ name: f.name, type: f.type || 'application/octet-stream', data, size: f.size });
+    }
+    const err = attachFiles(table.name, row, col, out);
+    if (err) toast('error', msg[err]);
+  }
+  function download(n: string) {
+    const f = table.files?.[n];
+    if (!f) return;
+    const a = document.createElement('a');
+    a.href = f.data;
+    a.download = n;
+    a.click();
+  }
+  return (
+    <span className="attach-cell">
+      <input ref={inp} type="file" multiple hidden data-testid="attach-input" onChange={(e) => { const l = e.target.files; void add(l).then(() => { e.target.value = ''; }); }} />
+      <button
+        ref={btn}
+        className="btn ghost sm"
+        data-testid="attach-btn"
+        onClick={() => {
+          const r = btn.current?.getBoundingClientRect();
+          if (r) setPos({ x: Math.max(8, Math.min(r.left, window.innerWidth - 300)), y: r.bottom + 4 });
+          setOpen((o) => !o);
+        }}
+        title={names.join('، ') || t('type.file')}
+      >
+        📎 {names.length || ''}
+      </button>
+      {open &&
+        createPortal(
+          <div className="attach-pop" data-testid="attach-pop" style={{ left: pos.x, top: pos.y }} role="dialog">
+            {names.length === 0 && <div className="muted">{L('No files yet.', 'هنوز فایلی نیست.')}</div>}
+            {names.map((n) => (
+              <div key={n} className="attach-row">
+                <button className="btn ghost sm" data-testid="attach-download" disabled={!table.files?.[n]} onClick={() => download(n)} title={table.files?.[n] ? L('Download', 'دانلود') : L('Name only — the file itself was not stored', 'فقط نام — خود فایل ذخیره نشده')}>⬇ {n}</button>
+                <span className="muted">{table.files?.[n] ? humanSize(fileBytes(table.files[n])) : ''}</span>
+                <button className="btn ghost icon-only sm" data-testid="attach-remove" onClick={() => detachFile(table.name, row, col, n)} aria-label={L('Remove', 'حذف')}>
+                  <Icon name="x" size={12} />
+                </button>
+              </div>
+            ))}
+            <div className="row" style={{ gap: 6, marginTop: 6 }}>
+              <button className="btn sm" data-testid="attach-add" disabled={names.length >= ATTACH_MAX_FILES} onClick={() => inp.current?.click()}>
+                <Icon name="upload" size={13} /> {L('Add file', 'افزودن فایل')}
+              </button>
+              <button className="btn ghost sm" onClick={() => setOpen(false)}>{L('Close', 'بستن')}</button>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </span>
   );
 }
 

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { parseRangeText } from '../../core/a1';
 import type { Rect } from '../../core/a1';
 import { uid } from '../../core/ids';
-import { CF_OPS, DV_KINDS, DV_OPS, describeCf, rectLabel } from '../../core/sheetRules';
-import type { CfCase, CfCond, CfLeaf, CfOp, CfRule, DvKind, DvOp, DvRule } from '../../core/sheetRules';
+import { CF_OPS, DV_KINDS, DV_OPS, ICON_SETS, defaultIconThresholds, describeCf, iconSetOf, rectLabel } from '../../core/sheetRules';
+import type { CfCase, CfCond, CfLeaf, CfOp, CfRule, DvKind, DvOp, DvRule, IconSetId } from '../../core/sheetRules';
 import { Modal } from '../ui';
 import { useSx } from './sxText';
 import { RangeInput } from './rangePick';
@@ -40,7 +40,7 @@ const PRESETS: { en: string; fa: string; bg: string; fg: string }[] = [
 
 const needsA = (op: CfOp) => ['gt', 'lt', 'ge', 'le', 'eq', 'ne', 'between', 'text', 'begins', 'ends', 'formula'].includes(op);
 
-type Kind = CfOp | 'scale' | 'scale3' | 'bar' | 'cond' | 'switch';
+type Kind = CfOp | 'scale' | 'scale3' | 'bar' | 'cond' | 'switch' | 'icons';
 
 // ------------------------------------------------------------------ nested conditions & switch-case
 
@@ -132,11 +132,16 @@ export function CfDialog({ rules, defaultRange, rows, cols, fa, onClose, onApply
   const [useDflt, setUseDflt] = useState(false);
   const [dflt, setDflt] = useState<{ bg?: string; fg?: string; bold?: boolean }>({ bg: PRESETS[0].bg, fg: PRESETS[0].fg });
   const [on, setOn] = useState('');
+  const [iset, setIset] = useState<IconSetId>('arrows3');
+  const [imode, setImode] = useState<'percent' | 'number' | 'percentile'>('percent');
+  const [ith, setIth] = useState<string[]>([]);
+  const [irev, setIrev] = useState(false);
+  const [ionly, setIonly] = useState(false);
 
   const add = () => {
     const rc = parseRangeText(range.trim(), rows, cols);
     if (!rc) return setErr(s('Not a valid range, e.g. B2:D20', 'محدودهٔ معتبر نیست؛ مثلاً B2:D20'));
-    if (kind !== 'scale' && kind !== 'scale3' && kind !== 'bar' && kind !== 'cond' && kind !== 'switch' && needsA(kind) && a.trim() === '') return setErr(s('Enter a value', 'یک مقدار وارد کنید'));
+    if (kind !== 'scale' && kind !== 'scale3' && kind !== 'bar' && kind !== 'cond' && kind !== 'switch' && kind !== 'icons' && needsA(kind) && a.trim() === '') return setErr(s('Enter a value', 'یک مقدار وارد کنید'));
     if (kind === 'between' && b.trim() === '') return setErr(s('Enter both values', 'هر دو مقدار را وارد کنید'));
     setErr('');
     const base = { id: uid('cf'), rect: rc };
@@ -144,6 +149,13 @@ export function CfDialog({ rules, defaultRange, rows, cols, fa, onClose, onApply
     if (kind === 'scale') rule = { ...base, kind: 'scale', colors: [c1, c3] };
     else if (kind === 'scale3') rule = { ...base, kind: 'scale', colors: [c1, c2, c3] };
     else if (kind === 'bar') rule = { ...base, kind: 'bar', colors: [bar] };
+    else if (kind === 'icons') {
+      const n = iconSetOf(iset).n;
+      const given = ith.slice(0, n - 1).map((x) => Number(x));
+      const custom = given.length === n - 1 && given.every((x) => Number.isFinite(x));
+      if (custom && given.some((x, i) => i > 0 && x < given[i - 1])) return setErr(s('Thresholds must go up from left to right', 'آستانه‌ها باید از چپ به راست زیاد شوند'));
+      rule = { ...base, kind: 'icons', iset, imode, ith: custom ? given : undefined, irev: irev || undefined, ionly: ionly || undefined };
+    }
     else if (kind === 'cond') rule = { ...base, kind: 'cond', cond, bg, fg, bold };
     else if (kind === 'switch') {
       if (cases.length === 0) return setErr(s('Add at least one case', 'دست‌کم یک حالت اضافه کنید'));
@@ -165,7 +177,7 @@ export function CfDialog({ rules, defaultRange, rows, cols, fa, onClose, onApply
         {list.length === 0 && <span className="hint">{s('No rules yet. Add one below.', 'هنوز قانونی نیست. پایین یکی اضافه کنید.')}</span>}
         {list.map((r) => (
           <div className="rules-item" key={r.id} data-testid="cf-item">
-            <span className="sw" style={{ background: r.kind === 'scale' ? `linear-gradient(90deg, ${r.colors?.join(',')})` : r.kind === 'bar' ? r.colors?.[0] : r.kind === 'switch' ? (r.cases?.[0]?.bg ?? r.dflt?.bg) : r.bg }} />
+            <span className="sw" style={{ background: r.kind === 'scale' ? `linear-gradient(90deg, ${r.colors?.join(',')})` : r.kind === 'bar' ? r.colors?.[0] : r.kind === 'icons' ? iconSetOf(r.iset).colors[iconSetOf(r.iset).n - 1] : r.kind === 'switch' ? (r.cases?.[0]?.bg ?? r.dflt?.bg) : r.bg }} />
             <span className="grow" dir="auto"><b dir="ltr">{rectLabel(r.rect)}</b> — {describeCf(r, fa)}</span>
             <button className="btn ghost sm icon-only" aria-label={s('Delete', 'حذف')} onClick={() => setList(list.filter((x) => x.id !== r.id))}>×</button>
           </div>
@@ -179,11 +191,12 @@ export function CfDialog({ rules, defaultRange, rows, cols, fa, onClose, onApply
             <option value="scale">{s('Color scale (2 colours)', 'طیف رنگی (دو رنگ)')}</option>
             <option value="scale3">{s('Color scale (3 colours)', 'طیف رنگی (سه رنگ)')}</option>
             <option value="bar">{s('Data bars', 'نوار داده')}</option>
+            <option value="icons">{s('Icon set (arrows, lights, stars…)', 'مجموعهٔ آیکون (فلش، چراغ، ستاره…)')}</option>
             <option value="cond">{s('Nested conditions (AND / OR / NOT)', 'شرط‌های تو در تو (و / یا / نه)')}</option>
             <option value="switch">{s('Switch – first matching case', 'سوئیچ – اولین حالت منطبق')}</option>
           </select>
         </label>
-        {kind !== 'scale' && kind !== 'scale3' && kind !== 'bar' && kind !== 'cond' && kind !== 'switch' && needsA(kind) && (
+        {kind !== 'scale' && kind !== 'scale3' && kind !== 'bar' && kind !== 'cond' && kind !== 'switch' && kind !== 'icons' && needsA(kind) && (
           <label className="field wide"><span className="label">{kind === 'formula' ? s('Formula (relative to the first cell, e.g. =$B2>100)', 'فرمول (نسبت به اولین سلول، مثل =$B2>100)') : s('Value', 'مقدار')}</span>
             <div className="row" style={{ gap: 6 }}>
               <input className="input" dir="auto" data-testid="cf-a" value={a} onChange={(e) => setA(e.target.value)} />
@@ -239,6 +252,32 @@ export function CfDialog({ rules, defaultRange, rows, cols, fa, onClose, onApply
                 <button onClick={() => { setC1('#ffffff'); setC2('#9ec5e8'); setC3('#2f6fb3'); }}>{s('White–Blue', 'سفید–آبی')}</button>
               </span>
             </div>
+          </div>
+        ) : kind === 'icons' ? (
+          <div className="field wide" data-testid="cf-icons">
+            <span className="label">{s('Icons (lowest → highest value)', 'آیکون‌ها (کمترین ← بیشترین مقدار)')}</span>
+            <div className="rules-presets" style={{ flexWrap: 'wrap' }}>
+              {ICON_SETS.map((ic) => (
+                <button key={ic.id} type="button" data-testid={`cf-iset-${ic.id}`} aria-pressed={iset === ic.id} style={{ outline: iset === ic.id ? '2px solid var(--accent)' : undefined }} onClick={() => { setIset(ic.id); setIth([]); }} title={s(ic.en, ic.fa)}>
+                  {ic.glyphs.map((g, i) => <span key={i} style={{ color: ic.colors[i], marginInlineEnd: 2 }}>{g}</span>)}
+                </button>
+              ))}
+            </div>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+              <select className="select sm" data-testid="cf-imode" value={imode} onChange={(e) => { setImode(e.target.value as 'percent' | 'number' | 'percentile'); setIth([]); }}>
+                <option value="percent">{s('Thresholds: percent of the range', 'آستانه: درصد بازه (کمترین تا بیشترین)')}</option>
+                <option value="percentile">{s('Thresholds: percentile', 'آستانه: صدک')}</option>
+                <option value="number">{s('Thresholds: numbers', 'آستانه: عدد')}</option>
+              </select>
+              {Array.from({ length: iconSetOf(iset).n - 1 }, (_, i) => (
+                <input key={i} className="input sm" style={{ width: 70 }} type="number" data-testid={`cf-ith-${i}`} aria-label={`threshold ${i + 1}`} placeholder={imode === 'number' ? '' : String(defaultIconThresholds(iconSetOf(iset).n)[i])} value={ith[i] ?? ''} onChange={(e) => { const v = [...ith]; while (v.length < iconSetOf(iset).n - 1) v.push(''); v[i] = e.target.value; setIth(v); }} />
+              ))}
+            </div>
+            <div className="row" style={{ gap: 12, marginTop: 6 }}>
+              <label className="check"><input type="checkbox" data-testid="cf-irev" checked={irev} onChange={(e) => setIrev(e.target.checked)} /><span>{s('Reverse order (low = good)', 'معکوس (کم = خوب)')}</span></label>
+              <label className="check"><input type="checkbox" data-testid="cf-ionly" checked={ionly} onChange={(e) => setIonly(e.target.checked)} /><span>{s('Show the icon only', 'فقط آیکون (بدون عدد)')}</span></label>
+            </div>
+            <p className="hint">{s('Leave the thresholds empty for equal parts. A cell gets the icon of the highest threshold it reaches.', 'آستانه‌ها را خالی بگذار تا بازه به بخش‌های مساوی تقسیم شود. هر سلول آیکون بالاترین آستانه‌ای را می‌گیرد که به آن رسیده است.')}</p>
           </div>
         ) : kind === 'bar' ? (
           <div className="field"><span className="label">{s('Bar colour', 'رنگ نوار')}</span><input type="color" value={bar} onChange={(e) => setBar(e.target.value)} aria-label="bar" /></div>
