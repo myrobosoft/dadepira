@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- 
+
 ## 0.3.0 (2026-12-03)
 - Entry forms (from the form-design research): **long forms in steps** (Form block ▸ "Fields per step", 0 = one page; Next checks that step's required fields, Back/Next/Save, "Step 2 of 3"; an error on another step jumps there) and **limits that only warn** (table design ▸ column ▸ "Limits and pattern only warn": min/max, length, pattern and allowed values then accept the value; the app form shows "Warning: … press Save again" and saves on the second press; required/unique/autonumber/lookup always refuse; typed or imported values are accepted; the project check still lists them). Tests: 4 more in `tests/appInsert.test.ts`, browser test in `e2e/`.
 - **Fixed (found while checking entry forms against form-design research):** the entry form of a live app (Apps ▸ Form block) did not apply the table's design rules at all: it accepted duplicates in a unique column, numbers outside min/max, text that did not match the pattern or list, values with no parent row in an enforced relation, and it did not fill defaults or autonumbers. It now uses the same rules as typing into the table (new records are refused with the reason, nothing half-saved). The form also **marks every field that has a problem** (red border, the first one gets the cursor, the mark disappears when you type) and shows the column's description (table design ▸ Note) as a small hint under the field. Tests: `tests/appInsert.test.ts` (7), browser test in `e2e/`.
