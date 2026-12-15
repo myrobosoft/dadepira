@@ -67,7 +67,7 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
       else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(-1);
       else if (e.key === 'p' || e.key === 'P') setPresenter((v) => !v);
       else if (e.key === 'l' || e.key === 'L') setLaser((v) => !v);
-      else if (e.key === 'b' || e.key === 'B') setBlack((v) => !v);
+      else if (e.key === 'b' || e.key === 'B' || e.key === '.') setBlack((v) => !v); // '.' is what most presentation clickers send for a black screen
       else if (e.key === 'Home') setI(0);
       else if (e.key === 'End') setI(n - 1);
       else return;
@@ -76,6 +76,21 @@ export function PresentOverlay({ presentation, start, onExit }: { presentation: 
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [go, n, onExit]);
+
+  // keep the screen (and the projector signal) awake while presenting
+  useEffect(() => {
+    type Lock = { release: () => Promise<void> };
+    let lock: Lock | null = null;
+    let alive = true;
+    const ask = () => {
+      const wl = (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Lock> } }).wakeLock;
+      wl?.request('screen').then((l) => { if (alive) lock = l; else void l.release(); }).catch(() => undefined);
+    };
+    ask();
+    const vis = () => { if (document.visibilityState === 'visible') ask(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { alive = false; document.removeEventListener('visibilitychange', vis); void lock?.release().catch(() => undefined); };
+  }, []);
 
   useEffect(() => {
     document.documentElement.requestFullscreen?.().catch(() => undefined);

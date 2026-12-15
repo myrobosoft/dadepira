@@ -3,6 +3,7 @@ import { buildSql } from '../core/sqlBuilder';
 import { setSqlDecisions } from '../core/mcdm/sqlFuncs';
 import { isEncryptedText } from '../core/crypto';
 import { trackFileDirty } from './fileState';
+import { noteChange, startVersions } from './versions';
 import { hashEmbedded, readEmbeddedData, readEmbeddedStart, unpackText } from '../core/standalone';
 import { idbDeleteProject, idbGet, parseProject } from '../core/storage';
 import { isSplitManifest, loadSplit, saveSplit } from '../core/splitStore';
@@ -205,6 +206,7 @@ export async function startPersistence(): Promise<void> {
   setState({ hydrated: true, saveStatus: 'idle' });
   // a newer auto-saved copy than the file itself means the file is out of date
   trackFileDirty(embedded !== null && stored !== undefined);
+  if (autoOn) void whenIdle().then(() => startVersions(key));
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending = false;
@@ -272,6 +274,7 @@ export async function startPersistence(): Promise<void> {
       );
       // another edit may have arrived while writing: only claim "saved" if nothing newer is pending
       if (getState() === cur || !pending) setState({ saveStatus: n >= 0 ? 'saved' : 'error' });
+      if (n >= 0) noteChange(key);
     }, 700);
   });
 }

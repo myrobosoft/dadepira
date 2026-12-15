@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { filterText } from '../core/filterLabel';
 import type { DashFilter } from '../core/types';
 import { useT } from '../i18n';
 import { useSx } from './sheet/sxText';
@@ -15,7 +16,7 @@ export function DeckFilters({ filters, onChange, queryIds, testid }: { filters: 
       {filters.map((f) => (
         <span className="filter-chip" key={f.id}>
           <button className="filter-chip-main" dir="auto" onClick={() => setEd({ f })}>
-            {f.column}: {f.values.length > 2 ? `${f.values.slice(0, 2).join(', ')} +${f.values.length - 2}` : f.values.join(', ')}
+            {f.column}: {filterText(f, t)}
           </button>
           <button className="filter-chip-x" aria-label={t('filter.remove')} onClick={() => onChange(filters.filter((x) => x.id !== f.id))}><Icon name="x" size={12} /></button>
         </span>

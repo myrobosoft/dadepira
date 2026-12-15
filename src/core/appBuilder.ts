@@ -21,6 +21,8 @@ export interface AppData {
   rows: Cell[][];
   /** For foreign-key columns: [key, label] pairs of the related table, so the app shows names instead of ids. */
   look?: Record<string, [string, string][]>;
+  /** Column descriptions from the table design; the entry form shows them as a hint under the field. */
+  notes?: Record<string, string>;
 }
 
 const NAMEISH = /(name|title|label|نام|عنوان)/i;
@@ -53,6 +55,9 @@ export function tableToData(name: string, t: Table, ctx?: { tables: Table[]; rel
     const look = lookupsFor(t, ctx.tables, ctx.relations);
     if (Object.keys(look).length) d.look = look;
   }
+  const notes: Record<string, string> = {};
+  for (const c of t.columns) if (c.spec?.note?.trim()) notes[c.name] = c.spec.note.trim();
+  if (Object.keys(notes).length) d.notes = notes;
   return d;
 }
 

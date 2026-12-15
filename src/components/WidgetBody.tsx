@@ -4,8 +4,12 @@ import type { CategoryData } from '../core/chartData';
 import { pivotData } from '../core/pivot';
 import type { DashFilter, Widget } from '../core/types';
 import { useT } from '../i18n';
+import { useStore } from '../store/store';
 import { PivotTable } from './PivotTable';
 import { CartesianChart, KpiCard, Legend, PieChart, ScatterChart } from './charts/Charts';
+import type { KpiTrendView } from './charts/Charts';
+import { kpiTrend } from '../core/kpiTrend';
+import { takeaway } from '../core/takeaway';
 import { DiagramBody } from './DiagramView';
 import { ShapeWidgetBody } from './ShapeView';
 import { defaultShape } from '../core/shapes';
@@ -58,6 +62,7 @@ function WidgetBodyInner({
 }) {
   const t = useT();
   const fmt = useNumberFormats();
+  const lang = useStore((s) => s.lang);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const ok = state?.status === 'ok' ? state.result : null;
@@ -138,7 +143,15 @@ function WidgetBodyInner({
 
   if (widget.type === 'kpi') {
     const v = kpiValue(result, rows, widget.y[0], widget.agg, widget.weight);
-    return <KpiCard value={v} caption={`${t(`chartAgg.${widget.agg}`)} · ${widget.y[0]}`} tone={toneFor(widget.rules, undefined, v)} />;
+    let trend: KpiTrendView | null = null;
+    if (widget.trend && result.columns.includes(widget.trend)) {
+      const tr = kpiTrend(result, rows, widget.y[0], widget.trend, widget.agg, widget.weight);
+      if (tr.last) {
+        const good = tr.dir === null || tr.dir === 'flat' ? null : (tr.dir === 'up') !== !!widget.lowerBetter;
+        trend = { dir: tr.dir, pct: tr.pct, delta: tr.delta, good, lastLabel: tr.last.label, prevLabel: tr.prev?.label ?? '', points: tr.points.map((p) => p.value), text: tr.prev ? `${t('kpi.vsPrev')} (${tr.prev.label})` : '' };
+      }
+    }
+    return <KpiCard value={v} caption={`${t(`chartAgg.${widget.agg}`)} · ${widget.y[0]}`} tone={toneFor(widget.rules, undefined, v)} trend={trend} />;
   }
 
   if (widget.type === 'scatter') {
@@ -162,7 +175,7 @@ function WidgetBodyInner({
     );
   }
   if (data.categories.length === 0) return <Note text={t('q.noRows')} />;
-  void fmt;
+  const tk = widget.takeaway ? takeaway(data, widget.type, widget.agg, lang, (n) => (Math.abs(n) >= 1e6 ? fmt.compact(n) : fmt.full(Math.abs(n) >= 1000 ? Math.round(n) : n))) : null;
   return (
     <div className="chart-root">
       {widget.type !== 'pie' && widget.type !== 'funnel' && widget.type !== 'treemap' && (
@@ -192,6 +205,7 @@ function WidgetBodyInner({
       ) : (
         <CartesianChart kind={widget.type as 'column' | 'bar' | 'line' | 'area'} data={data} stacked={widget.stacked} hidden={hidden} selected={selected} onSelect={onPick} label={widget.title} tone={(widget.type === 'column' || widget.type === 'bar') && widget.rules?.length ? (v) => toneFor(widget.rules, undefined, v) : undefined} />
       )}
+      {tk && <div className="chart-takeaway" data-testid="chart-takeaway" dir="auto">{tk}</div>}
     </div>
   );
 }

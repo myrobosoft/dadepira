@@ -1,3 +1,4 @@
+import { ProjectHealthDialog } from './ProjectHealthDialog';
 import { undoData } from '../store/undo';
 import { isTauri } from '../core/tauri';
 import { onlineOn, setOnline } from '../core/online';
@@ -21,6 +22,7 @@ import { SqlExportDialog } from './SqlExportDialog';
 import { canSaveStandalone } from '../core/standalone';
 import { PrivacyDialog } from './PrivacyDialog';
 import { BackupReminder } from './BackupReminder';
+import { VersionsDialog } from './VersionsDialog';
 import { AccessDialog } from './AccessDialog';
 import { MergeDialog } from './MergeDialog';
 import { importFiles, openProjectText, quickSave, saveProjectFile, saveStandaloneHtml, startNewProject } from './projectIO';
@@ -185,6 +187,7 @@ export function Topbar() {
   const [mcOpen, setMcOpen] = useState(false);
   const [mgOpen, setMgOpen] = useState(false);
   const [acOpen, setAcOpen] = useState(false);
+  const [hcOpen, setHcOpen] = useState(false);
   const accessLevel = useStore((s) => s.accessLevel);
   const hasAccess = useStore((s) => !!s.accessConfig);
   const nFns = useStore((s) => s.functions.filter((f) => !f.kind || f.kind === 'fn').length);
@@ -226,6 +229,10 @@ export function Topbar() {
         <Icon name="folder" size={16} />
         <span className="tb-label">{lang === 'fa' ? 'ادغام' : 'Merge'}</span>
       </button>
+      <button className="btn tb-health" onClick={() => setHcOpen(true)} data-testid="health-open" title={lang === 'fa' ? 'بررسی همهٔ پروژه: فرمول‌ها، جدول‌ها، رابطه‌ها، پرسمان‌ها' : 'Check the whole project: formulas, tables, relations, queries'} aria-label={lang === 'fa' ? 'بررسی پروژه' : 'Project check'}>
+        <Icon name="check" size={16} />
+        <span className="tb-label">{lang === 'fa' ? 'بررسی' : 'Check'}</span>
+      </button>
       <button className="btn" onClick={() => void saveProjectFile()}>
         <Icon name="save" size={16} />
         <span className="tb-label">{t('project.save')}</span>
@@ -236,6 +243,7 @@ export function Topbar() {
       </button>
       <button className="btn" onClick={() => setMcOpen(true)} data-testid="mc-open" title={lang === 'fa' ? 'ماکروها و کتابخانهٔ مشترک' : 'Macros and shared library'} aria-label={lang === 'fa' ? 'ماکروها' : 'Macros'}>▶ {lang === 'fa' ? 'ماکرو' : 'Macros'}{nMacros > 0 ? ` ${nMacros}` : ''}</button>
       {fnOpen && <FunctionsDialog onClose={() => setFnOpen(false)} />}
+      {hcOpen && <ProjectHealthDialog onClose={() => setHcOpen(false)} />}
       {acOpen && <AccessDialog onClose={() => setAcOpen(false)} />}
       {mgOpen && <MergeDialog onClose={() => setMgOpen(false)} />}
       {mcOpen && <MacroDialog onClose={() => setMcOpen(false)} />}
@@ -267,11 +275,13 @@ function FileSquare() {
 
 function SaveMenu() {
   const t = useT();
+  const lang = useStore((x) => x.lang);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useClickOutside<HTMLDivElement>(close, open);
   const standalone = canSaveStandalone();
   const [sqlOpen, setSqlOpen] = useState(false);
+  const [verOpen, setVerOpen] = useState(false);
   const [saOpen, setSaOpen] = useState(false);
   const go = (fn: () => void) => () => {
     close();
@@ -298,6 +308,9 @@ function SaveMenu() {
             <Icon name="lock" size={15} /> {t('save.jsonEnc')}
           </button>
           <div className="menu-sep" />
+          <button role="menuitem" className="menu-item" onClick={go(() => setVerOpen(true))} data-testid="project-versions">
+            <Icon name="clock" size={15} /> {lang === 'fa' ? 'نسخه‌های پروژه…' : 'Project versions…'}
+          </button>
           <button role="menuitem" className="menu-item" onClick={go(() => setSqlOpen(true))} data-testid="save-sql">
             <Icon name="table" size={15} /> {t('sql.menu')}
           </button>
@@ -313,6 +326,7 @@ function SaveMenu() {
           {!standalone && <div className="menu-hint">{t('standalone.unavailable')}</div>}
         </div>
       )}
+      {verOpen && <VersionsDialog onClose={() => setVerOpen(false)} />}
       {sqlOpen && <SqlExportDialog onClose={() => setSqlOpen(false)} />}
       {saOpen && <StandaloneDialog onClose={() => setSaOpen(false)} />}
     </div>

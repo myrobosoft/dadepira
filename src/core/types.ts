@@ -217,6 +217,14 @@ export interface Widget {
   y: string[];
   /** Pivot / heatmap: the field that becomes the column headings. */
   z?: string;
+  /** KPI: column that splits the rows into periods (date, month…); the card then shows the change of the last period against the one before and a small trend line. */
+  trend?: string;
+  /** KPI with a trend: a fall is good (costs, complaints), so it is shown green. */
+  lowerBetter?: boolean;
+  /** Show one plain sentence under the chart (highest / lowest, or how a line moved). */
+  takeaway?: boolean;
+  /** Explanation shown behind the "?" button of the widget (what the number means, how it is counted). */
+  help?: string;
   /** Gauge: the goal the value is measured against. */
   target?: number;
   /** Note: the text shown (no data needed). */
@@ -244,11 +252,22 @@ export interface Widget {
 export type ChartAnim = 'none' | 'grow' | 'fade' | 'rise' | 'draw' | 'pulse';
 export type ChartFx = 'flat' | 'gradient' | 'shadow' | 'glow' | 'glass';
 
+/** A date-range filter: a ready-made period relative to today, or a custom from–to (dates as YYYY-MM-DD, either end may be empty). */
+export interface DateRange {
+  preset: 'today' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'thisYear' | 'lastYear' | 'custom';
+  /** Calendar used for "this month / year": Gregorian or Jalali (default g). */
+  cal?: 'g' | 'j';
+  from?: string;
+  to?: string;
+}
+
 /** A global filter. Widgets whose data has `column` only keep rows whose value is in `values`. */
 export interface DashFilter {
   id: string;
   column: string;
   values: string[];
+  /** A date range instead of a list of values (then `values` is empty). */
+  range?: DateRange;
   /** Set when created by clicking a chart: that widget shows the selection instead of being filtered by it. */
   sourceWidgetId?: string;
 }
@@ -256,6 +275,8 @@ export interface DashFilter {
 export interface Dashboard {
   id: string;
   name: string;
+  /** Where the numbers come from, written by the author (e.g. "Sales report, December 2026"); shown under the dashboard. */
+  source?: string;
   widgets: Widget[];
   filters: DashFilter[];
 }
@@ -325,6 +346,8 @@ export interface SlideTransition { kind: TransKind; /** ms, default 500 */ ms?: 
 export interface ElFx {
   anim?: ElAnim;
   /** degrees clockwise */
+  /** Description for people who cannot see the element (screen readers, PowerPoint alt text). Pictures have their own `alt`; charts, flowcharts and tables use this. */
+  alt?: string;
   rot?: number;
   /** 0.1–1 */
   opacity?: number;

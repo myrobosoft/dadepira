@@ -220,7 +220,7 @@ export async function idbDeleteProject(key: string): Promise<boolean> {
       const os = tx.objectStore(STORE);
       const req = os.getAllKeys();
       req.onsuccess = () => {
-        for (const k of req.result) if (typeof k === 'string' && (k === key || k.startsWith(`${key}:c:`))) os.delete(k);
+        for (const k of req.result) if (typeof k === 'string' && (k === key || k.startsWith(`${key}:c:`) || k.startsWith(`${key}:v:`))) os.delete(k);
       };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);

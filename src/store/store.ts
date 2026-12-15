@@ -91,6 +91,8 @@ export interface AppState {
   passwordPrompt: PasswordPrompt | null;
   /** Presentation being printed / saved as PDF. */
   printPresentationId: string | null;
+  /** slides: one slide per page; notes: slide with its speaker notes below; lines: three slides per page with ruled lines for notes. */
+  printLayout: 'slides' | 'notes' | 'lines';
   /** Form records being printed / saved as PDF (indices into the query rows). */
   printForm: { formId: string; rows: number[] } | null;
 }
@@ -141,6 +143,7 @@ export const initialState: AppState = {
   confirm: null,
   passwordPrompt: null,
   printPresentationId: null,
+  printLayout: 'slides',
   printForm: null,
 };
 

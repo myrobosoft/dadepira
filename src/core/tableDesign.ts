@@ -24,6 +24,8 @@ export interface ColumnSpec {
   lookup?: { table: string; column: string };
   /** Build a search index on this column: faster filters, sorting and joins on big tables. */
   indexed?: boolean;
+  /** The limits (min / max / length / pattern / allowed values) only warn: the value is accepted (the entry form of an app asks "save anyway?"), and the project check lists it. Required, unique, autonumber and lookup always refuse. */
+  soft?: boolean;
   /** Message shown instead of the standard one when a value is refused. */
   message?: string;
   /** Free description of the column. */
@@ -32,7 +34,11 @@ export interface ColumnSpec {
 
 export type DesignCode =
   | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'pk' | 'pkEmpty';
-export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string }
+export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string; /** a limit of a column marked "only warn" */ soft?: boolean }
+
+/** The problems that refuse a value (the "only warn" ones are left out). */
+export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !x.soft);
+const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
 const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
@@ -92,7 +98,7 @@ export function fillRow(t: Table, cells: Cell[], now = new Date(), extra: Cell[]
 export function checkValue(t: Table, col: number, value: Cell, row: number | null, tables: Table[] = [], others: Cell[][] = t.rows, skip: number | null = row): DesignError[] {
   const c = t.columns[col], s = c.spec;
   const out: DesignError[] = [];
-  const err = (code: DesignCode, arg?: string | number) => out.push({ code, col, arg, custom: s?.message });
+  const err = (code: DesignCode, arg?: string | number) => out.push({ code, col, arg, custom: s?.message, ...(s?.soft && SOFT_CODES.includes(code) ? { soft: true } : {}) });
   const inPk = !!t.pk?.includes(c.name);
   if (empty(value)) {
     if (s?.required) err('required');
@@ -240,7 +246,7 @@ export function admitRows(t: Table, incoming: Cell[][], tables: Table[] = [], no
   const refused: AdmitResult['refused'] = [];
   incoming.forEach((r, index) => {
     const filled = fillRow(t, r, now, rows);
-    const errors = checkRow(t, filled, null, tables, [...t.rows, ...rows]);
+    const errors = hardErrors(checkRow(t, filled, null, tables, [...t.rows, ...rows]));
     if (errors.length) refused.push({ index, errors }); else rows.push(filled);
   });
   return { rows, refused };

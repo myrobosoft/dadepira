@@ -192,8 +192,8 @@ function elementXml(c: Ctx, el: SlideEl, id: number): string {
     case 'shape': return shapeXml(c, el, id);
     case 'image': { const b = dataUrlBytes(el.src); return b && imageSize(b) ? picXml(c, b, el, id, `Picture ${id}`, el.alt ?? '', el.fit, el.link) : placeholderBox(c, el, id, el.alt || 'Picture'); }
     case 'table': return tableXml(c, el, id);
-    case 'diagram': { const b = c.pictures.get(el.id); return b ? picXml(c, b, el, id, `Flowchart ${id}`, 'Flowchart', 'contain') : placeholderBox(c, el, id, 'Flowchart'); }
-    case 'chart': { const b = c.pictures.get(el.id); return b ? picXml(c, b, el, id, `Chart ${id}`, 'Chart', 'contain') : placeholderBox(c, el, id, 'Chart (not exported)'); }
+    case 'diagram': { const b = c.pictures.get(el.id); return b ? picXml(c, b, el, id, `Flowchart ${id}`, el.alt?.trim() || 'Flowchart', 'contain') : placeholderBox(c, el, id, 'Flowchart'); }
+    case 'chart': { const b = c.pictures.get(el.id); return b ? picXml(c, b, el, id, `Chart ${id}`, el.alt?.trim() || 'Chart', 'contain') : placeholderBox(c, el, id, 'Chart (not exported)'); }
     default: { const b = c.pictures.get(el.id); return b ? picXml(c, b, el, id, `App ${id}`, 'App', 'contain') : placeholderBox(c, el, id, 'App (not exported)'); }
   }
 }

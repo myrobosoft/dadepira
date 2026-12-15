@@ -257,6 +257,7 @@ return a value / rows / text to show it under the button`}</pre>
           {text('title', s('Title', 'عنوان'))}
           {colChips('cols', s('Fields', 'فیلدها'), s('None selected = all columns', 'هیچ‌کدام = همهٔ ستون‌ها'))}
           {colChips('required', s('Required fields', 'فیلدهای اجباری'))}
+          {number('stepSize', s('Fields per step (0 = one page; 10+ fields are easier in steps)', 'تعداد فیلد در هر مرحله (۰ = یک صفحه؛ برای بیش از ۱۰ فیلد مرحله‌ای بهتر است)'), 0, 20)}
           {text('submitLabel', s('Button label', 'برچسب دکمه'))}
           {text('successText', s('Success message', 'پیام موفقیت'))}
         </>

@@ -154,6 +154,12 @@ const P: Record<string, ReactNode> = {
       <path d="M3.5 3.5v17h17" />
     </>
   ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01" />
+    </>
+  ),
   expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
   chartHistogram: <path d="M4 20V13h3.5v7M9 20V6h3.5v14M14 20V10h3.5v10M3 20.5h18" />,
   chartFunnel: <path d="M4 5h16l-4.5 6v6l-3 2v-8z" />,

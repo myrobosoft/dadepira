@@ -3,10 +3,38 @@
 type Lang = 'fa' | 'en';
 const L = (lang: Lang, fa: string, en: string) => (lang === 'fa' ? fa : en);
 
+/**
+ * A report written for a busy decision maker: the answer first (a short executive summary that says what to know, why it matters and what to do),
+ * then findings whose headings state the point, a short method note and an appendix. Grey lines are hints to replace.
+ */
+export function decisionReportHtml(lang: Lang): string {
+  const hint = (fa: string, en: string) => `<p style="color:#6b7280;font-size:0.9em"><em>${L(lang, fa, en)}</em></p>`;
+  return [
+    `<h1>${L(lang, 'عنوان گزارش', 'Report title')}</h1>`,
+    `<p>${L(lang, 'تهیه‌کننده: ', 'Prepared by: ')} · ${L(lang, 'تاریخ: ', 'Date: ')}</p>`,
+    `<h2>${L(lang, 'خلاصهٔ مدیریتی', 'Executive summary')}</h2>`,
+    hint('حداکثر یک صفحه (حدود ۵ تا ۱۰٪ طول گزارش). مدیر ممکن است فقط همین بخش را بخواند.', 'One page at most (about 5–10% of the report). A manager may read only this part.'),
+    `<p><strong>${L(lang, 'چه چیزی را باید بدانید؟', 'What you need to know')}</strong></p><ul><li></li></ul>`,
+    `<p><strong>${L(lang, 'چرا مهم است؟', 'Why it matters')}</strong></p><ul><li></li></ul>`,
+    `<p><strong>${L(lang, 'چه کاری باید انجام شود؟ (توصیه)', 'What should be done (recommendation)')}</strong></p><ul><li></li></ul>`,
+    `<h2>${L(lang, 'یافته‌ها', 'Findings')}</h2>`,
+    hint('عنوان هر یافته را به‌صورت نتیجه بنویسید، مثلاً «فروش در فصل چهارم ۱۲٪ رشد کرد». از «درج از داشبورد» برای نمودار و جدول استفاده کنید.', 'Write each finding’s heading as the point, e.g. “Sales grew 12% in Q4”. Use “From dashboard” to add charts and tables.'),
+    `<h3>${L(lang, 'نتیجهٔ اول', 'First finding')}</h3><p></p>`,
+    `<h3>${L(lang, 'نتیجهٔ دوم', 'Second finding')}</h3><p></p>`,
+    `<h2>${L(lang, 'توصیه‌ها و گام‌های بعدی', 'Recommendations and next steps')}</h2><ol><li></li></ol>`,
+    `<h2>${L(lang, 'روش کار (کوتاه)', 'Method (brief)')}</h2><p></p>`,
+    `<h2>${L(lang, 'پیوست', 'Appendix')}</h2><p></p>`,
+  ].join('');
+}
+
 /** Work environments offered in View ▸ Workspace of the report editor; each starts an empty document from a template. */
 export function reportWorkspaces(lang: Lang) {
   return [
     { id: 'report', label: 'گزارش', labelEn: 'Report', icon: '📊' },
+    {
+      id: 'decision', label: 'گزارش تصمیم‌محور', labelEn: 'Decision report', icon: '🎯',
+      template: { html: decisionReportHtml(lang) },
+    },
     {
       id: 'letter', label: 'نامهٔ اداری', labelEn: 'Official letter', icon: '✉',
       template: { html: `<p style="text-align:${lang === 'fa' ? 'left' : 'right'}">${L(lang, 'تاریخ: ', 'Date: ')}</p><p>${L(lang, 'شمارهٔ نامه: ', 'Ref. no.: ')}</p><h3>${L(lang, 'موضوع: ', 'Subject: ')}</h3><p>${L(lang, 'با سلام و احترام،', 'Dear Sir or Madam,')}</p><p></p><p>${L(lang, 'با تشکر', 'Kind regards,')}</p><p></p>`, when: 'empty' },

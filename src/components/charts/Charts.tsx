@@ -466,7 +466,22 @@ export function ScatterChart({ points, xName, yName, label, trend }: { points: S
 
 // -------------------------------------------------------------------- kpi
 
-export function KpiCard({ value, caption, tone }: { value: number | null; caption: string; tone?: string | null }) {
+export interface KpiTrendView { dir: 'up' | 'down' | 'flat' | null; pct: number | null; delta: number | null; good: boolean | null; lastLabel: string; prevLabel: string; points: number[]; text: string }
+
+function Spark({ pts }: { pts: number[] }) {
+  if (pts.length < 2) return null;
+  const mn = Math.min(...pts), mx = Math.max(...pts), W = 100, H = 28;
+  const y = (v: number) => (mx === mn ? H / 2 : H - 2 - ((v - mn) / (mx - mn)) * (H - 4));
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  return (
+    <svg className="kpi-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" data-testid="kpi-spark">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={W} cy={y(pts[pts.length - 1])} r="2.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function KpiCard({ value, caption, tone, trend }: { value: number | null; caption: string; tone?: string | null; trend?: KpiTrendView | null }) {
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const fmt = useNumberFormats();
   const text = value === null ? '—' : Math.abs(value) >= 1e6 ? fmt.compact(value) : fmt.full(Math.abs(value) >= 1000 ? Math.round(value) : value);
@@ -475,6 +490,14 @@ export function KpiCard({ value, caption, tone }: { value: number | null; captio
     <div ref={ref} className="chart-body chart-kpi">
       <div className={`kpi-value${tone ? ` cf-text-${tone}` : ''}`} style={{ fontSize: fs }} dir="ltr">{text}</div>
       <div className="kpi-caption" dir="auto">{caption}</div>
+      {trend && trend.dir && (
+        <div className={`kpi-delta ${trend.good === null ? 'flat' : trend.good ? 'good' : 'bad'}`} data-testid="kpi-delta" data-dir={trend.dir} title={trend.text} dir="auto">
+          <span aria-hidden="true">{trend.dir === 'up' ? '▲' : trend.dir === 'down' ? '▼' : '■'}</span>
+          <b dir="ltr">{trend.pct === null ? (trend.delta ?? 0) > 0 ? '+' + fmt.compact(trend.delta ?? 0) : fmt.compact(trend.delta ?? 0) : `${trend.pct > 0 ? '+' : ''}${trend.pct.toFixed(Math.abs(trend.pct) < 10 ? 1 : 0)}%`}</b>
+          <span className="kpi-vs">{trend.text}</span>
+        </div>
+      )}
+      {trend && trend.points.length > 1 && <Spark pts={trend.points} />}
     </div>
   );
 }

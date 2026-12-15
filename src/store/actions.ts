@@ -34,7 +34,7 @@ import { chartEl, makeSlide } from '../core/slides';
 import { suggestRelations } from '../core/relations';
 import { buildMasterDetailForm } from '../core/masterDetail';
 import { hasIntegrity, orphanErrors, planDelete, planKeyChange } from '../core/integrity';
-import { admitRows, auditTable, checkValue, describeError, dropFromDesign, fillRow, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
+import { admitRows, auditTable, checkRow, checkValue, describeError, dropFromDesign, fillRow, hardErrors, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
 import { appendPasted, cleanColumn, dedupeRows, deleteColumnIn, duplicateColumnIn, moveColumnIn, renameColumnIn, replaceIn } from '../core/dataTools';
 import type { CleanOp, FindOpts } from '../core/dataTools';
 import type { ProjectSnapshot } from '../core/storage';
@@ -89,8 +89,8 @@ export function setPrintForm(job: { formId: string; rows: number[] } | null): vo
   setState({ printForm: job });
 }
 
-export function setPrintPresentation(id: string | null): void {
-  setState({ printPresentationId: id });
+export function setPrintPresentation(id: string | null, layout: 'slides' | 'notes' | 'lines' = 'slides'): void {
+  setState({ printPresentationId: id, printLayout: layout });
 }
 
 export function closePasswordPrompt(): void {
@@ -223,7 +223,7 @@ function commitPlanned(next: Table[]): void {
 function cellProblems(t: Table, row: number, col: number, value: Cell): DesignError[] {
   if (t.columns[col].spec?.auto && t.rows[row][col] !== null) return [{ code: 'auto', col }];
   if (!t.columns[col].spec && !t.pk?.includes(t.columns[col].name)) return [];
-  return checkValue(t, col, value, row, getState().tables);
+  return hardErrors(checkValue(t, col, value, row, getState().tables));
 }
 
 /** The message that explains why `text` cannot go into this cell because of the table design, or null when it can. */
@@ -1192,18 +1192,37 @@ export function addApp(app: AppDef): void {
 }
 
 /** Adds a row typed by a live app. `values` are the raw texts in column order; an error names the column that was invalid. */
-export function appInsertRow(table: string, values: string[]): { ok: true } | { ok: false; error: string } {
-  const t = getState().tables.find((x) => x.name === table);
+/** `force`: the user saw the warnings (limits of columns marked "only warn") and chose to save anyway. */
+export function appInsertRow(table: string, values: string[], force = false): { ok: true } | { ok: false; error: string; fields?: string[]; warn?: boolean } {
+  const st = getState();
+  const t = st.tables.find((x) => x.name === table);
   if (!t) return { ok: false, error: 'no table' };
   const row: Cell[] = [];
   for (let i = 0; i < t.columns.length; i++) {
     const v = coerce(values[i] ?? '', t.columns[i].type);
-    if (v === undefined) return { ok: false, error: `${tr('app.badValue')}${t.columns[i].name}` };
+    if (v === undefined) return { ok: false, error: `${tr('app.badValue')}${t.columns[i].name}`, fields: [t.columns[i].name] };
     row.push(v);
   }
   if (row.every((v) => v === null)) return { ok: false, error: tr('app.emptyRow') };
-  mapTable(table, (tb) => ({ ...tb, rows: [...tb.rows, row] }));
-  void afterRecordAdded(table, row);
+  // the same rules as typing into the table: defaults and autonumbers are filled in, then required / unique / limits / pattern / list / lookup are checked
+  const fa = st.lang === 'fa';
+  const adm = admitRows(t, [row], st.tables);
+  if (adm.refused.length) {
+    const errs = adm.refused[0].errors;
+    const fields = [...new Set(errs.map((e) => t.columns[e.col]?.name).filter((n): n is string => !!n))];
+    return { ok: false, error: errs.map((e) => describeError(t, e, fa)).join(' · '), fields };
+  }
+  const final = adm.rows[0];
+  if (!force) {
+    const soft = checkRow(t, final, null, st.tables).filter((e) => e.soft);
+    if (soft.length) return { ok: false, warn: true, error: soft.map((e) => describeError(t, e, fa)).join(' · '), fields: [...new Set(soft.map((e) => t.columns[e.col]?.name).filter((n): n is string => !!n))] };
+  }
+  if (hasIntegrity(st.relations)) {
+    const orphan = orphanErrors(st.tables, st.relations, table, final, fa);
+    if (orphan.length) return { ok: false, error: orphan.join(' · ') };
+  }
+  mapTable(table, (tb) => ({ ...tb, rows: [...tb.rows, final] }));
+  void afterRecordAdded(table, final);
   return { ok: true };
 }
 

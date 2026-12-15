@@ -11,7 +11,8 @@ import { tr } from '../i18n';
 import { askConfirm, closeConfirm, loadProject, newProject, openPasswordPrompt, queueImports, setProgress, setView, toast } from '../store/actions';
 import { getState, setState } from '../store/store';
 import { trackFileDirty } from '../store/fileState';
-import { closeBrowserCopy } from '../store/persistence';
+import { activeProjectKey, closeBrowserCopy } from '../store/persistence';
+import { takeVersion, versionsAllowed } from '../store/versions';
 import { markFileSaved } from '../store/fileState';
 import { writeToFile, forgetFile } from '../core/fileWrite';
 import { subsetProject } from '../core/exportSubset';
@@ -51,7 +52,10 @@ export function openProjectText(text: string, wasProtected = false): void {
       danger: true,
       onConfirm: () => {
         closeConfirm();
-        apply();
+        // keep what is being replaced as a version, so opening the wrong file can be undone (browser only, see store/versions.ts)
+        const key = activeProjectKey();
+        const keep = key && versionsAllowed() ? takeVersion(key, 'before-restore', getState().lang === 'fa' ? 'پیش از باز کردن فایل' : 'Before opening a file') : Promise.resolve(null);
+        void keep.catch(() => null).then(apply);
       },
     });
   } else apply();

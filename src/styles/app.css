@@ -319,7 +319,11 @@ button {
   .topbar .tb-label { display: none; }
   .topbar { padding-inline: 12px; gap: 8px; }
 }
-@media (max-width: 760px) {
+/* the project-check button is icon-only until there is room for its label */
+@media (max-width: 1320px) { .topbar .tb-health .tb-label { display: none; } }
+/* between phone and wide desktop the top bar wraps onto a second line instead of spilling out of the window */
+@media (max-width: 1260px) { .topbar { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 6px; padding: 8px 14px; } }
+@media (max-width: 1000px) {
   .topbar { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: 6px; padding: 8px 10px; }
   .topbar .project-name { flex: 1 1 140px; width: auto; }
   .topbar .spacer { display: none; }
@@ -1940,7 +1944,23 @@ html[dir='rtl'] .resize-handle { right: auto; left: 0; cursor: nesw-resize; tran
   .print-page:last-child { break-after: auto; page-break-after: auto; }
   .print-page .slide-frame { box-shadow: none; border-radius: 0; }
   .print-page, .print-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* handouts: A4 portrait pages (named page so slides keep their own size) */
+  @page handout { size: A4 portrait; margin: 12mm; }
+  .print-handout { display: block !important; position: static; width: auto; page: handout; }
+  .ho-page { break-after: page; page-break-after: always; display: flex; flex-direction: column; height: 273mm; overflow: hidden; }
+  .ho-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-handout, .print-handout * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.ho-head { display: flex; justify-content: space-between; font: 11px system-ui, sans-serif; color: #666; padding-bottom: 4px; border-bottom: 1px solid #ccc; margin-bottom: 8px; flex: none; }
+.ho-row { display: flex; gap: 16px; align-items: stretch; color: #111; }
+.ho-slide { flex: none; }
+.ho-slide .slide-frame { box-shadow: none; border: 1px solid #bbb; border-radius: 0; }
+.ho-n { font: 10px system-ui, sans-serif; color: #777; margin-top: 2px; }
+.ho-notes { white-space: pre-wrap; font: 13px/1.7 system-ui, sans-serif; color: #111; }
+.ho-page.ho-p-notes .ho-row { flex-direction: column; gap: 10px; }
+.ho-page.ho-p-lines .ho-row { flex: 1; align-items: center; min-height: 0; }
+.ho-page.ho-p-lines .ho-lines { flex: 1; align-self: stretch; margin: 12px 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.ho-lines i { display: block; height: 0; border-bottom: 1px solid #999; }
 
 /* pivot table */
 .pivot-wrap { flex: 1; min-height: 0; overflow: auto; }
@@ -3123,3 +3143,69 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .attach-pop { position: fixed; z-index: 1000; width: 290px; max-height: 320px; overflow: auto; background: var(--surface, #fff); color: var(--text, #111); border: 1px solid var(--border, #ccc); border-radius: 10px; padding: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
 .attach-row { display: flex; align-items: center; gap: 6px; }
 .attach-row > .btn:first-child { flex: 1; min-width: 0; justify-content: flex-start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ver-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border, #ddd); }
+
+/* touch: bigger tap targets in the top bar, tabs, ribbon and sheet tabs; the status dot stays a small dot */
+.topbar .save-pill::before { flex: none; min-width: 0; min-height: 0; }
+@media (pointer: coarse) {
+  .topbar .save-pill::before { width: 10px; height: 10px; }
+  .topbar .seg button, .topbar .btn { min-height: 38px; }
+  .topbar .seg button { min-width: 44px; }
+  .sx-panel .btn, .sx-panel button, .sx-fx button, .sx-sheettabs button, [data-testid="sx-add-sheet"] { min-height: 36px; min-width: 36px; }
+  .sx-rb-small, .sx-undo, .sx-redo { min-height: 36px; min-width: 36px; }
+  .sx-sheettabs { min-height: 40px; }
+}
+@media (pointer: coarse) {
+  .sx-zoom button { width: 36px; height: 36px; }
+  .sx-fxbtn { width: 40px; height: 36px; }
+  .sx-fx-input { height: 36px; }
+  .sx-rb:not(.big) { min-width: 36px; height: 36px; }
+  .sx-rb.drop:not(.big) { min-width: 30px; }
+}
+
+/* KPI card: change against the previous period + trend line */
+.chart-kpi .kpi-delta { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; margin-top: 2px; flex-wrap: wrap; }
+.kpi-delta.good { color: var(--cf-good, #15803d); }
+.kpi-delta.bad { color: var(--cf-bad, #b91c1c); }
+.kpi-delta.flat { color: var(--text-3); }
+.kpi-delta .kpi-vs { color: var(--text-3); font-size: 12px; }
+.kpi-spark { width: 100%; max-width: 160px; height: 28px; margin-top: 4px; color: var(--text-3); flex: none; }
+
+/* dashboard footer (source, tables, times) and the widget "?" explanation */
+.dash-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 8px 2px 0; font-size: 12px; color: var(--text-3); }
+.dash-foot b { font-weight: 600; color: var(--text-2); }
+.dash-foot .input { flex: 1 1 260px; max-width: 420px; height: 28px; font-size: 12.5px; }
+.widget-help { margin: 0; display: grid; gap: 4px; }
+.widget-help dt { font-size: 12px; font-weight: 600; color: var(--text-3); margin-top: 8px; }
+.widget-help dd { margin: 0; font-size: 14px; line-height: 1.6; }
+
+.chart-takeaway { flex: none; font-size: 12.5px; line-height: 1.5; color: var(--text-2); padding: 2px 4px 0; border-top: 1px dashed var(--border); }
+
+/* the part of a dashboard that is saved as a picture / PDF: layout is the same as without the wrapper */
+.dash-export { display: flex; flex-direction: column; flex: none; gap: 12px; }
+.dash-export .dash-grid-wrap { flex: none; }
+
+/* slide check list */
+.check-slide { margin-top: 10px; }
+.check-slide h4 { margin: 0 0 4px; font-size: 13px; color: var(--text-2); }
+.check-item { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: start; padding: 8px 10px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer; min-height: 36px; }
+.check-item:hover { background: var(--surface-3); }
+.check-item.warn { border-inline-start: 3px solid var(--warn, #d97706); }
+.check-item.tip { border-inline-start: 3px solid var(--accent); }
+.check-item b { font-weight: 600; }
+.check-item:disabled { cursor: default; }
+.check-snip { color: var(--text-2); font-style: normal; }
+.thumb-flag { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--warn, #d97706); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.btn .badge { margin-inline-start: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+
+/* outline view */
+.outline { display: grid; gap: 8px; max-width: 900px; margin: 0 auto; padding: 8px 4px 40px; width: 100%; }
+.outline-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.outline-row.active { border-color: var(--accent); }
+.outline-n { flex: none; width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--border); background: var(--surface-2, var(--surface)); color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; }
+.outline-n:hover { border-color: var(--accent); color: var(--accent); }
+.outline-fields { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.outline-title { font-weight: 600; font-size: 15px; }
+.outline-body { resize: vertical; line-height: 1.6; }
+.outline-actions { flex: none; display: flex; flex-direction: column; gap: 2px; }

@@ -92,6 +92,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
               {lookupCols.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
             </select>}
           </div>
+          {chk(s('Limits and pattern only warn (the value is accepted; the entry form asks “save anyway?”)', 'حدها و الگو فقط هشدار بدهند (مقدار پذیرفته می‌شود؛ فرم ثبت می‌پرسد «با این حال ذخیره شود؟»)'), !!sp.soft, (v) => set({ soft: v }), 'design-soft')}
           <div className="field"><label className="label">{s('Message when refused', 'پیام هنگام رد مقدار')}</label>
             <input className="input" dir="auto" data-testid="design-message" value={sp.message ?? ''} onChange={(e) => set({ message: e.target.value })} /></div>
           <div className="field"><label className="label">{s('Note', 'توضیح')}</label>

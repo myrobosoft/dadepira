@@ -5,15 +5,25 @@ import { sanitizeHtml } from '../core/sanitizeHtml';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { filterRows } from '../core/chartData';
 import { widgetInsert } from '../core/reportInsert';
+import { sourceHtml } from '../core/reportSource';
+import { applyRefresh, listKeys } from '../core/reportRefresh';
+import type { Replacement } from '../core/reportRefresh';
+import { tagNodes } from '../core/reportRefresh';
+import { queryTables } from '../core/dashInfo';
+import { filterText } from '../core/filterLabel';
 import type { ReportInsert } from '../core/reportInsert';
 import { loadEditorPlugins, loadWordEditor } from '../core/wordEditor';
-import type { WdApp, WdEditor } from '../core/wordEditor';
-import type { Dashboard, Widget } from '../core/types';
+import type { WdApp, WdChartSpec, WdEditor } from '../core/wordEditor';
+import type { Dashboard, QueryResult, Widget } from '../core/types';
 import { engine } from '../core/appEngine';
 import { buildSql } from '../core/sqlBuilder';
 import { Icon } from '../components/Icon';
 import { WidgetBody } from '../components/WidgetBody';
 import { Modal } from '../components/ui';
+import { ReportCheckPanel } from '../components/ReportCheckPanel';
+import { checkReport } from '../core/reportCheck';
+import type { ReportIssue } from '../core/reportCheck';
+import { useSx } from '../components/sheet/sxText';
 import { useNumLocale } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
 import type { Key } from '../i18n';
@@ -21,10 +31,11 @@ import { askConfirm, deleteReport, newReport, setActiveReport, setLang, toast, u
 import { takeHandoff } from '../core/analyzeHandoff';
 import { getState, useStore } from '../store/store';
 import { pickableTables } from '../core/surveyIo';
-import { useQueryResults } from './useQueryResults';
+import { runSavedQuery, useQueryResults } from './useQueryResults';
 
 export function ReportView() {
   const t = useT();
+  const sx = useSx();
   const reports = useStore((s) => s.reports);
   const activeId = useStore((s) => s.activeReportId);
   const lang = useStore((s) => s.lang);
@@ -36,6 +47,8 @@ export function ReportView() {
   const editor = useRef<WdEditor | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [inserting, setInserting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [checkIssues, setCheckIssues] = useState<ReportIssue[] | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [nonce, setNonce] = useState(0); // bump to remount the editor (plugins read their stored data at start)
 
@@ -121,6 +134,47 @@ export function ReportView() {
       onConfirm: () => deleteReport(report.id),
     });
 
+  const doRefresh = async () => {
+    const ed = editor.current;
+    if (!ed || refreshing) return;
+    const keys = listKeys(ed.getHtml());
+    if (keys.length === 0) { toast('info', t('report.refreshNone')); return; }
+    setRefreshing(true);
+    try {
+      const st = getState();
+      const reps = new Map<string, Replacement | null>();
+      const frags = new Map<string, Fragment>();
+      const locale = lang === 'fa' ? 'fa-IR' : 'en-US';
+      for (const key of keys) {
+        const [dashId, widgetId] = key.split('/');
+        const dash = st.dashboards.find((d) => d.id === dashId);
+        const w = dash?.widgets.find((x) => x.id === widgetId);
+        if (!dash || !w) { reps.set(key, null); continue; }
+        const result = w.queryId ? await runSavedQuery(w.queryId, st.queries, st.tables, st.tablesVersion) : null;
+        const f = makeFragment(dash, w, result, t, lang, locale);
+        if (!f) { reps.set(key, null); continue; }
+        frags.set(key, f);
+        reps.set(key, f.insert.kind === 'chart' ? { kind: 'chart', spec: f.insert.spec } : { kind: 'html', html: f.insert.html });
+      }
+      const out = applyRefresh(ed.getHtml(), reps, { setChart: (img, spec) => ed.setChart(img, spec as WdChartSpec), source: (k) => frags.get(k)?.source ?? null });
+      if (out.refreshed > 0) {
+        ed.setHtml(out.html);
+        updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() });
+      }
+      toast(out.skipped > 0 ? 'info' : 'success', t('report.refreshed', { n: out.refreshed, m: out.skipped }));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const askRefresh = () =>
+    askConfirm({
+      title: t('report.refresh'),
+      message: t('report.refreshConfirm'),
+      confirmLabel: t('report.refresh'),
+      onConfirm: () => void doRefresh(),
+    });
+
   const append = (html: string) => {
     const ed = editor.current;
     if (!ed) return;
@@ -159,6 +213,18 @@ export function ReportView() {
     }, 300);
   };
 
+  const runCheck = () => {
+    const ed = editor.current;
+    if (ed) setCheckIssues(checkReport(ed.getHtml()));
+  };
+  /** Scroll to the text a problem is about (best effort: finds the first heading/paragraph that starts with it). */
+  const goTo = (snippet: string) => {
+    const el = [...(host.current?.querySelectorAll('h1,h2,h3,h4,h5,h6,p') ?? [])].find((n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim().startsWith(snippet));
+    if (!el) return;
+    setCheckIssues(null);
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+
   return (
     <div className="report">
       <div className="dash-bar">
@@ -171,6 +237,12 @@ export function ReportView() {
         <button className="btn ghost icon-only" title={t('report.delete')} aria-label={t('report.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
         <span className="spacer" />
         {dashboards.length === 0 && <span className="sv-note" data-testid="nodash-note" style={{ maxWidth: 360 }}>{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
+        <button className="btn" data-testid="report-check-btn" disabled={status !== 'ready'} title={sx('Check structure, summary, headings and long paragraphs', 'بررسی ساختار، خلاصه، عنوان‌ها و پاراگراف‌های بلند')} onClick={runCheck}>
+          <Icon name="check" size={16} /> {sx('Check', 'بررسی')}
+        </button>
+        <button className="btn" data-testid="report-refresh" disabled={status !== 'ready' || refreshing} title={t('report.refreshHint')} onClick={askRefresh}>
+          <Icon name="reset" size={16} /> {t('report.refresh')}
+        </button>
         <button className="btn primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)}>
           <Icon name="dashboard" size={16} /> {t('report.insert')}
         </button>
@@ -184,6 +256,7 @@ export function ReportView() {
         {status === 'loading' && <div className="report-note">{t('report.loading')}</div>}
         {status === 'error' && <div className="report-note error">{t('report.loadFail')}</div>}
       </div>
+      {checkIssues && <ReportCheckPanel issues={checkIssues} onGo={goTo} onClose={() => setCheckIssues(null)} />}
       {analyzing && (
         <AnalyzeModal
           onClose={() => setAnalyzing(false)}
@@ -194,18 +267,21 @@ export function ReportView() {
         <InsertModal
           dashboards={dashboards}
           onClose={() => setInserting(false)}
-          onInsert={(fragments) => {
+          onInsert={(fragments, withSource) => {
             setInserting(false);
             const ed = editor.current;
             if (!ed) return;
             const html = fragments
               .map((f) => {
-                if (f.insert.kind === 'html') return (f.title ? `<h3>${escapeHtml(f.title)}</h3>` : '') + f.insert.html;
+                // every item carries a link to its dashboard widget so that "Refresh data" can rebuild it later
+                const tail = withSource && f.source ? f.source : '';
+                if (f.insert.kind === 'html') return (f.title ? `<h3>${escapeHtml(f.title)}</h3>` : '') + tagNodes(f.insert.html + tail, f.key);
                 const img = document.createElement('img');
                 img.className = 'wd-chart';
                 ed.setChart(img, f.insert.spec);
+                if (f.title) img.alt = f.title; // a description for people who cannot see the chart
                 img.style.maxWidth = '100%';
-                return `<p>${img.outerHTML}</p>`;
+                return tagNodes(`<p>${img.outerHTML}</p>${tail}`, f.key);
               })
               .join('');
             append(html);
@@ -280,10 +356,31 @@ function AnalyzeModal({ onClose, onSend }: { onClose: () => void; onSend: (tsv: 
   );
 }
 
-type Fragment = { title: string; insert: ReportInsert };
+type Fragment = { title: string; insert: ReportInsert; source?: string; key: string };
 
-function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[]; onClose: () => void; onInsert: (f: Fragment[]) => void }) {
+type T = ReturnType<typeof useT>;
+
+/** One dashboard widget as report content (+ its source line), or null when it cannot be made from the given data. */
+function makeFragment(dash: Dashboard, w: Widget, result: QueryResult | null, t: T, lang: 'fa' | 'en', locale: string): Fragment | null {
+  const key = `${dash.id}/${w.id}`;
+  if (w.type === 'note' || w.type === 'diagram' || w.type === 'shape') {
+    const ins = widgetInsert(w, { columns: [] }, [], { otherLabel: '', totalLabel: '', tables: getState().tables });
+    return ins ? { title: w.title, insert: ins, key } : null;
+  }
+  if (!result) return null;
+  const q = getState().queries.find((x) => x.id === w.queryId);
+  const tables = q ? queryTables(q, getState().tables) : [];
+  const filters = dash.filters.filter((f) => f.sourceWidgetId !== w.id && (f.range || f.values.length > 0)).map((f) => `${f.column}: ${filterText(f, t)}`);
+  const source = sourceHtml({ dashboard: dash.name, tables, filters, date: new Date() }, lang);
+  const rows = filterRows(result, dash.filters, w.id);
+  const insert = widgetInsert(w, result, rows, { otherLabel: t('chart.other'), totalLabel: t('pivot.total'), locale, countLabel: t('hist.count'), targetLabel: t('widget.target') });
+  return insert ? { title: w.title, insert, source, key } : null;
+}
+
+function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[]; onClose: () => void; onInsert: (f: Fragment[], withSource: boolean) => void }) {
   const t = useT();
+  const lang = useStore((s) => s.lang);
+  const [withSource, setWithSource] = useState(true);
   const locale = useNumLocale();
   const [dashId, setDashId] = useState(dashboards[0]?.id ?? '');
   const dash = dashboards.find((d) => d.id === dashId) ?? dashboards[0];
@@ -295,15 +392,9 @@ function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[
   const results = useQueryResults(ids);
 
   const build = (w: Widget): Fragment | null => {
-    if ((w.type === 'note' || w.type === 'diagram' || w.type === 'shape') && dash) {
-      const ins = widgetInsert(w, { columns: [] }, [], { otherLabel: '', totalLabel: '', tables: getState().tables });
-      return ins ? { title: w.title, insert: ins } : null;
-    }
+    if (!dash) return null;
     const st = w.queryId ? results.get(w.queryId) : undefined;
-    if (st?.status !== 'ok' || !dash) return null;
-    const rows = filterRows(st.result, dash.filters, w.id);
-    const insert = widgetInsert(w, st.result, rows, { otherLabel: t('chart.other'), totalLabel: t('pivot.total'), locale, countLabel: t('hist.count'), targetLabel: t('widget.target') });
-    return insert ? { title: w.title, insert } : null;
+    return makeFragment(dash, w, st?.status === 'ok' ? st.result : null, t, lang, locale);
   };
 
   const one = widget ? build(widget) : null;
@@ -322,8 +413,8 @@ function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[
       footer={
         <>
           <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
-          <button className="btn" disabled={allFragments.length === 0} onClick={() => onInsert(allFragments)} data-testid="insert-all">{t('report.addAll', { n: allFragments.length })}</button>
-          <button className="btn primary" disabled={!one} onClick={() => one && onInsert([one])} data-testid="insert-one">{t('report.add')}</button>
+          <button className="btn" disabled={allFragments.length === 0} onClick={() => onInsert(allFragments, withSource)} data-testid="insert-all">{t('report.addAll', { n: allFragments.length })}</button>
+          <button className="btn primary" disabled={!one} onClick={() => one && onInsert([one], withSource)} data-testid="insert-one">{t('report.add')}</button>
         </>
       }
     >
@@ -341,6 +432,7 @@ function InsertModal({ dashboards, onClose, onInsert }: { dashboards: Dashboard[
               {widgets.map((w) => <option key={w.id} value={w.id}>{w.title || t(`wtype.${w.type}` as Key)}</option>)}
             </select>
           </div>
+          <label className="check"><input type="checkbox" data-testid="insert-source" checked={withSource} onChange={(e) => setWithSource(e.target.checked)} /> {t('report.withSource')}</label>
           <p className="hint">{t('report.insertHint')}</p>
         </div>
         <div className="widget-preview">

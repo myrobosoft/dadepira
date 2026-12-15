@@ -121,7 +121,9 @@ h1,h2,h3,h4{font-family:var(--hfont,var(--font))}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text2)}
 .fld input[type=checkbox]{width:20px;height:20px}
 .k-form .act{grid-column:1/-1;display:flex;gap:12px;align-items:center}
-.msg{font-size:13px}.msg.ok{color:#0f9d68}.msg.err{color:#dc2626}
+.msg{font-size:13px}.msg.ok{color:#0f9d68}.msg.err{color:#dc2626}.msg.warn{color:#b45309}
+.k-form .frm .stp{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.stepno{font-size:12px;color:var(--text2);margin-inline-end:auto}
+.fld small.hint{font-size:12px;color:var(--text2);opacity:.85}.fld.bad>input,.fld.bad>select,.fld.bad .dd-sel>button{border-color:#dc2626}
 .k-records .cnt{display:flex;align-items:center;gap:10px}
 .csv{margin-inline-start:auto;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:3px 10px;cursor:pointer;font-size:12px}
 .item.on,.tbl tbody tr.on td,.kc.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
@@ -209,7 +211,7 @@ var FA=C.lang==='fa',EDIT=!!C.edit,LIVE=!!C.live,SEL='',st={},subs={},rid=0,wait
 var IMG=/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i;
 var IDLIKE=/(^|[^a-z])(id|code|no)([^a-z]|$)|شناسه|کد|شماره/i;
 var FMT=null;try{FMT=new Intl.NumberFormat(FA?'fa-IR':'en',{maximumFractionDigits:2})}catch(e){}
-var T={all:FA?'همه':'All',of:FA?'از':'of',rec:FA?'رکورد':'records',none:FA?'موردی پیدا نشد':'Nothing found',prev:FA?'قبلی':'Previous',next:FA?'بعدی':'Next',close:FA?'بستن':'Close',del:FA?'حذف':'Delete',sure:FA?'مطمئنید؟ دوباره بزنید':'Sure? Click again',nodata:FA?'منبع داده انتخاب نشده':'No data source selected',liveonly:FA?'فرم ثبت داده فقط در اپ «زنده» کار می‌کند.':'Entry forms work in live apps only.',nohost:FA?'این اپ باید داخل داده‌پیرا اجرا شود.':'This app must run inside DadePira.',req:FA?'پر کردن این فیلدها لازم است: ':'Required: ',pickfirst:FA?'ابتدا یک رکورد را در لیست مرتبط انتخاب کنید':'Select a record in the linked list first',csv:'CSV',move:FA?'انتقال':'Move',other:FA?'سایر':'Other',empty:FA?'(خالی)':'(empty)'};
+var T={all:FA?'همه':'All',of:FA?'از':'of',rec:FA?'رکورد':'records',none:FA?'موردی پیدا نشد':'Nothing found',prev:FA?'قبلی':'Previous',next:FA?'بعدی':'Next',close:FA?'بستن':'Close',del:FA?'حذف':'Delete',sure:FA?'مطمئنید؟ دوباره بزنید':'Sure? Click again',nodata:FA?'منبع داده انتخاب نشده':'No data source selected',liveonly:FA?'فرم ثبت داده فقط در اپ «زنده» کار می‌کند.':'Entry forms work in live apps only.',nohost:FA?'این اپ باید داخل داده‌پیرا اجرا شود.':'This app must run inside DadePira.',step:FA?'مرحلهٔ':'Step',warn:FA?'هشدار: ':'Warning: ',again:FA?'اگر مطمئنید، دوباره «ذخیره» را بزنید.':'If you are sure, press Save again.',req:FA?'پر کردن این فیلدها لازم است: ':'Required: ',pickfirst:FA?'ابتدا یک رکورد را در لیست مرتبط انتخاب کنید':'Select a record in the linked list first',csv:'CSV',move:FA?'انتقال':'Move',other:FA?'سایر':'Other',empty:FA?'(خالی)':'(empty)'};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function S(id){return C.sources[id]||null}
 function ss(id){return st[id]||(st[id]={q:'',qc:[],f:{},pg:1,sc:'',sd:'asc'})}
@@ -514,23 +516,32 @@ R.records=function(b){var s=S(b.p.source);if(!s)return el('div','note',T.nodata)
  draw();bind(b,draw,box);return box};
 R.form=function(b){var s=S(b.p.source);if(!s)return el('div','note',T.nodata);
  if(!LIVE)return EDIT?el('div','note',T.liveonly):null;
- var wrap=el('div','frm'),cols=(b.p.cols&&b.p.cols.length)?b.p.cols:s.cols,inputs=[],req=b.p.required||[];
+ var wrap=el('div','frm'),cols=(b.p.cols&&b.p.cols.length)?b.p.cols:s.cols,inputs=[],req=b.p.required||[],size=b.p.stepSize>0?Math.floor(b.p.stepSize):0,pages=[];
+ function pageEl(n){while(pages.length<=n){var d=el('div','stp');if(pages.length)d.style.display='none';wrap.appendChild(d);pages.push(d)}return pages[n]}
  if(b.p.title)wrap.appendChild(el('h3','',b.p.title));
- cols.forEach(function(c,n){var i=ci(s,c);if(i<0)return;var ty=(s.types&&s.types[i])||'text',f=el('label','fld'),inp,isReq=req.indexOf(c)>=0;f.appendChild(el('span','',c+(isReq?' *':'')));
+ cols.forEach(function(c,n){var i=ci(s,c);if(i<0)return;var ty=(s.types&&s.types[i])||'text',f=el('label','fld'),inp,isReq=req.indexOf(c)>=0;f.appendChild(el('span','',c+(isReq?' *':'')));if(s.notes&&s.notes[c])f.appendChild(el('small','hint',s.notes[c]));
   if(s.look&&s.look[c]){inp=el('select');var o0=el('option','','—');o0.value='';inp.appendChild(o0);s.look[c].forEach(function(p){var o=el('option','',p[1]);o.value=p[0];inp.appendChild(o)})}
   else if(ty==='boolean'){inp=el('input');inp.type='checkbox'}
   else if(ty==='image'){inp=el('input');inp.type='file';inp.accept='image/*';inp.className='imgin';var pv=el('img','pic');pv.style.display='none';inp.addEventListener('change',function(){var fl=inp.files&&inp.files[0];inp.dd='';pv.style.display='none';if(!fl)return;shrink(fl,function(u){inp.dd=u||'';if(u){pv.src=u;pv.style.display=''}})});f.appendChild(pv)}
   else{inp=el('input');inp.type=ty==='integer'||ty==='real'?'number':'text';if(ty==='date')inp.placeholder='YYYY-MM-DD';if(ty==='jdate')inp.placeholder=FA?'مثلاً 1405/01/31':'e.g. 1405/01/31';if(ty==='real')inp.step='any';if(ty==='integer')inp.step='1';
    if(ty==='integer'&&IDLIKE.test(c)){var mx=0;s.rows.forEach(function(r){if(isNum(r[i])&&r[i]>mx)mx=r[i]});inp.value=String(Math.floor(mx)+1)}
    else if(ty==='text'){var seen={},vals=[];s.rows.forEach(function(r){var v=r[i];if(v===null||v===undefined||v==='')return;v=String(v);if(!seen[v]){seen[v]=1;vals.push(v)}});if(vals.length>1&&vals.length<=40){var dl=el('datalist');dl.id='dl-'+b.id+'-'+n;vals.sort().forEach(function(v){var o=el('option');o.value=v;dl.appendChild(o)});inp.setAttribute('list',dl.id);f.appendChild(dl)}}}
-  f.appendChild(inp);wrap.appendChild(f);inputs.push([i,inp,ty,c,isReq])});
- var act=el('div','act'),sb=el('button','btn',b.p.submitLabel||'OK'),msg=el('span','msg');sb.type='button';act.appendChild(sb);act.appendChild(msg);wrap.appendChild(act);
- function go(){var vals=s.cols.map(function(){return ''}),miss=[];inputs.forEach(function(p){var v=p[2]==='boolean'&&p[1].type==='checkbox'?(p[1].checked?'1':''):(p[2]==='image'?(p[1].dd||''):p[1].value);vals[p[0]]=v;if(p[4]&&String(v).trim()==='')miss.push(p[3])});
-  msg.textContent='';msg.className='msg';if(miss.length){msg.className='msg err';msg.textContent=T.req+miss.join('، ');return}
+  f.appendChild(inp);inp.addEventListener('input',function(){f.classList.remove('bad');pend=false});var pgn=size?Math.floor(inputs.length/size):0;(size?pageEl(pgn):wrap).appendChild(f);inputs.push([i,inp,ty,c,isReq,f,pgn])});
+ var act=el('div','act'),sb=el('button','btn',b.p.submitLabel||'OK'),msg=el('span','msg'),bk=null,nx=null,sn=null,cur=0,pend=false;sb.type='button';
+ if(pages.length>1){bk=el('button','btn ghost',T.prev);nx=el('button','btn',T.next);bk.type=nx.type='button';sn=el('span','stepno');act.appendChild(sn);act.appendChild(bk);act.appendChild(nx)}
+ act.appendChild(sb);act.appendChild(msg);wrap.appendChild(act);
+ function show(n){if(!bk)return;cur=n;pages.forEach(function(d,k){d.style.display=k===n?'':'none'});bk.style.display=n>0?'':'none';nx.style.display=n<pages.length-1?'':'none';sb.style.display=n===pages.length-1?'':'none';sn.textContent=T.step+' '+fmt(n+1)+' '+T.of+' '+fmt(pages.length)}
+ show(0);
+ function val(p){return p[2]==='boolean'&&p[1].type==='checkbox'?(p[1].checked?'1':''):(p[2]==='image'?(p[1].dd||''):p[1].value)}
+ function need(list){inputs.forEach(function(p){p[5].classList.remove('bad')});msg.className='msg err';msg.textContent=T.req+list.map(function(p){return p[3]}).join('، ');list.forEach(function(p){p[5].classList.add('bad')});show(list[0][6]);list[0][1].focus()}
+ if(bk){bk.addEventListener('click',function(){msg.textContent='';show(cur-1)});nx.addEventListener('click',function(){var m=inputs.filter(function(p){return p[6]===cur&&p[4]&&String(val(p)).trim()===''});if(m.length){need(m);return}msg.textContent='';msg.className='msg';show(cur+1)})}
+ function go(){var vals=s.cols.map(function(){return ''}),miss=[];inputs.forEach(function(p){var v=val(p);vals[p[0]]=v;if(p[4]&&String(v).trim()==='')miss.push(p)});
+  msg.textContent='';msg.className='msg';inputs.forEach(function(p){p[5].classList.remove('bad')});
+  if(miss.length){need(miss);return}
   sb.disabled=true;delete FL[b.id];
-  host({dd:'insert',source:b.p.source,values:vals}).then(function(r){sb.disabled=false;if(r.ok){msg.className='msg ok';msg.textContent=b.p.successText||'OK';FL[b.id]=msg.textContent;inputs.forEach(function(p){if(p[1].type==='checkbox')p[1].checked=false;else if(!(p[2]==='integer'&&IDLIKE.test(p[3]))){p[1].value='';if(p[2]==='image'){p[1].dd='';var pi=p[1].parentNode&&p[1].parentNode.querySelector('img.pic');if(pi)pi.style.display='none'}}})}else{msg.className='msg err';msg.textContent=r.error||'Error'}})}
+  host({dd:'insert',source:b.p.source,values:vals,force:pend}).then(function(r){sb.disabled=false;if(r.ok){pend=false;show(0);msg.className='msg ok';msg.textContent=b.p.successText||'OK';FL[b.id]=msg.textContent;inputs.forEach(function(p){if(p[1].type==='checkbox')p[1].checked=false;else if(!(p[2]==='integer'&&IDLIKE.test(p[3]))){p[1].value='';if(p[2]==='image'){p[1].dd='';var pi=p[1].parentNode&&p[1].parentNode.querySelector('img.pic');if(pi)pi.style.display='none'}}})}else{pend=!!r.warn;msg.className=r.warn?'msg warn':'msg err';msg.textContent=r.warn?T.warn+r.error+' '+T.again:(r.error||'Error');var first=null;inputs.forEach(function(p){if(r.fields&&r.fields.indexOf(p[3])>=0){p[5].classList.add('bad');if(!first)first=p;}});if(first&&!r.warn){show(first[6]);first[1].focus()}}})}
  if(FL[b.id]){msg.className='msg ok';msg.textContent=FL[b.id]}
- sb.addEventListener('click',go);wrap.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){e.preventDefault();go()}});
+ sb.addEventListener('click',go);wrap.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){e.preventDefault();if(nx&&cur<pages.length-1)nx.click();else go()}});
  return wrap};
 function enhSel(sel){if(sel.__dd||sel.closest('.dd-pop'))return;sel.__dd=1;var w=el('span','dd-sel');sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
  var b=el('button');b.type='button';w.appendChild(b);function lab(){var o=sel.options[sel.selectedIndex];b.textContent=o?o.textContent:''}lab();sel.addEventListener('change',lab);

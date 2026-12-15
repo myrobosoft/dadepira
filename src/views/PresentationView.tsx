@@ -14,6 +14,8 @@ import { splitPages } from '../core/diagramPages';
 import { appEl, chartEl, diagramEl, shapeEl, cloneSlide, deckQueryIds, makeSlide, moveItem, textEl } from '../core/slides';
 import { DeckFilters } from '../components/DeckFilters';
 import { useSx } from '../components/sheet/sxText';
+import { OutlineView } from '../components/OutlineView';
+import { SlideCheckPanel, useDeckIssues } from '../components/SlideCheckPanel';
 import type { SlideLayout } from '../core/slides';
 import { LAYOUT_LABELS, SLIDE_LAYOUTS } from '../core/slides';
 import { applySlideStyle } from '../core/slideBg';
@@ -67,6 +69,12 @@ export function PresentationView() {
   const [smartText, setSmartText] = useState('');
   const customThemes = useStore((s) => s.themes);
   const [themeEd, setThemeEd] = useState<DeckTheme | null>(null);
+
+  const issues = useDeckIssues(pres, customThemes);
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [handoutOpen, setHandoutOpen] = useState(false);
+  const [outline, setOutline] = useState(false);
+  const warnCount = issues.filter((i) => i.level === 'warn').length;
 
   const count = pres?.slides.length ?? 0;
   const cur = Math.min(index, Math.max(0, count - 1));
@@ -188,7 +196,7 @@ export function PresentationView() {
     if (!f) return;
     try {
       const im = await fileToSlideImage(f);
-      const el = imageEl(fitRect(im.w, im.h), im.src, { alt: f.name.replace(/\.[^.]+$/, '') });
+      const el = imageEl(fitRect(im.w, im.h), im.src, { alt: '' });
       setSlide({ ...slide!, elements: [...slide!.elements, el] });
       setSelected(el.id);
     } catch { askConfirm({ title: sx('Image', 'تصویر'), message: sx('This file could not be read as a picture.', 'این فایل به‌عنوان تصویر خوانده نشد.'), confirmLabel: 'OK', onConfirm: () => undefined }); }
@@ -305,7 +313,10 @@ export function PresentationView() {
         </div>
         <div className="bar-group end">
         <button className="btn" onClick={() => setPrintPresentation(pres.id)} data-testid="export-pdf" title={t('slide.pdfHint')}><Icon name="download" size={16} /> {t('slide.pdf')}</button>
-        <button className="btn" data-testid="pres-sorter" aria-pressed={sorter} onClick={() => setSorter((v) => !v)}><Icon name="layers" size={16} /> {sx('Slide sorter', 'مرتب‌ساز اسلاید')}</button>
+        <button className="btn" data-testid="pres-handout" title={sx('Print or save a handout: slides with your speaker notes, or with ruled lines for the audience', 'چاپ یا ذخیرهٔ جزوه: اسلاید همراه یادداشت‌های سخنران، یا همراه خط‌های یادداشت‌برداری برای حضار')} onClick={() => setHandoutOpen(true)}><Icon name="download" size={16} /> {sx('Handout', 'جزوه')}</button>
+        <button className="btn" data-testid="pres-check" title={sx('Check readability: small text, too many words, low contrast, missing titles', 'بررسی خوانایی: متن ریز، کلمهٔ زیاد، کنتراست کم، عنوان نبودن')} onClick={() => setCheckOpen(true)}><Icon name="alert" size={16} /> {sx('Check', 'بررسی')}{issues.length > 0 && <span className="badge" data-testid="check-count" data-warn={warnCount}>{issues.length}</span>}</button>
+        <button className="btn" data-testid="pres-outline" aria-pressed={outline} title={sx('Write and re-order the whole story as text', 'نوشتن و جابه‌جایی کل روایت به‌صورت متن')} onClick={() => { setOutline((v) => !v); setSorter(false); }}><Icon name="note" size={16} /> {sx('Outline', 'طرح‌کلی')}</button>
+        <button className="btn" data-testid="pres-sorter" aria-pressed={sorter} onClick={() => { setSorter((v) => !v); setOutline(false); }}><Icon name="layers" size={16} /> {sx('Slide sorter', 'مرتب‌ساز اسلاید')}</button>
         <button className="btn" data-testid="pres-pptx" title={sx('Text, shapes, pictures, tables, notes and transitions become real PowerPoint objects; charts and apps are left as marked boxes', 'متن، شکل، تصویر، جدول، یادداشت و انتقال‌ها اشیای واقعی PowerPoint می‌شوند؛ نمودار و اپ به‌صورت کادر علامت‌دار می‌مانند')} onClick={() => void exportPptx(pres, customThemes, lang === 'fa')}><Icon name="download" size={16} /> PowerPoint</button>
         <button className="btn" data-testid="pres-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('present', pres.id)}><Icon name="globe" size={16} /> {t('export.html')}</button>
         <button className="btn primary" onClick={() => setShowing(cur)} data-testid="present-btn"><Icon name="play" size={14} /> {t('slide.present')}</button>
@@ -335,6 +346,7 @@ export function PresentationView() {
               <button className={`thumb${i === cur ? ' active' : ''}`} onClick={() => setIndex(i)} aria-label={t('slide.goto', { n: i + 1 })} aria-current={i === cur} data-testid="thumb">
                 <span className="thumb-n">{i + 1}</span>
                 <SlideCanvas slide={s} fixedWidth={150} footer={pres.footer} master={pres.master} index={i} total={count} />
+                {issues.some((x) => x.slide === i && x.level === 'warn') && <span className="thumb-flag" data-testid="thumb-flag" aria-hidden="true">!</span>}
               </button>
             </div>
           ))}
@@ -351,7 +363,9 @@ export function PresentationView() {
           </div>
         </aside>
 
-        {sorter ? (
+        {outline ? (
+          <OutlineView pres={pres} current={cur} onChange={upd} onOpen={(i) => { setIndex(i); setOutline(false); }} />
+        ) : sorter ? (
           <div className="pres-sorter" data-testid="slide-sorter">
             {pres.slides.map((sl, i) => (
               <div
@@ -545,6 +559,20 @@ export function PresentationView() {
         </aside>
       </div>
 
+      {handoutOpen && (
+        <Modal title={sx('Handout', 'جزوه')} onClose={() => setHandoutOpen(false)} narrow>
+          <div className="col" style={{ gap: 10 }} data-testid="handout-dialog">
+            <p className="hint">{sx('Opens the print window; choose “Save as PDF” there to get a file. Paper size is A4.', 'پنجرهٔ چاپ باز می‌شود؛ برای گرفتن فایل در آن «ذخیره به‌صورت PDF» را انتخاب کنید. اندازهٔ کاغذ A4 است.')}</p>
+            <button className="btn" data-testid="ho-notes-btn" onClick={() => { setHandoutOpen(false); setPrintPresentation(pres.id, 'notes'); }}>
+              {sx('One slide per page, with my speaker notes below', 'هر اسلاید در یک صفحه، با یادداشت‌های من زیرش')}
+            </button>
+            <button className="btn" data-testid="ho-lines-btn" onClick={() => { setHandoutOpen(false); setPrintPresentation(pres.id, 'lines'); }}>
+              {sx('Three slides per page, with ruled lines for the audience', 'سه اسلاید در هر صفحه، با خط‌های یادداشت‌برداری برای حضار')}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {checkOpen && <SlideCheckPanel issues={issues} onClose={() => setCheckOpen(false)} onGo={(sl, el) => { setCheckOpen(false); setEditMaster(false); setSorter(false); setIndex(sl); setTimeout(() => setSelected(el), 0); }} />}
       {themeEd && (
         <ThemeEditor
           key={themeEd.id}
@@ -612,6 +640,12 @@ function ElementProps({ count, el, onChange, onDelete, onFront, onArrange, merge
       {el.kind === 'shape' && <ShapeArrange onArrange={onArrange} canMergeNow={mergeIds.length > 0 && !el.shape.parts} onMerge={onMerge} onBreak={onBreak} merged={!!el.shape.parts} />}
       {el.kind === 'shape' && <SlideLinkField id="p-slink" value={el.link} count={count} onChange={(link) => onChange((x) => ({ ...(x as typeof el), link }))} />}
       {el.kind === 'shape' && <ShapeProps st={el.shape} onChange={(p) => onChange((x) => ({ ...(x as typeof el), shape: { ...(x as typeof el).shape, ...p } }))} />}
+      {(el.kind === 'chart' || el.kind === 'diagram' || el.kind === 'table') && (
+        <div className="field">
+          <label className="label" htmlFor="p-alt2">{sx('Description (alt text)', 'توضیح (متن جایگزین)')}</label>
+          <input id="p-alt2" data-testid="p-alt2" className="input" dir="auto" value={el.alt ?? ''} placeholder={sx('What this shows, in one sentence', 'این چه چیزی را نشان می‌دهد، در یک جمله')} onChange={(e) => onChange((x) => ({ ...(x as typeof el), alt: e.target.value || undefined }))} />
+        </div>
+      )}
       {el.kind === 'diagram' && splitPages(el.code).length > 1 && (
         <label className="label" style={{ display: 'grid', gap: 2 }}>{sx('Page shown on this slide', 'صفحهٔ نمایش‌داده‌شده در این اسلاید')}
           <select className="select sm" data-testid="dg-slide-page" value={Math.min(el.page ?? 0, splitPages(el.code).length - 1)} onChange={(e) => onChange((x) => ({ ...(x as typeof el), page: Number(e.target.value) }))}>

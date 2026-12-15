@@ -1,0 +1,172 @@
+// Browser tests: they open the built app in real Chromium and click through the main screens.
+//   npm run build && npm run test:e2e
+// Needs Playwright once:  npm i -D playwright && npx playwright install chromium   (or CHROME_PATH=/usr/bin/chromium)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { SQL, fixture, loadBrowser, newPage, openApp, openProject, startApp } from './helpers.mjs';
+
+/** Opens a sidebar view by its name (English or Persian); looking by name keeps the tests working when views are added or reordered. */
+async function goView(page, name) {
+  for (const b of await page.$$('.sidebar nav button')) {
+    if (name.test(await b.innerText())) { await b.click(); await page.waitForTimeout(800); return; }
+  }
+  throw new Error(`no sidebar view matches ${name}`);
+}
+
+let app, browser;
+before(async () => {
+  app = await startApp();
+  browser = app ? await loadBrowser() : null;
+  if (!app) console.log('e2e skipped: run "npm run build" first (or set E2E_URL)');
+  else if (!browser) console.log('e2e skipped: Playwright is not installed (npm i -D playwright && npx playwright install chromium)');
+});
+after(async () => { await browser?.close(); await app?.close(); });
+
+const t = (name, opts, fn) => {
+  if (typeof opts === 'function') { fn = opts; opts = {}; }
+  test(name, opts, async (ctx) => {
+    if (!browser) return ctx.skip('no browser / no build');
+    const page = await newPage(browser, opts.page);
+    try { await fn(page); assert.deepEqual(page.errors, [], 'the page threw JavaScript errors'); } finally { await page.context().close(); }
+  });
+};
+
+t('the app opens and shows the main views', async (page) => {
+  await openApp(page, app.url);
+  assert.ok((await page.$$('.sidebar nav button')).length >= 8);
+});
+
+for (const [w, h] of [[390, 800], [768, 1024], [1024, 768], [1200, 800], [1366, 768]]) {
+  t(`no sideways scrolling on a ${w}px wide screen`, { page: { viewport: { width: w, height: h }, hasTouch: true } }, async (page) => {
+    await openApp(page, app.url);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(over <= 1, `page is ${over}px wider than the screen`);
+  });
+}
+
+t('project check lists problems in sheets, tables and queries', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('health.json'));
+  await page.locator('[data-testid="health-open"]').click();
+  const kinds = await page.locator('[data-testid="health"] [data-testid="check-item"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-kind')));
+  assert.deepEqual([...kinds].sort(), ['queryMissingTable', 'sheetError', 'sheetTextNum', 'tableDuplicates']);
+  assert.equal(kinds.at(-1), 'tableDuplicates', 'warnings come before tips');
+  await page.locator('[data-testid="health"] [data-testid="check-item"]').first().click();
+  assert.equal(await page.locator('[data-testid="health"]').count(), 0, 'clicking an item closes the dialog');
+});
+
+t('presentation: slide check, outline and handout open', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('deck.json'));
+  await goView(page, /^\s*(presentations?|ارائه)/i);
+  await page.locator('[data-testid="pres-check"]').click();
+  assert.ok(await page.locator('[data-testid="slide-check"]').count() > 0);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-testid="pres-outline"]').click();
+  assert.ok(await page.locator('[data-testid="outline-view"]').count() > 0);
+  assert.ok(await page.locator('[data-testid="outline-row"]').count() > 0);
+});
+
+t('presentation: handout modal offers notes and lines layouts', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('deck.json'));
+  await goView(page, /^\s*(presentations?|ارائه)/i);
+  await page.locator('[data-testid="pres-handout"]').click();
+  assert.equal(await page.locator('[data-testid="ho-notes-btn"]').count(), 1);
+  assert.equal(await page.locator('[data-testid="ho-lines-btn"]').count(), 1);
+});
+
+t('live app: the entry form applies the table rules, marks the fields and shows hints', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('app.json'));
+  const nb = await page.$$('.sidebar nav button');
+  for (const n of nb) if (/^\s*(Apps|برنامه)/i.test(await n.innerText())) { await n.click(); break; }
+  await page.waitForSelector('[data-testid="ab-run"]');
+  await page.locator('[data-testid="ab-run"]').click();
+  const f = page.frameLocator('[data-testid="app-frame"]');
+  const frm = f.locator('.frm');
+  await frm.waitFor();
+  assert.deepEqual(await frm.locator('small.hint').allInnerTexts(), ['First and last name'], 'the column description is shown under its field');
+  const send = async () => { await frm.locator('button.btn').click(); await page.waitForTimeout(500); };
+  const fill = (label, v) => frm.locator('label.fld', { hasText: label }).locator('input').first().fill(v);
+  const bad = () => frm.locator('label.fld.bad span').allInnerTexts();
+  await send();
+  assert.deepEqual(await bad(), ['Name'], 'an empty required field is marked');
+  await fill('Name', 'A'); await fill('Age', '200'); await fill('Email', 'ali@x.com');
+  await send();
+  assert.deepEqual(await bad(), ['Name', 'Age', 'Email'], 'every field that breaks a rule is marked');
+  assert.equal(await f.locator('.tbl tbody tr').count(), 1, 'nothing was added');
+  await fill('Name', 'Sara Ahmadi');
+  assert.deepEqual(await bad(), ['Age', 'Email'], 'typing in a field clears its mark');
+  await fill('Age', '31'); await fill('Email', 'sara@x.com');
+  await send();
+  assert.deepEqual(await bad(), []);
+  assert.equal(await f.locator('.tbl tbody tr').count(), 2, 'the valid record was added');
+});
+
+t('live app: a long form works in steps, and "only warn" limits ask before saving', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('app-steps.json'));
+  for (const n of await page.$$('.sidebar nav button')) if (/^\s*(Apps|برنامه)/i.test(await n.innerText())) { await n.click(); break; }
+  await page.waitForSelector('[data-testid="ab-run"]');
+  await page.locator('[data-testid="ab-run"]').click();
+  const f = page.frameLocator('[data-testid="app-frame"]');
+  const frm = f.locator('.frm');
+  await frm.waitFor();
+  const btn = (name) => frm.locator('.act button', { hasText: name });
+  const fields = () => frm.locator('label.fld:visible span').allInnerTexts();
+  const fill = (l, v) => frm.locator('label.fld', { hasText: l }).locator('input').first().fill(v);
+  assert.deepEqual(await fields(), ['First name *', 'Last name *', 'Phone', 'City'], '12 fields are shown 4 at a time');
+  await btn('Next').click();
+  assert.deepEqual(await fields(), ['First name *', 'Last name *', 'Phone', 'City'], 'Next is refused while a required field of this step is empty');
+  assert.deepEqual(await frm.locator('label.fld.bad span').allInnerTexts(), ['First name *', 'Last name *']);
+  await fill('First name', 'Sara'); await fill('Last name', 'Ahmadi');
+  await btn('Next').click();
+  assert.deepEqual(await fields(), ['Street', 'Zip', 'Job', 'Salary']);
+  await fill('Salary', '99999');
+  await btn('Next').click();
+  assert.equal(await btn('Save').count(), 1, 'Save is on the last step');
+  await btn('Save').click();
+  await page.waitForTimeout(500);
+  assert.match(await frm.locator('.msg').innerText(), /Warning.*Salary.*Save again/s);
+  assert.equal(await f.locator('.tbl tbody tr').count(), 0, 'nothing saved before the user confirms');
+  await btn('Save').click();
+  await page.waitForTimeout(500);
+  assert.equal(await frm.locator('.msg').innerText(), 'Saved.');
+  assert.equal(await f.locator('.tbl tbody tr').count(), 1);
+  assert.deepEqual(await fields(), ['First name *', 'Last name *', 'Phone', 'City'], 'the form returns to step 1');
+});
+
+// ---- the tests below run real SQL (sql.js), so they need the real build, not a stub ----
+t('dashboard: KPI cards show a change and a small trend line', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="kpi-delta"]', { timeout: 15000 });
+  assert.equal(await page.locator('[data-testid="kpi-delta"]').count(), 2);
+  assert.equal(await page.locator('[data-testid="kpi-spark"]').count(), 2);
+  assert.equal(await page.locator('[data-testid="dash-foot"]').count(), 1, 'the footer with the source is shown');
+});
+
+t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="kpi-delta"]', { timeout: 15000 });
+  const png = page.waitForEvent('download', { timeout: 20000 });
+  await page.locator('[data-testid="dash-png"]').click();
+  const f1 = await (await png).path();
+  assert.deepEqual([...fs.readFileSync(f1).subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'PNG signature');
+  const pdf = page.waitForEvent('download', { timeout: 20000 });
+  await page.locator('[data-testid="dash-pdf"]').click();
+  const f2 = await (await pdf).path();
+  assert.equal(fs.readFileSync(f2).subarray(0, 5).toString(), '%PDF-');
+});
+
+t('project check is clean for a healthy project', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await page.locator('[data-testid="health-open"]').click();
+  assert.equal(await page.locator('[data-testid="health"] [data-testid="check-ok"]').count(), 1);
+});

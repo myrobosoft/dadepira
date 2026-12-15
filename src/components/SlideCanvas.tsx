@@ -166,6 +166,7 @@ export function SlideCanvas({
                 className={`slide-el${selected ? ' selected' : ''}${interactive ? ' editable' : ''}`}
                 style={{ left: r.x, top: r.y, width: r.w, height: r.h, ...fxStyle(el), ...animStyle(el.id), ...(!interactive && onLink && 'link' in el && safeLink(el.link) ? { cursor: 'pointer' } : {}) }}
                 data-anim={step === undefined ? undefined : animState(plan, el.id, step)}
+                {...(el.kind !== 'text' && el.kind !== 'image' && el.alt?.trim() ? { role: 'img', 'aria-label': el.alt.trim() } : {})}
                 onPointerDown={(e) => start(e, el, 'move')}
                 onPointerMove={move}
                 onPointerUp={end}

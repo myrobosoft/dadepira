@@ -63,3 +63,16 @@ export function useQueryResults(ids: (string | null)[]): Map<string, ResultState
 
   return results;
 }
+
+/** Runs one saved query once against the current data (used where a hook does not fit, e.g. "refresh" buttons). */
+export async function runSavedQuery(id: string, queries: import('../core/types').QueryDef[], tables: import('../core/types').Table[], version: number): Promise<QueryResult | null> {
+  const q = queries.find((x) => x.id === id);
+  if (!q) return null;
+  const sql = q.manualSql ?? buildSql(q, tables);
+  if (sql.trim() === '') return null;
+  try {
+    return await engine.run(sql, tables, version, MAX_ROWS);
+  } catch {
+    return null;
+  }
+}

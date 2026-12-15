@@ -6,7 +6,7 @@ import { SQL_TYPE, canonJalaliLiterals, stripSqlNoise, SqlError } from './engine
 import type { DriverFactory } from './engine';
 import { expandSqlMacros } from './sqlMacros';
 import { qi } from './sqlBuilder';
-import { checkRow, describeError, fillRow, hasDesign } from './tableDesign';
+import { checkRow, describeError, fillRow, hardErrors, hasDesign } from './tableDesign';
 import { tableFromResult } from './importers';
 import { integrityViolations, planDelete, planKeyChange } from './integrity';
 import type { Cell, Relation, Table } from './types';
@@ -127,7 +127,7 @@ export async function planAction(sql: string, tables: Table[], factory: DriverFa
       if (kinds[i] === 'same') return;
       const at = `${fa ? 'ردیف' : 'Row'} ${i + 1}: `;
       if (kinds[i] === 'update') for (const c of changedCols[i]) if (t0.columns[c].spec?.auto) viol(at + describeError(t0, { code: 'auto', col: c }, fa));
-      for (const e of checkRow(t0, cells, i, [], result)) viol(at + describeError(t0, e, fa));
+      for (const e of hardErrors(checkRow(t0, cells, i, [], result))) viol(at + describeError(t0, e, fa));
     });
     rows.splice(0, rows.length, ...result);
   }

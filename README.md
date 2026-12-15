@@ -16,6 +16,8 @@ npm install
 npm run dev        # development
 npm run build      # typecheck + production build into dist/
 npm test           # unit tests (core logic against real SQLite)
+npm run test:e2e   # browser tests (real Chromium, after npm run build); needs once: npm i -D playwright && npx playwright install chromium
+                   #   Raspberry Pi: CHROME_PATH=/usr/bin/chromium npm run test:e2e   (E2E_SQL=0 skips the tests that need sql.js)
 ```
 
 Needs Node 22+ (the unit tests use the built-in `node:sqlite`).

@@ -4,6 +4,7 @@ import { SAMPLE_DIAGRAM } from '../core/diagram';
 import { DiagramEditor } from './DiagramView';
 import { useEffect, useMemo, useState } from 'react';
 import { isNumericColumn } from '../core/chartData';
+import { TAKEAWAY_TYPES } from '../core/takeaway';
 import { CHART_AGGS, WIDGET_TYPES } from '../core/types';
 import type { QueryResult, Widget, WidgetType } from '../core/types';
 import { useT } from '../i18n';
@@ -282,6 +283,37 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
               <select id="w-kv" className="select" dir="auto" value={w.y[0] ?? ''} onChange={(e) => set({ y: [e.target.value] })}>
                 {cols.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
+            </div>
+          )}
+
+          {TAKEAWAY_TYPES.has(w.type) && (
+            <label className="check">
+              <input type="checkbox" data-testid="w-takeaway" checked={!!w.takeaway} onChange={(e) => set({ takeaway: e.target.checked || undefined })} />
+              {t('widget.takeaway')}
+            </label>
+          )}
+
+          {w.type !== 'note' && w.type !== 'shape' && (
+            <div className="field">
+              <label className="label" htmlFor="w-help">{t('widget.help')}</label>
+              <input id="w-help" data-testid="w-help" className="input" dir="auto" value={w.help ?? ''} placeholder={t('widget.helpPh')} onChange={(e) => set({ help: e.target.value || undefined })} />
+            </div>
+          )}
+
+          {result && w.type === 'kpi' && (
+            <div className="field">
+              <label className="label" htmlFor="w-trend">{t('widget.trend')}</label>
+              <select id="w-trend" data-testid="w-trend" className="select" dir="auto" value={w.trend ?? ''} onChange={(e) => set({ trend: e.target.value || undefined })}>
+                <option value="">{t('widget.trendNone')}</option>
+                {cols.filter((c) => c !== w.y[0]).map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <div className="hint">{t('widget.trendHint')}</div>
+              {w.trend && (
+                <label className="check">
+                  <input type="checkbox" data-testid="w-lowerbetter" checked={!!w.lowerBetter} onChange={(e) => set({ lowerBetter: e.target.checked || undefined })} />
+                  {t('widget.lowerBetter')}
+                </label>
+              )}
             </div>
           )}
 

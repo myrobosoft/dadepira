@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "node --test e2e/*.e2e.mjs",
     "build:standalone": "npm run build && node scripts/make-standalone.mjs dist dist-standalone/dadepira.html",
     "build:pwa": "npm run build && node scripts/make-pwa.mjs dist",
     "build:desktop-web": "npm run build && node scripts/make-standalone.mjs dist dist-desktop/index.html",

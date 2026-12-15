@@ -3,7 +3,7 @@ import { saveItemHtml } from '../components/projectIO';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as RPointerEvent } from 'react';
 import { filterRows } from '../core/chartData';
-import { downloadText, safeFileName, toCsv } from '../core/exporters';
+import { downloadBytes, downloadText, safeFileName, toCsv } from '../core/exporters';
 import { GRID_COLS, applyRect, clampRect, findFreeSpot } from '../core/gridLayout';
 import { uid } from '../core/ids';
 import type { DashFilter, GridRect, Widget, WidgetType } from '../core/types';
@@ -14,15 +14,22 @@ import { Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { useSize } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
-import { askConfirm, deleteDashboard, duplicateDashboard, newDashboard, setActiveDashboard, updateDashboard, setView } from '../store/actions';
+import { askConfirm, toast, deleteDashboard, duplicateDashboard, newDashboard, setActiveDashboard, updateDashboard, setView } from '../store/actions';
 import { getState, useStore } from '../store/store';
 import { useQueryResults } from './useQueryResults';
+import { filterText } from '../core/filterLabel';
+import { canvasBytes, domToCanvas, pageBackground } from '../components/domImage';
+import { jpegToPdf } from '../core/imagePdf';
+import { TAKEAWAY_TYPES } from '../core/takeaway';
+import { dashboardSources } from '../core/dashInfo';
+import { WidgetHelp } from '../components/WidgetHelp';
 
 const GAP = 12;
 const ROW_H = 56;
 
 function blankWidget(type: WidgetType, rect: GridRect): Widget {
-  return { id: uid('w'), type, title: '', queryId: null, x: '', y: [], agg: 'sum', stacked: false, sort: 'none', limit: 0, rect };
+  // charts get the one-line summary by default (the author can switch it off in the widget editor)
+  return { id: uid('w'), type, title: '', queryId: null, x: '', y: [], agg: 'sum', stacked: false, sort: 'none', limit: 0, ...(TAKEAWAY_TYPES.has(type) ? { takeaway: true } : {}), rect };
 }
 
 export function DashboardView() {
@@ -35,11 +42,42 @@ export function DashboardView() {
   const [editor, setEditor] = useState<{ widget: Widget; isNew: boolean } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filterEd, setFilterEd] = useState<{ f: DashFilter | null } | null>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
   const [tableView, setTableView] = useState<Set<string>>(new Set());
 
   const queryIds = useMemo(() => (dash ? dash.widgets.map((w) => w.queryId) : []), [dash]);
   const uniqueIds = useMemo(() => [...new Set(queryIds.filter((x): x is string => !!x))], [queryIds]);
   const results = useQueryResults(uniqueIds);
+
+  const tables = useStore((s) => s.tables);
+  const lang = useStore((s) => s.lang);
+  const srcInfo = useMemo(() => dashboardSources(dash ?? { widgets: [] }, queries, tables), [dash, queries, tables]);
+  const calcAt = useMemo(() => Date.now(), [results]);
+  const stamp = (ms: number) => new Date(ms).toLocaleString(lang === 'fa' ? 'fa-IR' : undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+  const exportAs = async (kind: 'png' | 'pdf') => {
+    const el = exportRef.current;
+    if (!el || !dash || exporting) return;
+    setExporting(true);
+    try {
+      const c = await domToCanvas(el, {
+        scale: 2,
+        background: pageBackground(),
+        title: dash.name,
+        // the live page may scroll inside a fixed-height pane; the picture needs the whole grid
+        fixClone: (clone) => clone.querySelectorAll<HTMLElement>('.dash-grid-wrap').forEach((n) => { n.style.flex = 'none'; n.style.height = 'auto'; n.style.overflow = 'visible'; }),
+        fullHeight: (el) => el.scrollHeight,
+      });
+      const base = safeFileName(dash.name || 'dashboard');
+      if (kind === 'png') downloadBytes(`${base}.png`, await canvasBytes(c, 'image/png'), 'image/png');
+      else downloadBytes(`${base}.pdf`, jpegToPdf(await canvasBytes(c, 'image/jpeg'), Math.round(c.width / 2), Math.round(c.height / 2)), 'application/pdf');
+    } catch {
+      toast('error', t('dash.exportFail'));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (!dash) {
     return (
@@ -116,6 +154,8 @@ export function DashboardView() {
         <button className="btn ghost icon-only" title={t('dash.duplicate')} aria-label={t('dash.duplicate')} onClick={() => duplicateDashboard(dash.id, t('dash.copyName', { name: dash.name }))}><Icon name="copy" size={16} /></button>
         <button className="btn ghost icon-only" title={t('dash.delete')} aria-label={t('dash.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
         <div className="bar-group end">
+        <button className="btn" data-testid="dash-png" disabled={exporting || dash.widgets.length === 0} title={t('dash.pngHint')} onClick={() => void exportAs('png')}><Icon name="download" size={16} /> PNG</button>
+        <button className="btn" data-testid="dash-pdf" disabled={exporting || dash.widgets.length === 0} title={t('dash.pdfHint')} onClick={() => void exportAs('pdf')}><Icon name="download" size={16} /> PDF</button>
         <button className="btn" data-testid="dash-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('dashboard', dash.id)}><Icon name="globe" size={16} /> {t('export.html')}</button>
         <button className="btn" onClick={() => setFilterEd({ f: null })} disabled={dash.widgets.length === 0}><Icon name="filter" size={16} /> {t('filter.add')}</button>
         <button className={`btn${editing ? '' : ' primary'}`} onClick={() => setEditing((e) => !e)} aria-pressed={!editing}>
@@ -125,13 +165,14 @@ export function DashboardView() {
         </div>
       </div>
 
+      <div ref={exportRef} className="dash-export" data-testid="dash-export">
       {dash.filters.length > 0 && (
         <div className="filter-bar" data-testid="filter-bar">
           <Icon name="filter" size={14} />
           {dash.filters.map((f) => (
             <span className="filter-chip" key={f.id}>
               <button className="filter-chip-main" dir="auto" onClick={() => !f.sourceWidgetId && setFilterEd({ f })}>
-                <b>{f.column}</b>: {f.values.length > 2 ? `${f.values.slice(0, 2).join(', ')} +${f.values.length - 2}` : f.values.join(', ')}
+                <b>{f.column}</b>: {filterText(f, t)}
               </button>
               <button className="filter-chip-x" aria-label={t('filter.remove')} onClick={() => upd((d) => ({ ...d, filters: d.filters.filter((x) => x.id !== f.id) }))}><Icon name="x" size={12} /></button>
             </span>
@@ -160,6 +201,7 @@ export function DashboardView() {
           )}
           actions={(w) => (
             <>
+              <WidgetHelp widget={w} filterCount={dash.filters.filter((f) => !f.sourceWidgetId || f.sourceWidgetId !== w.id).length} />
               {w.type !== 'note' && w.type !== 'diagram' && w.type !== 'shape' && w.queryId && results.get(w.queryId)?.status === 'ok' && (
                 <button className="btn ghost icon-only sm" data-testid="widget-csv" title={t('widget.exportCsv')} aria-label={t('widget.exportCsv')} onClick={() => exportCsv(w)}><Icon name="download" size={14} /></button>
               )}
@@ -178,6 +220,21 @@ export function DashboardView() {
           )}
         />
       )}
+
+      {dash.widgets.length > 0 && (
+        <div className="dash-foot" data-testid="dash-foot">
+          {editing ? (
+            <input className="input" data-testid="dash-source" dir="auto" aria-label={t('dash.source')} placeholder={t('dash.sourcePh')} value={dash.source ?? ''} onChange={(e) => upd((d) => ({ ...d, source: e.target.value || undefined }))} />
+          ) : (
+            dash.source && <span dir="auto" data-testid="dash-foot-source"><b>{t('dash.footSource')}:</b> {dash.source}</span>
+          )}
+          {srcInfo.tables.length > 0 && <span dir="auto"><b>{t('dash.footTables')}:</b> {srcInfo.tables.join('، ')}</span>}
+          {srcInfo.importedAt && <span dir="auto" data-testid="dash-foot-imported"><b>{t('dash.footImported')}:</b> {stamp(srcInfo.importedAt)}</span>}
+          <span dir="auto" data-testid="dash-foot-calc"><b>{t('dash.footCalc')}:</b> {stamp(calcAt)}</span>
+        </div>
+      )}
+
+      </div>
 
       {expandedWidget && (
         <Modal title={expandedWidget.title} onClose={() => setExpanded(null)} wide>

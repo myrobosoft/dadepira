@@ -1,3 +1,4 @@
+import { inRange, resolveRange } from './dateRange';
 import type { Cell, ChartAgg, DashFilter, QueryResult, Widget } from './types';
 
 export const EMPTY_LABEL = '(empty)';
@@ -31,13 +32,13 @@ export function isNumericColumn(result: Pick<QueryResult, 'rows'>, col: number):
  * Applies global filters to a result. Filters on columns the result does not have are ignored,
  * and so are filters created by `selfId` (that widget shows the selection instead).
  */
-export function filterRows(result: Pick<QueryResult, 'columns' | 'rows'>, filters: DashFilter[], selfId?: string): Cell[][] {
+export function filterRows(result: Pick<QueryResult, 'columns' | 'rows'>, filters: DashFilter[], selfId?: string, today?: number): Cell[][] {
   const active = filters
-    .filter((f) => f.values.length > 0 && (selfId === undefined || f.sourceWidgetId !== selfId))
-    .map((f) => ({ idx: result.columns.indexOf(f.column), set: new Set(f.values) }))
+    .filter((f) => (f.range || f.values.length > 0) && (selfId === undefined || f.sourceWidgetId !== selfId))
+    .map((f) => ({ idx: result.columns.indexOf(f.column), set: f.range ? null : new Set(f.values), bounds: f.range ? resolveRange(f.range, today) : null }))
     .filter((f) => f.idx >= 0);
   if (active.length === 0) return result.rows;
-  return result.rows.filter((r) => active.every((f) => f.set.has(labelOf(r[f.idx]))));
+  return result.rows.filter((r) => active.every((f) => (f.bounds ? inRange(r[f.idx], f.bounds) : f.set!.has(labelOf(r[f.idx])))));
 }
 
 export function combine(values: number[], agg: ChartAgg): number {

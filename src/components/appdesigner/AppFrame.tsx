@@ -69,7 +69,7 @@ export function AppFrame({
       if (e.source !== ref.current?.contentWindow) return;
       const d = e.data as { sql?: string; dd?: string; id?: string; rid?: number; source?: string; values?: string[]; row?: number; col?: string; value?: string };
       if (!d || typeof d !== 'object') return;
-      const reply = (r: { ok: boolean; error?: string; columns?: string[]; rows?: unknown[][] }) => ref.current?.contentWindow?.postMessage({ dd: 'result', rid: d.rid, ...r }, '*');
+      const reply = (r: { ok: boolean; error?: string; fields?: string[]; warn?: boolean; columns?: string[]; rows?: unknown[][] }) => ref.current?.contentWindow?.postMessage({ dd: 'result', rid: d.rid, ...r }, '*');
       const app: AppDef = latest.current.app;
       const src = app.sources.find((s) => s.id === d.source);
       if (d.dd === 'ready') {
@@ -82,7 +82,7 @@ export function AppFrame({
       else if (d.dd === 'move' && typeof d.id === 'string') onMove?.(d as unknown as { id: string; parent?: string; col?: number; region?: string; index?: number });
       else if (d.dd === 'insert' && latest.current.live) {
         if (!src || src.kind !== 'table') return reply({ ok: false, error: 'Only tables can receive new rows.' });
-        reply(appInsertRow(src.ref, Array.isArray(d.values) ? d.values.map(String) : []));
+        reply(appInsertRow(src.ref, Array.isArray(d.values) ? d.values.map(String) : [], (d as { force?: boolean }).force === true));
       } else if (d.dd === 'update' && latest.current.live) {
         const data = latest.current.data[d.source ?? ''];
         const ci = data ? data.cols.indexOf(d.col ?? '') : -1;
