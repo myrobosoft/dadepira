@@ -1,6 +1,6 @@
 [package]
 name = "dadepira"
-version = "0.4.2"
+version = "0.4.3"
 license-file = "../LICENSE"
 description = "DadePira - offline data, dashboards and presentations"
 edition = "2021"

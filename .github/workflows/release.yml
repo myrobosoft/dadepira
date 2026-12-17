@@ -28,7 +28,7 @@ jobs:
         include:
           - { os: ubuntu-22.04, args: '' }
           - { os: windows-latest, args: '' }
-          - { os: macos-latest, args: '--target universal-apple-darwin' }
+          - { os: macos-15-intel, args: '--target universal-apple-darwin' }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
         with: { node-version: 22 }
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - if: matrix.os == 'ubuntu-22.04'

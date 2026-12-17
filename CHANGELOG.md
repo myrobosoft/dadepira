@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3 (2026-12-17)
+- Release workflow: the macOS job now runs on macos-15-intel (the Apple-silicon runners were not available for hours); the app is still built as a universal binary.
+
 
 ## 0.4.2 (2026-12-17)
 - "Update from source" (refresh a table from a newer file) now tells you how many of the new values break the table's own rules (repeated unique value, required, limits, lists…). The rows are kept, because the file is the source of truth and a half-updated table would be worse; the message points to Design… to see which.
