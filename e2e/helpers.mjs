@@ -56,9 +56,10 @@ export async function openProject(page, file) {
   await page.waitForTimeout(800);
 }
 
-/** Sidebar views in order: 0 Data, 1 Sheets, … 5 Presentations. Clicks the n-th. */
-export async function goView(page, n) {
-  const nb = await page.$$('.sidebar nav button');
-  await nb[n].click();
-  await page.waitForTimeout(800);
+/** Opens a sidebar view by its name (English or Persian), e.g. goView(page, /dashboard|داشبورد/i). Looking by name keeps the tests working when views are added or reordered. */
+export async function goView(page, name) {
+  for (const b of await page.$$('.sidebar nav button')) {
+    if (name.test(await b.innerText())) { await b.click(); await page.waitForTimeout(800); return; }
+  }
+  throw new Error(`no sidebar view matches ${name}`);
 }

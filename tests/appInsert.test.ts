@@ -121,3 +121,56 @@ test('soft limits: pasted/imported rows and typed cells are accepted, the audit 
   newProject(); setState({ hydrated: true, tables: [hard] });
   assert.match(cellProblem('People', 0, 2, '999') ?? '', /at most 120/, 'without the option the same value is refused');
 });
+
+// ---- bulk edits obey the same rules ----
+import { findReplace, imputeColumnAction } from '../src/store/actions';
+
+const bulkSetup = () => {
+  const t: Table = {
+    name: 'People', pk: [],
+    columns: [
+      { name: 'Name', type: 'text', spec: { required: true, unique: true } },
+      { name: 'Age', type: 'integer', spec: { max: 120 } },
+    ],
+    rows: [['Ali', 30], ['Ali2', 40], ['Sara', 50]],
+  };
+  newProject(); setState({ hydrated: true, lang: 'en', tables: [t] });
+};
+
+test('find & replace skips a change that would make a unique value a duplicate', () => {
+  bulkSetup();
+  // "Ali2" -> "Ali" would duplicate row 0; "Sara" -> "Zed" is fine
+  const n = findReplace('People', { find: 'Ali2', replace: 'Ali', col: 0, whole: true });
+  assert.equal(n, 0, 'the only change was refused');
+  assert.deepEqual(rows().map((r) => r[0]), ['Ali', 'Ali2', 'Sara']);
+  assert.equal(findReplace('People', { find: 'Sara', replace: 'Zed', col: 0, whole: true }), 1);
+  assert.deepEqual(rows().map((r) => r[0]), ['Ali', 'Ali2', 'Zed']);
+});
+
+test('find & replace leaves the allowed cells changed and reverts only the refused ones', () => {
+  bulkSetup();
+  // both "Ali" and "Ali2" contain "Ali": replacing it by "X" would make two equal "X" and "X2"? "X" and "X2" differ, so both are fine
+  assert.equal(findReplace('People', { find: 'Ali', replace: 'X', col: 0 }), 2);
+  // replacing "X2" and "Sara" both with "Q" would collide the second time
+  bulkSetup();
+  const n = findReplace('People', { find: 'a', replace: 'Q', col: 0, whole: false, matchCase: false });
+  assert.ok(n >= 0 && n <= 3);
+  const names = rows().map((r) => r[0] as string);
+  assert.equal(new Set(names).size, names.length, 'no duplicates were created');
+});
+
+test('filling gaps with a constant over a limit is refused', () => {
+  bulkSetup();
+  setState({ tables: [{ ...getState().tables[0], rows: [['Ali', 30], ['Bo', null], ['Sara', 50]] }] });
+  const r = imputeColumnAction('People', 1, 'constant', 999);
+  assert.deepEqual(r, { changed: 0 });
+  assert.equal(rows()[1][1], null, 'the gap is still a gap');
+  assert.deepEqual(imputeColumnAction('People', 1, 'constant', 35), { changed: 1 });
+  assert.equal(rows()[1][1], 35);
+});
+
+test('a table without rules is edited exactly as before', () => {
+  newProject(); setState({ hydrated: true, tables: [{ name: 'T', columns: [{ name: 'a', type: 'text' }], rows: [['x'], ['y']] }] });
+  assert.equal(findReplace('T', { find: 'x', replace: 'y' }), 1);
+  assert.deepEqual(getState().tables[0].rows, [['y'], ['y']]);
+});

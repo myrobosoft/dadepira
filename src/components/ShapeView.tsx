@@ -5,6 +5,7 @@ import { docShape, readShape, shapeImgHtml, writeShape } from '../core/shapeImg'
 import { FILL_FX, FILL_FX_NAMES, METALS, METAL_NAMES, shapeBody, SHAPE_GROUPS, SHAPE_NAMES, dashArray, isLine, lineHeads, shapePath } from '../core/shapes';
 import type { ArrangeOp, FillFx, MergeOp, MetalKind, ShapeStyle, ShapeType } from '../core/shapes';
 import { useSx } from './sheet/sxText';
+import { RibbonBtn } from './AppRibbon';
 
 /** A shape drawn as SVG filling its box. */
 export function ShapeView({ st, w, h }: { st: ShapeStyle; w: number; h: number }) {
@@ -177,9 +178,10 @@ export function ShapeArrange({ onArrange, canMergeNow, onMerge, onBreak, merged 
 }
 
 /** Shape button for rich-text editors (reports, forms): inserts at the cursor, double-click on a shape edits it. */
-export function ShapeTools({ host, getEditor, onSaved, disabled, testId }: { host: RefObject<HTMLElement | null>; getEditor: () => { getHtml(): string; setHtml(h: string): void } | null; onSaved: () => void; disabled?: boolean; testId: string }) {
+export function ShapeTools({ host, getEditor, onSaved, disabled, testId, ribbon }: { ribbon?: boolean; host: RefObject<HTMLElement | null>; getEditor: () => { getHtml(): string; setHtml(h: string): void } | null; onSaved: () => void; disabled?: boolean; testId: string }) {
   const s = useSx();
   const [menu, setMenu] = useState(false);
+  const [pop, setPop] = useState<{ top: number; start: number } | null>(null);
   const [edit, setEdit] = useState<{ img: HTMLImageElement; st: ShapeStyle } | null>(null);
   useEffect(() => {
     const el = host.current;
@@ -194,6 +196,7 @@ export function ShapeTools({ host, getEditor, onSaved, disabled, testId }: { hos
   });
   const insert = (type: ShapeType) => {
     setMenu(false);
+    setPop(null);
     const ed = getEditor();
     if (!ed) return;
     const html = shapeImgHtml(docShape(type));
@@ -204,10 +207,22 @@ export function ShapeTools({ host, getEditor, onSaved, disabled, testId }: { hos
   const change = (p: Partial<ShapeStyle>) => setEdit((cur) => { if (!cur) return cur; const st = { ...cur.st, ...p }; writeShape(cur.img, st); return { ...cur, st }; });
   return (
     <>
+      {ribbon ? (
+        <>
+          <RibbonBtn glyph="◇" label={s('Shapes', 'شکل‌ها')} data-testid={testId} disabled={disabled} aria-expanded={!!pop} onMouseDown={(e) => e.preventDefault()} onClick={(e) => { if (pop) { setPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); const rtl = document.documentElement.dir === 'rtl'; setPop({ top: r.bottom + 6, start: Math.max(8, Math.min(rtl ? window.innerWidth - r.right : r.left, window.innerWidth - 340)) }); }} />
+          {pop && (
+            <>
+              <div className="shape-veil" onMouseDown={(e) => { e.preventDefault(); setPop(null); }} />
+              <div className="shape-pop fixed" style={{ top: pop.top, insetInlineStart: pop.start }}><ShapeGallery onPick={insert} /></div>
+            </>
+          )}
+        </>
+      ) : (
       <span className="shape-menu-wrap">
         <button className="btn" data-testid={testId} disabled={disabled} aria-expanded={menu} onMouseDown={(e) => e.preventDefault()} onClick={() => setMenu((v) => !v)}>◇ {s('Shapes', 'شکل‌ها')}</button>
         {menu && <div className="shape-pop"><ShapeGallery onPick={insert} /></div>}
       </span>
+      )}
       {edit && (
         <Modal title={s('Format shape', 'قالب‌بندی شکل')} onClose={() => { setEdit(null); onSaved(); }} footer={<>
           <button className="btn danger" data-testid="docshape-del" onClick={() => { edit.img.remove(); setEdit(null); onSaved(); }}>{s('Delete', 'حذف')}</button>

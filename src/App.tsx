@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { keyOf } from './core/keys';
 import { PanelToggle, usePanelClasses } from './components/PanelToggle';
 import { ConfirmDialog, DropZone, Sidebar, Toasts, Topbar } from './components/Shell';
+import { Ribbon, RibbonProvider } from './components/AppRibbon';
 import { PrintDeck } from './components/PrintDeck';
 import { PrintForms } from './components/PrintForms';
 import { PasswordModal } from './components/PasswordModal';
@@ -70,12 +71,15 @@ export function App() {
       <div className={`app ${pc}`}>
         <PanelToggle id="nav" side="start" label={langNav === 'fa' ? 'جمع/باز کردن منوی کناری' : 'Toggle sidebar'} />
         <Sidebar />
+        <RibbonProvider>
         <div className="main">
           <Topbar />
+          <Ribbon />
           <main className="content">
             {hydrated && (view === 'data' ? <DataView /> : view === 'relations' ? <RelationsView /> : view === 'dashboard' ? <DashboardView /> : view === 'present' ? <PresentationView /> : view === 'report' ? <ReportView /> : view === 'forms' ? <FormView /> : view === 'apps' ? <AppView /> : view === 'sheets' ? <SheetView /> : view === 'surveys' ? <SurveyView /> : view === 'analysis' ? <AnalysisView /> : view === 'decision' ? <DecisionView /> : <QueryView />)}
           </main>
         </div>
+        </RibbonProvider>
       </div>
       )}
       <ImportModal />

@@ -35,6 +35,7 @@ import { pivot, transpose, unpivot } from '../core/reshape';
 import type { Agg } from '../core/reshape';
 import { addRiskAction, updateRisksAction, setTableCf, recordBudgetAction, updateTasksAction, addCheckinAction, recordResultsAction, setPlanSettingAction, addPlanItemAction, addDateColumnAction, applyClustersAction, snapshotTable, applyRecipeAction, setTableLink, commitRefresh, transformColumnAction, addReshaped, mergeColumnsAction, splitColumnAction, imputeColumnAction, treatOutliersAction, cleanColumnAction, deleteColumn, duplicateColumn, findReplace, moveColumn, pasteRows, removeDuplicateRows, renameColumn, toast } from '../store/actions';
 import { askConfirm, closeConfirm } from '../store/actions';
+import { getState } from '../store/store';
 
 const OP_NAMES: Record<FilterOp, [string, string]> = {
   contains: ['contains', 'شامل'], notContains: ['does not contain', 'شامل نباشد'], eq: ['equals', 'برابر'], neq: ['not equal', 'نابرابر'],
@@ -437,7 +438,7 @@ export function RecipeDialog({ table, onClose }: { table: Table; onClose: () => 
     if (!drafts.length) return;
     const d = drafts.find((x) => x.name.toLowerCase() === table.name.toLowerCase()) ?? drafts[0];
     const fresh = await draftToTableAsync(d, table.name);
-    const r = refreshTable(table, fresh, f.name);
+    const r = refreshTable(table, fresh, f.name, getState().tables.filter((x) => x.name !== table.name));
     commitRefresh(table.name, r.table);
     const bad = r.results.filter((x) => !x.ok).length;
     setLog({ title: f.name, res: r.results });
@@ -446,6 +447,7 @@ export function RecipeDialog({ table, onClose }: { table: Table; onClose: () => 
       r.added.length ? `${s('New columns', 'ستون‌های جدید')}: ${r.added.join('، ')}` : '',
       r.missing.length ? `${s('Missing from the file', 'در فایل نیست')}: ${r.missing.join('، ')}` : '',
       r.unreadable ? `${fmt(r.unreadable)} ${s('cells could not be read as the old type and were emptied', 'سلول با نوع قبلی خوانده نشد و خالی شد')}` : '',
+      r.violations ? `⚠ ${fmt(r.violations)} ${s("values break this table's rules (rows were kept; open Design… to see them)", 'مقدار قواعد این جدول را نقض می‌کند (ردیف‌ها نگه داشته شدند؛ برای دیدنشان «طراحی…» را باز کنید)')}` : '',
       bad ? `${fmt(bad)} ${s('steps skipped', 'مرحله رد شد')}` : '',
     ].filter(Boolean).join(' · '));
     toast('success', s('Table refreshed. One Undo reverts it.', 'جدول تازه شد. یک Undo آن را برمی‌گرداند.'));

@@ -9,7 +9,7 @@ export interface Raster { width: number; height: number; /** RGBA */ data: Uint8
 
 export type OmrError = 'no-markers' | 'no-qr' | 'wrong-survey' | 'not-a-form';
 export type BoxState = 'marked' | 'unsure' | 'empty';
-export interface OmrBoxRead { q: string; code: number; page: number; fill: number; /** longest span of ink as a share of the box side */ extent: number; /** share of the arc around the printed number that is inked (scales only): a circled number */ circled?: number; state: BoxState }
+export interface OmrBoxRead { q: string; code: number; page: number; fill: number; /** share of the ring just outside the printed frame that is inked: a circle drawn around the box */ around?: number; /** longest span of ink as a share of the box side */ extent: number; /** share of the arc around the printed number that is inked (scales only): a circled number */ circled?: number; state: BoxState }
 /** A write-in area cut out of the page: 8 pixels per millimetre, grey 0–255 (255 = paper). */
 export interface OmrCrop { q: string; w: number; h: number; gray: Uint8Array }
 export interface OmrPageRead {
@@ -321,6 +321,21 @@ function boxFill(bin: Uint8Array, w: number, h: number, H: Homography, cx: numbe
   return { fill: dark / tot, extent };
 }
 
+/** A box may also be circled from the outside: how much of the ring just outside its printed frame is inked. */
+export function aroundCover(bin: Uint8Array, w: number, h: number, H: Homography, cx: number, cy: number): number {
+  const at = (px: number, py: number) => { const p = applyH(H, px, py); const ix = Math.floor(p.x), iy = Math.floor(p.y); return ix < 0 || iy < 0 || ix >= w || iy >= h ? 0 : bin[iy * w + ix]; };
+  let hit = 0, tot = 0;
+  for (let a = 0; a < 360; a += 10) {
+    const sn = Math.sin((a * Math.PI) / 180), cs = Math.cos((a * Math.PI) / 180);
+    tot++;
+    if (AROUND_R.some((r) => at(cx + r * cs, cy - r * sn))) hit++;
+  }
+  return hit / tot;
+}
+export const AROUND_R = [3.3, 3.6, 3.9];
+/** Compared with the page's usual level (neighbouring print also touches the ring): a circle round the box covers most of it. */
+export const AROUND_MARKED = 0.45;
+export const AROUND_UNSURE = 0.28;
 export const RING_MARKED = 0.55;
 export const RING_UNSURE = 0.35;
 /** Scale numbers may be circled instead of ticking the box: how much of the arc around the printed number is inked. */
@@ -507,24 +522,28 @@ export function readOmrPage(img: Raster, sv: Survey, layouts: (lang: 'fa' | 'en'
   samp.sort((x, y) => x - y);
   const paper = samp[Math.floor(samp.length * 0.85)] || 255;
   const crops = cur.areas.filter((a) => a.page === payload.page).map((a) => cropArea(g, w, h, H!, paper, a));
-  const raw: { b: (typeof cur.boxes)[number]; fill: number; extent: number; circled?: number }[] = [];
+  const raw: { b: (typeof cur.boxes)[number]; fill: number; extent: number; circled?: number; around: number }[] = [];
   for (const b of cur.boxes) {
     if (b.page !== payload.page) continue;
     const { fill, extent } = boxFill(bin, w, h, H, b.cx, b.cy);
-    raw.push({ b, fill, extent, circled: b.ring ? ringCover(bin, w, h, H, b.ring.x, b.ring.y) : undefined });
+    raw.push({ b, fill, extent, circled: b.ring ? ringCover(bin, w, h, H, b.ring.x, b.ring.y) : undefined, around: aroundCover(bin, w, h, H, b.cx, b.cy) });
   }
   // Blur, low resolution or a skewed lens thicken the printed frame so every box looks a little inked: most boxes on a
   // page are empty, so the lower quartile of the fills is that "empty box" level and is taken off.
   const sorted = raw.map((r) => r.fill).sort((a, b) => a - b);
   const base = sorted.length >= 4 ? Math.min(0.16, sorted[Math.floor(sorted.length * 0.25)]) : 0;
-  const boxes: OmrBoxRead[] = raw.map(({ b, fill: f0, extent, circled }) => {
+  const aroundSorted = raw.map((r) => r.around).sort((a, b) => a - b);
+  const aroundBase = aroundSorted.length >= 4 ? aroundSorted[Math.floor(aroundSorted.length / 2)] : 0;
+  const boxes: OmrBoxRead[] = raw.map(({ b, fill: f0, extent, circled, around }) => {
     const fill = Math.max(0, f0 - base);
     let state = stateOf(fill, base > 0.02 ? 0 : extent);
+    if (around - aroundBase >= AROUND_MARKED) state = 'marked';
+    else if (around - aroundBase >= AROUND_UNSURE && state === 'empty') state = 'unsure';
     if (circled !== undefined) {
       if (circled >= RING_MARKED) state = 'marked';
       else if (circled >= RING_UNSURE && state === 'empty') state = 'unsure';
     }
-    return { q: b.q, code: b.code, page: b.page, fill, extent, circled, state };
+    return { q: b.q, code: b.code, page: b.page, fill, extent, circled, around, state };
   });
   const o = applyH(H, PAGE_W / 2, PAGE_H / 2), ox = applyH(H, PAGE_W / 2 + 10, PAGE_H / 2), oy = applyH(H, PAGE_W / 2, PAGE_H / 2 + 10);
   const pxPerMm = Math.sqrt(Math.abs((ox.x - o.x) * (oy.y - o.y) - (ox.y - o.y) * (oy.x - o.x))) / 10;

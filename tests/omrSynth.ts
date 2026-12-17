@@ -7,7 +7,7 @@ import { applyH, solveHomography } from '../src/core/omrRead';
 import type { Raster } from '../src/core/omrRead';
 
 const PPM = 10;
-export type MarkStyle = 'ringnum' | 'tick' | 'cross' | 'fill' | 'dot' | 'slash' | 'scribble' | 'bar' | 'circle';
+export type MarkStyle = 'ringnum' | 'tick' | 'cross' | 'fill' | 'dot' | 'slash' | 'scribble' | 'bar' | 'circle' | 'bigtick' | 'bigcross' | 'ringbox' | 'sloppytick' | 'tinytick' | 'checkbox' | 'strike';
 export function drawPage(sv: Survey, lay: OmrLayout, page: number, serial: number, ticks: Record<string, number[]> = {}, light = false, styleArg: MarkStyle | ((q: string) => MarkStyle) = 'tick'): { w: number; h: number; px: Uint8Array } {
   const w = PAGE_W * PPM, h = PAGE_H * PPM;
   const px = new Uint8Array(w * h).fill(255);
@@ -27,6 +27,13 @@ export function drawPage(sv: Survey, lay: OmrLayout, page: number, serial: numbe
       const style = typeof styleArg === 'function' ? styleArg(b.q) : styleArg;
       if (style === 'ringnum' && b.ring) { const m = 28; const ry = b.ring.y - b.cy; for (let k = 0; k < m; k++) { const a1 = (k / m) * 2 * Math.PI * 1.02, a2 = ((k + 1) / m) * 2 * Math.PI * 1.02; const w1 = 2.7 + 0.25 * Math.sin(a1 * 3), w2 = 2.7 + 0.25 * Math.sin(a2 * 3); seg(w1 * Math.cos(a1), ry + w1 * Math.sin(a1), w2 * Math.cos(a2), ry + w2 * Math.sin(a2), t); } }
       else      if (style === 'tick') { seg(-1.3, 0.1, -0.4, 1.3, t); seg(-0.4, 1.3, 1.6, -1.5, t); }
+      else if (style === 'bigtick') { seg(-1.5, 0.3, -0.5, 2.2, t); seg(-0.5, 2.2, 3.2, -3.4, t); }
+      else if (style === 'bigcross') { seg(-3, -3, 3, 3, t); seg(-3, 3, 3, -3, t); }
+      else if (style === 'ringbox') { const m = 32; for (let k = 0; k < m; k++) { const a1 = (k / m) * 2 * Math.PI * 1.04, a2 = ((k + 1) / m) * 2 * Math.PI * 1.04; const r1 = 3.5 + 0.3 * Math.sin(a1 * 2), r2 = 3.5 + 0.3 * Math.sin(a2 * 2); seg(r1 * Math.cos(a1), r1 * Math.sin(a1), r2 * Math.cos(a2), r2 * Math.sin(a2), t); } }
+      else if (style === 'sloppytick') { seg(0.4, -0.2, 1.3, 1.1, t); seg(1.3, 1.1, 3.4, -2.2, t); }
+      else if (style === 'tinytick') { seg(-0.7, 0.1, -0.2, 0.8, t); seg(-0.2, 0.8, 0.9, -0.8, t); }
+      else if (style === 'checkbox') { seg(-1.4, -0.2, -0.4, 1.0, t); seg(-0.4, 1.0, 2.2, -2.6, t); }
+      else if (style === 'strike') { seg(-3.2, 0, 3.2, 0, t); }
       else if (style === 'cross') { seg(-1.5, -1.5, 1.5, 1.5, t); seg(-1.5, 1.5, 1.5, -1.5, t); }
       else if (style === 'fill') rect(b.cx - 1.8, b.cy - 1.8, 3.6, 3.6, 30);
       else if (style === 'dot') seg(-0.2, -0.2, 0.2, 0.2, 1.3);

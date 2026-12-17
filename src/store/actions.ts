@@ -34,7 +34,7 @@ import { chartEl, makeSlide } from '../core/slides';
 import { suggestRelations } from '../core/relations';
 import { buildMasterDetailForm } from '../core/masterDetail';
 import { hasIntegrity, orphanErrors, planDelete, planKeyChange } from '../core/integrity';
-import { admitRows, auditTable, checkRow, checkValue, describeError, dropFromDesign, fillRow, hardErrors, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
+import { admitRows, auditTable, checkRow, checkValue, describeError, dropFromDesign, fillRow, hardErrors, hasDesign, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
 import { appendPasted, cleanColumn, dedupeRows, deleteColumnIn, duplicateColumnIn, moveColumnIn, renameColumnIn, replaceIn } from '../core/dataTools';
 import type { CleanOp, FindOpts } from '../core/dataTools';
 import type { ProjectSnapshot } from '../core/storage';
@@ -198,6 +198,33 @@ function mapTable(name: string, fn: (t: Table) => Table): void {
 }
 
 /** admitRows plus referential integrity: rows whose key has no parent are refused too (reported in one toast). */
+/**
+ * Bulk edits of existing cells (find & replace, clean, fill gaps, outliers) obey the table rules like typing a value does:
+ * a change that would break a rule (or point at a missing parent row) is left out, and the user is told how many.
+ */
+function guardEdits(t: Table, rows: Cell[][]): { rows: Cell[][]; skipped: number } {
+  const st = getState();
+  const rel = st.relations;
+  const guardRel = hasIntegrity(rel);
+  if (!hasDesign(t) && !guardRel) return { rows, skipped: 0 };
+  const fa = st.lang === 'fa';
+  const fk = new Set(rel.filter((r) => r.fromTable === t.name).map((r) => r.fromColumn));
+  const out = rows.map((r) => r.slice());
+  let skipped = 0;
+  for (let i = 0; i < out.length; i++) {
+    for (let j = 0; j < t.columns.length; j++) {
+      const old = t.rows[i]?.[j] ?? null;
+      const nv = out[i][j];
+      if (nv === old) continue;
+      let bad = hardErrors(checkValue(t, j, nv, i, st.tables, out)).length > 0;
+      if (!bad && guardRel && fk.has(t.columns[j].name)) bad = orphanErrors(st.tables, rel, t.name, out[i], fa).length > 0;
+      if (bad) { out[i][j] = old; skipped++; }
+    }
+  }
+  if (skipped) toast('error', fa ? `${skipped} تغییر اعمال نشد چون قواعد جدول را می‌شکست.` : `${skipped} change(s) were not applied because they would break the table's rules.`, 6000);
+  return { rows: out, skipped };
+}
+
 function admitChecked(t: Table, incoming: Cell[][]): ReturnType<typeof admitRows> {
   const adm = admitRows(t, incoming, getState().tables);
   const rel = getState().relations;
@@ -288,8 +315,33 @@ export function upsertTable(t: Table): string {
   return t.name;
 }
 
-/** Writes one questionnaire row typed from a paper form: replaces row `index`, or appends when it is null. One undo step. Returns the row index. */
+/** Whether a survey answer row may be saved: the table's own rules (required, unique, limits…) and the relations. Returns the reason in the current language, or null when it is fine. Soft ("only warn") limits do not stop a paper form being entered. */
+export function checkSurveyRow(table: string, index: number | null, cells: Cell[]): string | null {
+  const st = getState();
+  const t = st.tables.find((x) => x.name === table);
+  if (!t) return null;
+  const fa = st.lang === 'fa';
+  const row = t.columns.map((c, i) => {
+    const v = coerce(cells[i] === undefined ? null : cells[i], c.type);
+    return v === undefined ? (cells[i] ?? null) : v;
+  });
+  const editing = index !== null && index >= 0 && index < t.rows.length;
+  if (!editing) {
+    const adm = admitRows(t, [row], st.tables);
+    if (adm.refused.length) return adm.refused[0].errors.filter((e) => !e.soft).map((e) => describeError(t, e, fa)).join(' · ') || null;
+    if (hasIntegrity(st.relations)) {
+      const orphan = orphanErrors(st.tables, st.relations, table, adm.rows[0], fa);
+      if (orphan.length) return orphan.join(' · ');
+    }
+    return null;
+  }
+  const errs = hardErrors(checkRow(t, row, index, st.tables));
+  return errs.length ? errs.map((e) => describeError(t, e, fa)).join(' · ') : null;
+}
+
+/** Saves one survey answer row (new when `index` is null). Returns the row number, or -1 when the table's rules refuse it (callers check with checkSurveyRow first to show the reason). */
 export function saveSurveyRow(table: string, index: number | null, cells: Cell[]): number {
+  if (checkSurveyRow(table, index, cells)) return -1;
   let at = 0;
   let isNew = false;
   mapTable(table, (tb) => {
@@ -303,7 +355,9 @@ export function saveSurveyRow(table: string, index: number | null, cells: Cell[]
     }
     at = tb.rows.length;
     isNew = true;
-    return { ...tb, rows: [...tb.rows, row] };
+    // defaults and autonumbers of the table design are filled in, as when typing into the table
+    const adm = admitRows(tb, [row], getState().tables);
+    return { ...tb, rows: [...tb.rows, adm.rows[0] ?? row] };
   });
   if (isNew) void afterRecordAdded(table, getState().tables.find((x) => x.name === table)?.rows[at] ?? []);
   return at;
@@ -425,9 +479,10 @@ export function cleanColumnAction(table: string, col: number, op: CleanOp): numb
   const t = getState().tables.find((x) => x.name === table);
   if (!t) return 0;
   const r = cleanColumn(t, col, op);
-  if (r.changed) mapTable(table, (tb) => ({ ...tb, rows: r.rows }));
+  const g = r.changed ? guardEdits(t, r.rows) : { rows: r.rows, skipped: 0 };
+  if (r.changed && g.skipped < r.changed) mapTable(table, (tb) => ({ ...tb, rows: g.rows }));
   recorder.push({ k: 'clean', col: t.columns[col].name, op });
-  return r.changed;
+  return r.changed - g.skipped;
 }
 
 export function imputeColumnAction(table: string, col: number, method: ImputeMethod, constant?: Cell): { changed: number } | { error: string } {
@@ -435,9 +490,10 @@ export function imputeColumnAction(table: string, col: number, method: ImputeMet
   if (!t) return { error: 'no_table' };
   const r = imputeColumn(t, col, method, constant);
   if ('error' in r) return r;
-  if (r.changed) mapTable(table, (tb) => ({ ...tb, rows: r.rows }));
+  const g = r.changed ? guardEdits(t, r.rows) : { rows: r.rows, skipped: 0 };
+  if (r.changed && g.skipped < r.changed) mapTable(table, (tb) => ({ ...tb, rows: g.rows }));
   recorder.push({ k: 'impute', col: t.columns[col].name, method, constant: constant === undefined ? null : constant });
-  return { changed: r.changed };
+  return { changed: r.changed - g.skipped };
 }
 
 export function treatOutliersAction(table: string, col: number, method: OutlierMethod, k: number, action: OutlierAction): number {
@@ -446,9 +502,11 @@ export function treatOutliersAction(table: string, col: number, method: OutlierM
   const info = findOutliers(t, col, method, k);
   if (!info || !info.indices.length) return 0;
   const r = treatOutliers(t, col, info, action);
-  mapTable(table, (tb) => ({ ...tb, rows: r.rows }));
+  // removing rows is not a cell edit; only the replace-by-value actions are guarded
+  const g = r.rows.length === t.rows.length ? guardEdits(t, r.rows) : { rows: r.rows, skipped: 0 };
+  mapTable(table, (tb) => ({ ...tb, rows: g.rows }));
   recorder.push({ k: 'outliers', col: t.columns[col].name, method, kk: k, action });
-  return r.changed;
+  return r.changed - g.skipped;
 }
 
 export function splitColumnAction(table: string, col: number, o: SplitOptions): { parts: number } | { error: string } {
@@ -653,8 +711,10 @@ export function findReplace(table: string, o: FindOpts): number {
   const t = getState().tables.find((x) => x.name === table);
   if (!t) return 0;
   const r = replaceIn(t, o);
-  if (r.changed) mapTable(table, (tb) => ({ ...tb, rows: r.rows }));
-  return r.changed;
+  if (!r.changed) return 0;
+  const g = guardEdits(t, r.rows);
+  if (g.skipped < r.changed) mapTable(table, (tb) => ({ ...tb, rows: g.rows }));
+  return r.changed - g.skipped;
 }
 
 export function pasteRows(table: string, grid: string[][]): { added: number; bad: number } {

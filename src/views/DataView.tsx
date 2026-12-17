@@ -13,6 +13,7 @@ import { displayCell } from '../core/typeDetect';
 import { baseName, bestKeyColumn, fileToDataUrl } from '../core/imageData';
 import type { Cell, ColType, Table } from '../core/types';
 import { Icon } from '../components/Icon';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { Modal, TypeSelect } from '../components/ui';
 import { TableDesigner } from '../components/TableDesigner';
 import { TableDesignDialog } from '../components/TableDesignDialog';
@@ -420,56 +421,63 @@ function Datasheet({ table }: { table: Table }) {
           />
         </div>
         <span className="spacer" />
-        {table.columns.some((c) => c.type === 'image') && (
-          <>
-            <input ref={photosRef} type="file" accept="image/*" multiple hidden data-testid="photos-input" onChange={onPhotos} />
-            <button className="btn sm" data-testid="photos-bulk" onClick={() => photosRef.current?.click()} title={t('img.bulkHint')}>
-              <Icon name="upload" size={15} />
-              {t('img.bulk')}
-            </button>
-          </>
-        )}
-        <button className="btn sm" onClick={onAddRow}>
-          <Icon name="rowPlus" size={15} />
-          {t('sheet.addRow')}
-        </button>
-        <button className="btn sm" data-testid="data-undo" disabled={depth.undo === 0} title="Ctrl+Z" aria-label={sx('Undo', 'واگرد')} onClick={() => undoData()}>↶ {sx('Undo', 'واگرد')}</button>
-        <button className="btn sm" data-testid="data-redo" disabled={depth.redo === 0} title="Ctrl+Y" aria-label={sx('Redo', 'ازنو')} onClick={() => redoData()}>↷</button>
-        <button className="btn sm" data-testid="data-filter" onClick={() => setAddingFilter(0)}>{sx('Filter', 'فیلتر')}</button>
-        <button className="btn sm" data-testid="data-fr" onClick={() => setFrOpen(true)}>{sx('Find & replace', 'جایگزینی')}</button>
-        <button className="btn sm" data-testid="data-recipe" onClick={() => setRcOpen(true)}>{recState.on ? `● ${sx('Recording', 'در حال ضبط')} (${recState.steps.length})` : sx('Recipes…', 'دستورکار…')}</button>
-        {hasBudget && <button className="btn sm" data-testid="data-budget" onClick={() => setBeOpen(true)}>{sx('Monthly actuals…', 'عملکرد ماهانه…')}</button>}
-        {hasRisk && <button className="btn sm" data-testid="data-risk" onClick={() => setRkOpen(true)}>{sx('Risks…', 'ریسک‌ها…')}</button>}
-        {hasTasks && <button className="btn sm" data-testid="data-taskprog" onClick={() => setTpOpen(true)}>{sx('Update progress…', 'به‌روزرسانی پیشرفت…')}</button>}
-        {hasOkr && <button className="btn sm" data-testid="data-checkin" onClick={() => setCkOpen(true)}>{sx('Check-in…', 'ثبت پیشرفت…')}</button>}
-        {hasPlan && <button className="btn sm" data-testid="data-results" onClick={() => setResOpen(true)}>{sx('Monthly results…', 'نتایج ماهانه…')}</button>}
-        {hasPlan && <button className="btn sm" data-testid="data-planitem" onClick={() => setPiOpen(true)}>{sx('Plan item…', 'قلم برنامه…')}</button>}
-        <button className="btn sm" data-testid="data-colors" onClick={() => setClOpen(true)}>{sx('Colours…', 'رنگ‌ها…')}</button>
-        {hasMd && <button className="btn sm" data-testid="data-masterdetail" onClick={() => setMdOpen(true)}>{sx('Master–detail…', 'اصلی–جزئی…')}</button>}
-        <button className="btn sm" data-testid="data-design" onClick={() => setDsOpen(true)}>{hasDesign(table) ? '● ' : ''}{sx('Design…', 'طراحی…')}</button>
-        <button className="btn sm" data-testid="data-validate" onClick={() => setVdOpen(true)}>{sx('Validate…', 'اعتبارسنجی…')}</button>
-        <button className="btn sm" data-testid="data-versions" onClick={() => setVerOpen(true)}>{sx('Versions…', 'نسخه‌ها…')}</button>
-        <button className="btn sm" data-testid="data-reshape" onClick={() => setRsOpen(true)}>{sx('Reshape…', 'تغییر شکل…')}</button>
-        <button className="btn sm" data-testid="data-paste" onClick={() => setPasteOpen(true)}>{sx('Paste rows', 'چسباندن سطر')}</button>
-        <button className="btn sm" data-testid="data-dedupe" onClick={() => dedupeAction(table, sx, fmt)}>{sx('Remove duplicates', 'حذف تکراری‌ها')}</button>
         {picked.size > 0 && (
           <>
             <button className="btn sm" data-testid="rows-dup" onClick={() => { duplicateRows(table.name, [...picked]); setPicked(new Set()); }}>{sx(`Duplicate ${picked.size}`, `کپی ${fmt(picked.size)} سطر`)}</button>
             <button className="btn sm danger" data-testid="rows-del" onClick={() => askConfirm({ title: sx('Delete rows', 'حذف سطرها'), message: sx(`Delete ${picked.size} selected rows?`, `${fmt(picked.size)} سطر انتخاب‌شده حذف شود؟`), confirmLabel: sx('Delete', 'حذف'), danger: true, onConfirm: () => { closeConfirm(); deleteRows(table.name, [...picked]); } })}>{sx(`Delete ${picked.size}`, `حذف ${fmt(picked.size)} سطر`)}</button>
           </>
         )}
-        <button className="btn sm" onClick={() => exportTable('csv')}>
-          <Icon name="download" size={15} />
-          CSV
-        </button>
-        <button className="btn sm" onClick={() => exportTable('json')}>
-          <Icon name="download" size={15} />
-          JSON
-        </button>
-        <button className="btn sm" data-testid="table-sql" onClick={() => setSqlOpen(true)}>
-          <Icon name="download" size={15} />
-          SQL
-        </button>
+        {table.columns.some((c) => c.type === 'image') && <input ref={photosRef} type="file" accept="image/*" multiple hidden data-testid="photos-input" onChange={onPhotos} />}
+        <RibbonTab id="data-home" label={sx('Table', 'جدول')} order={10}>
+          <RibbonGroup label={sx('Rows', 'سطرها')}>
+            <RibbonBtn icon="rowPlus" label={t('sheet.addRow')} onClick={onAddRow} />
+            <RibbonBtn icon="copy" label={sx('Paste rows', 'چسباندن سطر')} data-testid="data-paste" onClick={() => setPasteOpen(true)} />
+            {table.columns.some((c) => c.type === 'image') && <RibbonBtn icon="upload" label={t('img.bulk')} data-testid="photos-bulk" title={t('img.bulkHint')} onClick={() => photosRef.current?.click()} />}
+          </RibbonGroup>
+          <RibbonGroup label={sx('Edit', 'ویرایش')}>
+            <RibbonBtn glyph="↶" label={sx('Undo', 'واگرد')} data-testid="data-undo" disabled={depth.undo === 0} title="Ctrl+Z" onClick={() => undoData()} />
+            <RibbonBtn glyph="↷" label={sx('Redo', 'ازنو')} data-testid="data-redo" disabled={depth.redo === 0} title="Ctrl+Y" onClick={() => redoData()} />
+            <RibbonBtn icon="search" label={sx('Find & replace', 'جایگزینی')} data-testid="data-fr" onClick={() => setFrOpen(true)} />
+          </RibbonGroup>
+          <RibbonGroup label={sx('View', 'نمایش')}>
+            <RibbonBtn icon="filter" label={sx('Filter', 'فیلتر')} data-testid="data-filter" onClick={() => setAddingFilter(0)} />
+            <RibbonBtn icon="palette" label={sx('Colours…', 'رنگ‌ها…')} data-testid="data-colors" onClick={() => setClOpen(true)} />
+          </RibbonGroup>
+        </RibbonTab>
+        <RibbonTab id="data-clean" label={sx('Clean', 'پاک‌سازی')} order={20}>
+          <RibbonGroup label={sx('Fix the data', 'درست‌کردن داده')}>
+            <RibbonBtn icon="layers" label={sx('Remove duplicates', 'حذف تکراری‌ها')} data-testid="data-dedupe" onClick={() => dedupeAction(table, sx, fmt)} />
+            <RibbonBtn icon="check" label={sx('Validate…', 'اعتبارسنجی…')} data-testid="data-validate" onClick={() => setVdOpen(true)} />
+            <RibbonBtn icon="pivot" label={sx('Reshape…', 'تغییر شکل…')} data-testid="data-reshape" onClick={() => setRsOpen(true)} />
+          </RibbonGroup>
+          <RibbonGroup label={sx('Repeat later', 'تکرار برای بعد')}>
+            <RibbonBtn icon="reset" label={recState.on ? `● ${sx('Recording', 'در حال ضبط')} (${recState.steps.length})` : sx('Recipes…', 'دستورکار…')} data-testid="data-recipe" onClick={() => setRcOpen(true)} />
+          </RibbonGroup>
+        </RibbonTab>
+        <RibbonTab id="data-design" label={sx('Design', 'طراحی')} order={30}>
+          <RibbonGroup label={sx('Table', 'جدول')}>
+            <RibbonBtn icon="edit" label={`${hasDesign(table) ? '● ' : ''}${sx('Design…', 'طراحی…')}`} data-testid="data-design" onClick={() => setDsOpen(true)} />
+            <RibbonBtn icon="clock" label={sx('Versions…', 'نسخه‌ها…')} data-testid="data-versions" onClick={() => setVerOpen(true)} />
+            {hasMd && <RibbonBtn icon="relations" label={sx('Master–detail…', 'اصلی–جزئی…')} data-testid="data-masterdetail" onClick={() => setMdOpen(true)} />}
+          </RibbonGroup>
+          {(hasBudget || hasRisk || hasTasks || hasOkr || hasPlan) && (
+            <RibbonGroup label={sx('Plans and follow-up', 'برنامه و پیگیری')}>
+              {hasBudget && <RibbonBtn icon="kpi" label={sx('Monthly actuals…', 'عملکرد ماهانه…')} data-testid="data-budget" onClick={() => setBeOpen(true)} />}
+              {hasRisk && <RibbonBtn icon="alert" label={sx('Risks…', 'ریسک‌ها…')} data-testid="data-risk" onClick={() => setRkOpen(true)} />}
+              {hasTasks && <RibbonBtn icon="check" label={sx('Update progress…', 'به‌روزرسانی پیشرفت…')} data-testid="data-taskprog" onClick={() => setTpOpen(true)} />}
+              {hasOkr && <RibbonBtn icon="kpi" label={sx('Check-in…', 'ثبت پیشرفت…')} data-testid="data-checkin" onClick={() => setCkOpen(true)} />}
+              {hasPlan && <RibbonBtn icon="chartBar" label={sx('Monthly results…', 'نتایج ماهانه…')} data-testid="data-results" onClick={() => setResOpen(true)} />}
+              {hasPlan && <RibbonBtn icon="note" label={sx('Plan item…', 'قلم برنامه…')} data-testid="data-planitem" onClick={() => setPiOpen(true)} />}
+            </RibbonGroup>
+          )}
+        </RibbonTab>
+        <RibbonTab id="data-export" label={sx('Export', 'خروجی')} order={40}>
+          <RibbonGroup label={sx('Save this table as', 'ذخیرهٔ این جدول به‌صورت')}>
+            <RibbonBtn icon="download" label="CSV" onClick={() => exportTable('csv')} />
+            <RibbonBtn icon="download" label="JSON" onClick={() => exportTable('json')} />
+            <RibbonBtn icon="download" label="SQL" data-testid="table-sql" onClick={() => setSqlOpen(true)} />
+          </RibbonGroup>
+        </RibbonTab>
         {sqlOpen && <SqlExportDialog only={table.name} onClose={() => setSqlOpen(false)} />}
         {mdOpen && <MasterDetailDialog table={table.name} onClose={() => setMdOpen(false)} />}
         {dsOpen && <TableDesignDialog table={table} onClose={() => setDsOpen(false)} />}

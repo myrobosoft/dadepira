@@ -12,6 +12,8 @@ import { DEFAULT_SIZE, WidgetEditor, autoColumns } from '../components/WidgetEdi
 import { FilterModal } from '../components/FilterModal';
 import { Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { useSx } from '../components/sheet/sxText';
 import { useSize } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
 import { askConfirm, toast, deleteDashboard, duplicateDashboard, newDashboard, setActiveDashboard, updateDashboard, setView } from '../store/actions';
@@ -34,6 +36,7 @@ function blankWidget(type: WidgetType, rect: GridRect): Widget {
 
 export function DashboardView() {
   const t = useT();
+  const sx = useSx();
   const dashboards = useStore((s) => s.dashboards);
   const activeId = useStore((s) => s.activeDashboardId);
   const queries = useStore((s) => s.queries);
@@ -153,17 +156,24 @@ export function DashboardView() {
         <button className="btn ghost icon-only" title={t('dash.new')} aria-label={t('dash.new')} onClick={() => newDashboard(t('dash.defaultName', { n: dashboards.length + 1 }))}><Icon name="plus" size={16} /></button>
         <button className="btn ghost icon-only" title={t('dash.duplicate')} aria-label={t('dash.duplicate')} onClick={() => duplicateDashboard(dash.id, t('dash.copyName', { name: dash.name }))}><Icon name="copy" size={16} /></button>
         <button className="btn ghost icon-only" title={t('dash.delete')} aria-label={t('dash.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
-        <div className="bar-group end">
-        <button className="btn" data-testid="dash-png" disabled={exporting || dash.widgets.length === 0} title={t('dash.pngHint')} onClick={() => void exportAs('png')}><Icon name="download" size={16} /> PNG</button>
-        <button className="btn" data-testid="dash-pdf" disabled={exporting || dash.widgets.length === 0} title={t('dash.pdfHint')} onClick={() => void exportAs('pdf')}><Icon name="download" size={16} /> PDF</button>
-        <button className="btn" data-testid="dash-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('dashboard', dash.id)}><Icon name="globe" size={16} /> {t('export.html')}</button>
-        <button className="btn" onClick={() => setFilterEd({ f: null })} disabled={dash.widgets.length === 0}><Icon name="filter" size={16} /> {t('filter.add')}</button>
-        <button className={`btn${editing ? '' : ' primary'}`} onClick={() => setEditing((e) => !e)} aria-pressed={!editing}>
-          <Icon name={editing ? 'eye' : 'edit'} size={16} /> {editing ? t('dash.view') : t('dash.editMode')}
-        </button>
-        {editing && <button className="btn primary" onClick={addWidget} data-testid="add-widget"><Icon name="plus" size={16} /> {t('widget.add')}</button>}
-        </div>
       </div>
+
+      <RibbonTab id="dash-home" label={sx('Dashboard', 'داشبورد')} order={10}>
+        <RibbonGroup label={sx('Mode', 'حالت')}>
+          <RibbonBtn icon={editing ? 'eye' : 'edit'} label={editing ? t('dash.view') : t('dash.editMode')} aria-pressed={!editing} className={!editing ? 'primary' : ''} onClick={() => setEditing((e) => !e)} data-testid="dash-mode" />
+        </RibbonGroup>
+        <RibbonGroup label={sx('Add', 'افزودن')}>
+          {editing && <RibbonBtn icon="plus" label={t('widget.add')} className="primary" data-testid="add-widget" onClick={addWidget} />}
+          <RibbonBtn icon="filter" label={t('filter.add')} data-testid="dash-filter-add" disabled={dash.widgets.length === 0} onClick={() => setFilterEd({ f: null })} />
+        </RibbonGroup>
+      </RibbonTab>
+      <RibbonTab id="dash-output" label={sx('Output', 'خروجی')} order={20}>
+        <RibbonGroup label={sx('Save as', 'ذخیره به‌صورت')}>
+          <RibbonBtn icon="download" label="PNG" data-testid="dash-png" disabled={exporting || dash.widgets.length === 0} title={t('dash.pngHint')} onClick={() => void exportAs('png')} />
+          <RibbonBtn icon="download" label="PDF" data-testid="dash-pdf" disabled={exporting || dash.widgets.length === 0} title={t('dash.pdfHint')} onClick={() => void exportAs('pdf')} />
+          <RibbonBtn icon="globe" label={t('export.html')} data-testid="dash-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('dashboard', dash.id)} />
+        </RibbonGroup>
+      </RibbonTab>
 
       <div ref={exportRef} className="dash-export" data-testid="dash-export">
       {dash.filters.length > 0 && (

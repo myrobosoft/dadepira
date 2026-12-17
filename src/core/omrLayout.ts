@@ -79,8 +79,8 @@ function wrap(text: string, pt: number, maxW: number): string[] {
 }
 
 const T = {
-  en: { one: 'Tick one answer', many: 'Tick all that apply', scale: (a: number, b: number) => `Tick one number from ${a} to ${b}`, nps: '0 = not at all likely, 10 = extremely likely', num: 'Write a number (typed in later)', text: 'Write your answer (typed in later)', page: 'Page', of: 'of', no: 'Form no.', tickHow: 'Mark boxes with a clear tick or fill: ✓ ✗ ■' },
-  fa: { one: 'یک گزینه را علامت بزنید', many: 'همهٔ موارد مرتبط را علامت بزنید', scale: (a: number, b: number) => `یک عدد از ${a} تا ${b} را علامت بزنید`, nps: '۰ = اصلاً، ۱۰ = حتماً', num: 'یک عدد بنویسید (بعداً تایپ می‌شود)', text: 'پاسخ خود را بنویسید (بعداً تایپ می‌شود)', page: 'صفحه', of: 'از', no: 'شمارهٔ فرم', tickHow: 'خانه‌ها را با ✓ ✗ یا پُر کردن علامت بزنید' },
+  en: { one: 'Tick one answer', many: 'Tick all that apply', scale: (a: number, b: number) => `Tick one number from ${a} to ${b}`, nps: '0 = not at all likely, 10 = extremely likely', num: 'Write a number (typed in later)', text: 'Write your answer (typed in later)', page: 'Page', of: 'of', no: 'Form no.', tickHow: 'Mark each box clearly: tick ✓, cross ✗, fill ■, or draw a circle round it' },
+  fa: { one: 'یک گزینه را علامت بزنید', many: 'همهٔ موارد مرتبط را علامت بزنید', scale: (a: number, b: number) => `یک عدد از ${a} تا ${b} را علامت بزنید`, nps: '۰ = اصلاً، ۱۰ = حتماً', num: 'یک عدد بنویسید (بعداً تایپ می‌شود)', text: 'پاسخ خود را بنویسید (بعداً تایپ می‌شود)', page: 'صفحه', of: 'از', no: 'شمارهٔ فرم', tickHow: 'خانه را روشن علامت بزنید: تیک ✓، ضربدر ✗، پُر کردن ■ یا دور آن دایره بکشید' },
 };
 export const omrTexts = T;
 

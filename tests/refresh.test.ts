@@ -44,3 +44,12 @@ test('unlink removes the link; JSON round trip keeps it', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(l)), l);
   assert.equal(unlink(l).link, undefined);
 });
+
+test('refresh counts the new values that break the table\'s own rules and keeps the rows', () => {
+  const ruled: Table = { name: 'sales', columns: [{ name: 'city', type: 'text', spec: { unique: true, required: true } }, { name: 'qty', type: 'integer', spec: { min: 0, max: 100 } }], rows: [['Tehran', 1]] };
+  const fresh: Table = { name: 'f', columns: [{ name: 'city', type: 'text' }, { name: 'qty', type: 'integer' }], rows: [['Tehran', 5], ['Tehran', 7], ['Shiraz', 500], [null, 3]] };
+  const r = refreshTable(ruled, fresh);
+  assert.equal(r.table.rows.length, 4, 'nothing is thrown away');
+  assert.equal(r.violations, 4, 'the repeated city (twice), the quantity over 100 and the empty required city');
+  assert.equal(refreshTable(old, { name: 'f', columns: [{ name: 'city', type: 'text' }, { name: 'qty', type: 'integer' }], rows: [['A', 1]] }).violations, 0, 'a table without rules reports none');
+});

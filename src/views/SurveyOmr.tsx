@@ -10,7 +10,7 @@ import { parseEntry, scaleRange } from '../core/survey';
 import type { Survey, SurveyQuestion } from '../core/survey';
 import type { Cell, Table } from '../core/types';
 import { useFmt } from '../i18n';
-import { saveSurveyRow, toast, updateSurvey } from '../store/actions';
+import { checkSurveyRow, saveSurveyRow, toast, updateSurvey } from '../store/actions';
 
 export interface OmrFile { name: string; url: string }
 export interface OmrRow { serial: number; form: OmrForm; files: OmrFile[]; saved: boolean }
@@ -147,23 +147,26 @@ export function OmrReader({ sv, tt, opts, entered, onOpen, onClose }: {
   /** Doubts that are still open: answers the person has corrected, or a form they marked as checked, no longer count. */
   const openFlags = (row: OmrRow) => (checked.has(row.serial) ? [] : row.form.flags.filter((f) => f.review && !(f.q && edits[row.serial]?.[f.q] !== undefined)));
   const isDup = (row: OmrRow) => row.saved || (entered?.has(row.serial) ?? false);
-  const canSave = (row: OmrRow) => !isDup(row) && openFlags(row).length === 0 && parsedOf(row).every((p) => p.ok);
+  const canSave = (row: OmrRow) => !isDup(row) && openFlags(row).length === 0 && parsedOf(row).every((p) => p.ok) && !ruleProblem(row);
   const ready = rows.filter(canSave);
   const setVal = (row: OmrRow, q: SurveyQuestion, v: string) => setEdits((o) => ({ ...o, [row.serial]: { ...(o[row.serial] ?? {}), [q.id]: v } }));
 
-  const saveRow = (row: OmrRow) => {
+  const baseOf = (row: OmrRow): Cell[] => {
     const parsed = parsedOf(row);
     const base: Cell[] = tt.columns.map(() => null);
     qs.forEach((q, i) => { const ci = colIndex(tt, q); const p = parsed[i]; if (ci >= 0 && p.ok) base[ci] = p.value; });
     if (idCi >= 0) base[idCi] = row.serial;
-    saveSurveyRow(tt.name, null, base);
+    return base;
   };
+  /** Why the table's own rules refuse this form (null when they do not). */
+  const ruleProblem = (row: OmrRow) => (parsedOf(row).every((p) => p.ok) ? checkSurveyRow(tt.name, null, baseOf(row)) : null);
+  const saveRow = (row: OmrRow): boolean => saveSurveyRow(tt.name, null, baseOf(row)) >= 0;
   const saveAll = () => {
-    const todo = ready;
-    todo.forEach(saveRow);
-    const done = new Set(todo.map((r) => r.serial));
+    const done = new Set<number>();
+    for (const r of ready) if (saveRow(r)) done.add(r.serial);
     setRows((old) => old.map((r) => (done.has(r.serial) ? { ...r, saved: true } : r)));
-    toast('success', s(`${todo.length} forms saved.`, `${fmt(todo.length)} فرم ثبت شد.`));
+    toast('success', s(`${done.size} forms saved.`, `${fmt(done.size)} فرم ثبت شد.`));
+    if (done.size < ready.length) toast('error', s(`${ready.length - done.size} forms were not saved because the table's rules refuse them (for example a repeated unique value).`, `${fmt(ready.length - done.size)} فرم ثبت نشد چون قوانین جدول آن‌ها را نمی‌پذیرد (مثلاً مقدار تکراری در ستون یکتا).`));
   };
 
   const errText = (e: Failed['error']) => ({
@@ -270,7 +273,7 @@ export function OmrReader({ sv, tt, opts, entered, onOpen, onClose }: {
                         </div>
                         <div className="omr-ed-btns">
                           <button className="btn" data-testid="omr-checked" onClick={() => setChecked((c) => new Set(c).add(r.serial))}>{s('Looks right — mark as checked', 'درست است — بررسی‌شده')}</button>
-                          <button className="btn primary" data-testid="omr-save-one" disabled={isDup(r) || parsed.some((p) => !p.ok)} onClick={() => { saveRow(r); setRows((old) => old.map((x) => (x.serial === r.serial ? { ...x, saved: true } : x))); setEditing(null); toast('success', s(`Form ${r.serial} saved.`, `فرم ${r.serial} ثبت شد.`)); }}>{s('Save this form', 'ثبت این فرم')}</button>
+                          <button className="btn primary" data-testid="omr-save-one" disabled={isDup(r) || parsed.some((p) => !p.ok)} title={ruleProblem(r) ?? undefined} onClick={() => { const why = ruleProblem(r); if (why) { toast('error', s(`The table's rules do not allow this form: ${why}`, `قوانین جدول اجازهٔ ثبت این فرم را نمی‌دهد: ${why}`)); return; } if (!saveRow(r)) return; setRows((old) => old.map((x) => (x.serial === r.serial ? { ...x, saved: true } : x))); setEditing(null); toast('success', s(`Form ${r.serial} saved.`, `فرم ${r.serial} ثبت شد.`)); }}>{s('Save this form', 'ثبت این فرم')}</button>
                         </div>
                       </div>
                     </td>

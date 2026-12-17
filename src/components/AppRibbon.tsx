@@ -1,0 +1,124 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { useSx } from './sheet/sxText';
+
+/**
+ * Ribbon: one tab strip under the top bar. Every page (and the app itself) contributes tabs with
+ * <RibbonTab>; only the active tab's buttons are in the page, grouped by <RibbonGroup>.
+ * A tab renders its children through a portal into the shared panel, so buttons keep their own
+ * state and dialogs next to the code that owns them.
+ */
+interface TabInfo { id: string; label: string; order: number }
+interface Ctx {
+  tabs: TabInfo[];
+  active: string;
+  slot: HTMLElement | null;
+  collapsed: boolean;
+  setSlot: (el: HTMLElement | null) => void;
+  setActive: (id: string) => void;
+  setCollapsed: (v: boolean) => void;
+  register: (t: TabInfo) => () => void;
+}
+
+const RibbonCtx = createContext<Ctx | null>(null);
+const KEY = 'dd-ribbon';
+
+function loadPrefs(): { tab?: string; collapsed?: boolean } {
+  try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; }
+}
+function savePrefs(p: { tab?: string; collapsed?: boolean }) {
+  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: the ribbon just forgets */ }
+}
+
+export function RibbonProvider({ children }: { children: ReactNode }) {
+  const [tabs, setTabs] = useState<TabInfo[]>([]);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [pref, setPref] = useState(loadPrefs);
+
+  const register = useCallback((t: TabInfo) => {
+    setTabs((cur) => [...cur.filter((x) => x.id !== t.id), t].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)));
+    return () => setTabs((cur) => cur.filter((x) => x.id !== t.id));
+  }, []);
+
+  const active = tabs.some((t) => t.id === pref.tab) ? (pref.tab as string) : tabs[0]?.id ?? '';
+  const setActive = useCallback((id: string) => setPref((p) => { const n = { ...p, tab: id, collapsed: false }; savePrefs(n); return n; }), []);
+  const setCollapsed = useCallback((v: boolean) => setPref((p) => { const n = { ...p, collapsed: v }; savePrefs(n); return n; }), []);
+
+  const value = useMemo<Ctx>(() => ({ tabs, active, slot, collapsed: !!pref.collapsed, setSlot, setActive, setCollapsed, register }), [tabs, active, slot, pref.collapsed, setActive, setCollapsed, register]);
+  return <RibbonCtx.Provider value={value}>{children}</RibbonCtx.Provider>;
+}
+
+/** The visible strip and panel; place it once, under the top bar. */
+export function Ribbon() {
+  const c = useContext(RibbonCtx);
+  const s = useSx();
+  if (!c) return null;
+  const onKey = (e: KeyboardEvent) => {
+    const i = c.tabs.findIndex((t) => t.id === c.active);
+    const rtl = document.documentElement.dir === 'rtl';
+    const next = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
+    if (!next) return;
+    e.preventDefault();
+    const t = c.tabs[(i + next + c.tabs.length) % c.tabs.length];
+    if (t) { c.setActive(t.id); document.getElementById(`rb-tab-${t.id}`)?.focus(); }
+  };
+  return (
+    <div className={`ribbon${c.collapsed ? ' collapsed' : ''}`} data-testid="ribbon">
+      <div className="rb-tabs" role="tablist" aria-label={s('Ribbon', 'نوار ابزار')} onKeyDown={onKey}>
+        {c.tabs.map((t) => (
+          <button
+            key={t.id}
+            id={`rb-tab-${t.id}`}
+            type="button"
+            role="tab"
+            className={`rb-tab${t.id === c.active ? ' active' : ''}`}
+            aria-selected={t.id === c.active}
+            aria-controls="rb-panel"
+            tabIndex={t.id === c.active ? 0 : -1}
+            data-testid={`rb-tab-${t.id}`}
+            onClick={() => (t.id === c.active && !c.collapsed ? c.setCollapsed(true) : c.setActive(t.id))}
+          >
+            {t.label}
+          </button>
+        ))}
+        <span className="rb-fill" />
+        <button type="button" className="rb-fold" data-testid="rb-fold" aria-expanded={!c.collapsed} title={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} aria-label={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} onClick={() => c.setCollapsed(!c.collapsed)}>
+          <Icon name={c.collapsed ? 'chevronDown' : 'chevronUp'} size={15} />
+        </button>
+      </div>
+      {!c.collapsed && <div className="rb-body" id="rb-panel" role="tabpanel" aria-labelledby={`rb-tab-${c.active}`} ref={c.setSlot} />}
+    </div>
+  );
+}
+
+/** A tab. Lower `order` sits further to the start; pages use 10–90, the app itself 100+. */
+export function RibbonTab({ id, label, order = 50, children }: { id: string; label: string; order?: number; children: ReactNode }) {
+  const c = useContext(RibbonCtx);
+  const register = c?.register;
+  useEffect(() => (register ? register({ id, label, order }) : undefined), [register, id, label, order]);
+  if (!c || c.active !== id || !c.slot || c.collapsed) return null;
+  return createPortal(<div className="rb-panel" key={id}>{children}</div>, c.slot);
+}
+
+export function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rb-group" role="group" aria-label={label}>
+      <div className="rb-items">{children}</div>
+      <div className="rb-glabel">{label}</div>
+    </div>
+  );
+}
+
+/** A ribbon button: icon (or a glyph such as ↶) above its label. */
+export function RibbonBtn({ icon, glyph, label, small, children, className, ...rest }: { icon?: IconName; glyph?: string; label: string; small?: boolean; children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className={`rb-btn${small ? ' small' : ''}${className ? ` ${className}` : ''}`} title={rest.title ?? label} {...rest}>
+      <span className="rb-ico" aria-hidden="true">{icon ? <Icon name={icon} size={small ? 16 : 20} /> : glyph}</span>
+      <span className="rb-lbl">{label}</span>
+      {children}
+    </button>
+  );
+}

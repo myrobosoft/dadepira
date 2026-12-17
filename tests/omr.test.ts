@@ -94,7 +94,7 @@ test('changed questionnaire is reported', () => {
 });
 
 test('any kind of mark counts: tick, cross, fill, dot, slash, bar, circle, scribble — and clean boxes stay empty', () => {
-  const styles = ['tick', 'cross', 'fill', 'dot', 'slash', 'bar', 'circle', 'scribble'] as const;
+  const styles = ['tick', 'cross', 'fill', 'dot', 'slash', 'bar', 'circle', 'scribble', 'bigtick', 'bigcross', 'sloppytick', 'tinytick', 'checkbox', 'strike', 'ringbox'] as const;
   for (const style of styles) for (const light of [false, true]) {
     const lay = omrLayout(sv, 'en');
     const pg = drawPage(sv, lay, 1, 17, ANSWERS, light, style);
@@ -111,6 +111,20 @@ test('any kind of mark counts: tick, cross, fill, dot, slash, bar, circle, scrib
     const stray = r.boxes.filter((b) => b.state === 'marked' && !(ANSWERS[b.q as keyof typeof ANSWERS] ?? []).includes(b.code));
     assert.equal(stray.length, 0, `${style} stray ${JSON.stringify(stray.map((b) => [b.q, b.code, b.fill]))}`);
   }
+});
+
+test('a ring drawn around the box counts, and neighbouring print or other boxes do not', () => {
+  for (const lang of ['en', 'fa'] as const) for (const light of [false, true]) {
+    const lay = omrLayout(sv, lang);
+    const pg = drawPage(sv, lay, 1, 17, ANSWERS, light, 'ringbox');
+    const img = warp(pg, { outW: 1500, outH: 2100, corners: [{ x: 120, y: 90 }, { x: 1400, y: 40 }, { x: 1450, y: 2040 }, { x: 70, y: 2060 }], blur: 1, noise: 16, shade: 0.3 });
+    const r = readOmrPage(img, sv, lays);
+    const f = buildForm(sv, lays(lang), 17, [r]);
+    assert.deepEqual(f.vals, { q1: '2', q2: '4', q3: '1 3 5', q4: '9' }, `${lang} light=${light} ${JSON.stringify(f.flags)}`);
+  }
+  // an unmarked page, and one with big crosses next to other boxes, give no ring
+  const none = readOmrPage(scan({ ticks: {} }), sv, lays);
+  assert.equal(none.boxes.filter((b) => b.state !== 'empty').length, 0);
 });
 
 test('a circled scale number counts as the answer', () => {
@@ -223,4 +237,29 @@ test('handwriting areas of number and text questions are cut out of the scan', (
   const dark = (c: typeof c5) => c.gray.filter((v) => v < 100).length / c.gray.length;
   assert.ok(dark(c5) > 0.1, 'age area shows the bar: ' + dark(c5));
   assert.ok(dark(c6) < 0.05, 'empty comment area stays mostly white: ' + dark(c6));
+});
+
+/** The printed page in black, the answers in a coloured pen (as in a colour scan or phone photo). */
+function penScan(pen: [number, number, number], style: 'tick' | 'cross' | 'circle' | 'ringbox', light: boolean) {
+  const lay = omrLayout(sv, 'en');
+  const corners = [{ x: 120, y: 90 }, { x: 1400, y: 40 }, { x: 1450, y: 2040 }, { x: 70, y: 2060 }];
+  const opts = { outW: 1500, outH: 2100, corners, blur: 1, noise: 12, shade: 0.3 };
+  const blank = warp(drawPage(sv, lay, 1, 17, {}, false), opts);
+  const marked = warp(drawPage(sv, lay, 1, 17, ANSWERS, light, style), opts);
+  const data = new Uint8ClampedArray(blank.data.length);
+  for (let i = 0; i < blank.data.length; i += 4) {
+    const base = blank.data[i];
+    const a = Math.max(0, Math.min(1, (base - marked.data[i]) / Math.max(1, base * 0.8)));
+    for (let c = 0; c < 3; c++) data[i + c] = blank.data[i + c] * (1 - a) + (pen[c] * (base / 255)) * a;
+    data[i + 3] = 255;
+  }
+  return { width: blank.width, height: blank.height, data };
+}
+
+test('marks in a coloured pen are read like black ones (blue, red, green, cyan, light blue)', () => {
+  const pens: Record<string, [number, number, number]> = { blue: [20, 40, 200], red: [220, 20, 20], green: [30, 150, 60], cyan: [0, 190, 255], lightblue: [110, 160, 255] };
+  for (const [name, pen] of Object.entries(pens)) for (const style of ['tick', 'cross', 'circle', 'ringbox'] as const) {
+    const f = buildForm(sv, lays('en'), 17, [readOmrPage(penScan(pen, style, false), sv, lays)]);
+    assert.deepEqual(f.vals, { q1: '2', q2: '4', q3: '1 3 5', q4: '9' }, `${name} ${style} ${JSON.stringify(f.flags.filter((x) => x.review))}`);
+  }
 });

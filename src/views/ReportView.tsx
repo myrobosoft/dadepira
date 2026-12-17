@@ -24,6 +24,7 @@ import { ReportCheckPanel } from '../components/ReportCheckPanel';
 import { checkReport } from '../core/reportCheck';
 import type { ReportIssue } from '../core/reportCheck';
 import { useSx } from '../components/sheet/sxText';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useNumLocale } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
 import type { Key } from '../i18n';
@@ -235,22 +236,20 @@ export function ReportView() {
         <input className="input dash-name" dir="auto" aria-label={t('report.name')} value={report.name} onChange={(e) => updateReport(report.id, { name: e.target.value })} />
         <button className="btn ghost icon-only" title={t('report.new')} aria-label={t('report.new')} onClick={() => newReport(t('report.defaultName', { n: reports.length + 1 }))}><Icon name="plus" size={16} /></button>
         <button className="btn ghost icon-only" title={t('report.delete')} aria-label={t('report.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
-        <span className="spacer" />
-        {dashboards.length === 0 && <span className="sv-note" data-testid="nodash-note" style={{ maxWidth: 360 }}>{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
-        <button className="btn" data-testid="report-check-btn" disabled={status !== 'ready'} title={sx('Check structure, summary, headings and long paragraphs', 'بررسی ساختار، خلاصه، عنوان‌ها و پاراگراف‌های بلند')} onClick={runCheck}>
-          <Icon name="check" size={16} /> {sx('Check', 'بررسی')}
-        </button>
-        <button className="btn" data-testid="report-refresh" disabled={status !== 'ready' || refreshing} title={t('report.refreshHint')} onClick={askRefresh}>
-          <Icon name="reset" size={16} /> {t('report.refresh')}
-        </button>
-        <button className="btn primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)}>
-          <Icon name="dashboard" size={16} /> {t('report.insert')}
-        </button>
-        <ShapeTools testId="report-shapes" host={host} disabled={status !== 'ready'} getEditor={() => editor.current} onSaved={() => { const ed = editor.current; if (ed) updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() }); }} />
-        <button className="btn" data-testid="report-analyze" disabled={status !== 'ready'} title={t('report.analyzeHint')} onClick={() => setAnalyzing(true)}>
-          <Icon name="chartScatter" size={16} /> {t('report.analyze')}
-        </button>
       </div>
+
+      <RibbonTab id="report-home" label={sx('Report', 'گزارش')} order={10}>
+        <RibbonGroup label={sx('Insert', 'درج')}>
+          <RibbonBtn icon="dashboard" label={t('report.insert')} className="primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)} />
+          <ShapeTools ribbon testId="report-shapes" host={host} disabled={status !== 'ready'} getEditor={() => editor.current} onSaved={() => { const ed = editor.current; if (ed) updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() }); }} />
+          <RibbonBtn icon="chartScatter" label={t('report.analyze')} data-testid="report-analyze" disabled={status !== 'ready'} title={t('report.analyzeHint')} onClick={() => setAnalyzing(true)} />
+          {dashboards.length === 0 && <span className="sv-note rb-note" data-testid="nodash-note">{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
+        </RibbonGroup>
+        <RibbonGroup label={sx('Check and update', 'بررسی و به‌روزرسانی')}>
+          <RibbonBtn icon="check" label={sx('Check', 'بررسی')} data-testid="report-check-btn" disabled={status !== 'ready'} title={sx('Check structure, summary, headings and long paragraphs', 'بررسی ساختار، خلاصه، عنوان‌ها و پاراگراف‌های بلند')} onClick={runCheck} />
+          <RibbonBtn icon="reset" label={t('report.refresh')} data-testid="report-refresh" disabled={status !== 'ready' || refreshing} title={t('report.refreshHint')} onClick={askRefresh} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="report-host-wrap">
         <div ref={host} className="report-host" data-testid="report-host" />
         {status === 'loading' && <div className="report-note">{t('report.loading')}</div>}

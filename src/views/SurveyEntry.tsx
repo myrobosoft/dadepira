@@ -11,7 +11,7 @@ import { CollectedBar, ScanViewer, scansFromFiles } from './SurveyScan';
 import { OmrReader, useFlagText } from './SurveyOmr';
 import type { OmrRow } from './SurveyOmr';
 import type { Scan } from './SurveyScan';
-import { addTables, askConfirm, deleteRow, saveSurveyRow, toast, updateCell, updateSurvey } from '../store/actions';
+import { addTables, askConfirm, checkSurveyRow, deleteRow, saveSurveyRow, toast, updateCell, updateSurvey } from '../store/actions';
 
 const colIndex = (t: Table, q: SurveyQuestion) => t.columns.findIndex((c) => c.name === q.col);
 
@@ -100,6 +100,8 @@ export function EntryTab({ sv, tables, editRow, onEditDone, onSetup }: { sv: Sur
     if (isDup && !dupOk) { setMsg(s(`Form no. ${idVal} was already entered. Press Enter again to save it anyway.`, `فرم شمارهٔ ${idVal} قبلاً وارد شده است. برای ثبت دوباره، یک بار دیگر Enter بزنید.`)); setDupOk(true); return; }
     const base: Cell[] = editing !== null ? (tt.rows[editing] ?? []).slice() : tt.columns.map(() => null);
     qs.forEach((q, i) => { const ci = colIndex(tt, q); const r = parsed[i]; if (ci >= 0 && r.ok) base[ci] = r.value; });
+    const why = checkSurveyRow(tt.name, editing, base);
+    if (why) { setMsg(s(`The table's rules do not allow this row: ${why}`, `قوانین جدول اجازهٔ ثبت این فرم را نمی‌دهد: ${why}`)); return; }
     const at = saveSurveyRow(tt.name, editing, base);
     setMsg(s(`Saved as row ${at + 1}.`, `به‌عنوان ردیف ${fmt(at + 1)} ثبت شد.`));
     if (editing !== null) onEditDone();

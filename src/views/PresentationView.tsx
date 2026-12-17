@@ -32,6 +32,7 @@ import { SlideLinkField } from '../components/SlideLinkField';
 import { ANIM_KINDS, TRANS_KINDS, planAnimations } from '../core/slideAnim';
 import type { AnimKind, TransKind } from '../core/types';
 import { Icon } from '../components/Icon';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { PresentOverlay } from '../components/PresentOverlay';
 import { SlideCanvas } from '../components/SlideCanvas';
 import { ThemeEditor } from '../components/ThemeEditor';
@@ -295,33 +296,52 @@ export function PresentationView() {
         <input className="input dash-name" dir="auto" aria-label={t('slide.name')} value={pres.name} onChange={(e) => upd((p) => ({ ...p, name: e.target.value }))} />
         <button className="btn ghost icon-only" title={t('slide.new')} aria-label={t('slide.new')} onClick={() => setTplOpen(true)}><Icon name="plus" size={16} /></button>
         <button className="btn ghost icon-only" title={t('slide.deletePres')} aria-label={t('slide.deletePres')} onClick={delPres}><Icon name="trash" size={16} /></button>
-        <div className="bar-group">
-        <button className="btn" onClick={addText} data-testid="add-text"><Icon name="edit" size={16} /> {t('slide.addText')}</button>
-        {dashboards.length === 0 && <span className="sv-note" data-testid="nodash-note" style={{ maxWidth: 360 }}>{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
-        <button className="btn" onClick={addChart} disabled={dashboards.length === 0} title={dashboards.length === 0 ? t('slide.noDashboards') : undefined} data-testid="add-chart"><Icon name="chartColumn" size={16} /> {t('slide.addChart')}</button>
-        <span className="shape-menu-wrap">
-          <button className="btn" onClick={() => setShapeMenu((v) => !v)} aria-expanded={shapeMenu} data-testid="add-shape"><Icon name="edit" size={16} /> {sx('Shapes', 'شکل‌ها')}</button>
-          {shapeMenu && <div className="shape-pop"><ShapeGallery onPick={addShape} /></div>}
-        </span>
-        <button className="btn" onClick={() => imgInput.current?.click()} data-testid="add-image"><Icon name="upload" size={16} /> {sx('Picture', 'تصویر')}</button>
-        <input ref={imgInput} type="file" accept="image/*" hidden data-testid="add-image-file" onChange={(e) => void addImageFile(e.target.files?.[0])} />
-        <button className="btn" onClick={addTable} data-testid="add-table-el"><Icon name="table" size={16} /> {sx('Table', 'جدول')}</button>
-        <button className="btn" onClick={addButton} data-testid="add-button">{sx('Button', 'دکمه')}</button>
-        <button className="btn" onClick={() => setSmartOpen(true)} data-testid="add-smartart"><Icon name="relations" size={16} /> {sx('Diagram from text', 'نمودار از متن')}</button>
-        <button className="btn" onClick={addDiagram} data-testid="add-diagram"><Icon name="relations" size={16} /> {sx('Flowchart', 'فلوچارت')}</button>
-        <button className="btn" onClick={addApp} disabled={apps.length === 0} title={apps.length === 0 ? sx('Create an app first (Apps page)', 'ابتدا در صفحهٔ اپ‌ها یک اپ بسازید') : undefined} data-testid="add-app-el"><Icon name="app" size={16} /> {sx('Add app', 'افزودن اپ')}</button>
-        </div>
         <div className="bar-group end">
-        <button className="btn" onClick={() => setPrintPresentation(pres.id)} data-testid="export-pdf" title={t('slide.pdfHint')}><Icon name="download" size={16} /> {t('slide.pdf')}</button>
-        <button className="btn" data-testid="pres-handout" title={sx('Print or save a handout: slides with your speaker notes, or with ruled lines for the audience', 'چاپ یا ذخیرهٔ جزوه: اسلاید همراه یادداشت‌های سخنران، یا همراه خط‌های یادداشت‌برداری برای حضار')} onClick={() => setHandoutOpen(true)}><Icon name="download" size={16} /> {sx('Handout', 'جزوه')}</button>
-        <button className="btn" data-testid="pres-check" title={sx('Check readability: small text, too many words, low contrast, missing titles', 'بررسی خوانایی: متن ریز، کلمهٔ زیاد، کنتراست کم، عنوان نبودن')} onClick={() => setCheckOpen(true)}><Icon name="alert" size={16} /> {sx('Check', 'بررسی')}{issues.length > 0 && <span className="badge" data-testid="check-count" data-warn={warnCount}>{issues.length}</span>}</button>
-        <button className="btn" data-testid="pres-outline" aria-pressed={outline} title={sx('Write and re-order the whole story as text', 'نوشتن و جابه‌جایی کل روایت به‌صورت متن')} onClick={() => { setOutline((v) => !v); setSorter(false); }}><Icon name="note" size={16} /> {sx('Outline', 'طرح‌کلی')}</button>
-        <button className="btn" data-testid="pres-sorter" aria-pressed={sorter} onClick={() => { setSorter((v) => !v); setOutline(false); }}><Icon name="layers" size={16} /> {sx('Slide sorter', 'مرتب‌ساز اسلاید')}</button>
-        <button className="btn" data-testid="pres-pptx" title={sx('Text, shapes, pictures, tables, notes and transitions become real PowerPoint objects; charts and apps are left as marked boxes', 'متن، شکل، تصویر، جدول، یادداشت و انتقال‌ها اشیای واقعی PowerPoint می‌شوند؛ نمودار و اپ به‌صورت کادر علامت‌دار می‌مانند')} onClick={() => void exportPptx(pres, customThemes, lang === 'fa')}><Icon name="download" size={16} /> PowerPoint</button>
-        <button className="btn" data-testid="pres-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('present', pres.id)}><Icon name="globe" size={16} /> {t('export.html')}</button>
-        <button className="btn primary" onClick={() => setShowing(cur)} data-testid="present-btn"><Icon name="play" size={14} /> {t('slide.present')}</button>
+          <button className="btn primary" onClick={() => setShowing(cur)} data-testid="present-btn"><Icon name="play" size={14} /> {t('slide.present')}</button>
         </div>
       </div>
+      <input ref={imgInput} type="file" accept="image/*" hidden data-testid="add-image-file" onChange={(e) => void addImageFile(e.target.files?.[0])} />
+      {shapeMenu && (
+        <Modal title={sx('Shapes', 'شکل‌ها')} onClose={() => setShapeMenu(false)} footer={<button className="btn" onClick={() => setShapeMenu(false)}>{sx('Close', 'بستن')}</button>}>
+          <ShapeGallery onPick={(ty) => { setShapeMenu(false); addShape(ty); }} />
+        </Modal>
+      )}
+
+      <RibbonTab id="pres-insert" label={sx('Insert', 'درج')} order={10}>
+        <RibbonGroup label={sx('Content', 'محتوا')}>
+          <RibbonBtn icon="edit" label={t('slide.addText')} data-testid="add-text" onClick={addText} />
+          <RibbonBtn icon="table" label={sx('Table', 'جدول')} data-testid="add-table-el" onClick={addTable} />
+          <RibbonBtn icon="chartColumn" label={t('slide.addChart')} data-testid="add-chart" disabled={dashboards.length === 0} title={dashboards.length === 0 ? t('slide.noDashboards') : undefined} onClick={addChart} />
+          <RibbonBtn icon="app" label={sx('Add app', 'افزودن اپ')} data-testid="add-app-el" disabled={apps.length === 0} title={apps.length === 0 ? sx('Create an app first (Apps page)', 'ابتدا در صفحهٔ اپ‌ها یک اپ بسازید') : undefined} onClick={addApp} />
+          {dashboards.length === 0 && <span className="sv-note rb-note" data-testid="nodash-note">{lang === 'fa' ? 'نمودارها از داشبورد می‌آیند. برای داده‌های نظرسنجی: نظرسنجی ← انتشار ← «ساخت داشبورد».' : 'Charts come from dashboards. For survey data: Surveys → Publish → “Create dashboard”.'}</span>}
+        </RibbonGroup>
+        <RibbonGroup label={sx('Graphics', 'تصویر و شکل')}>
+          <RibbonBtn icon="edit" label={sx('Shapes', 'شکل‌ها')} data-testid="add-shape" aria-expanded={shapeMenu} onClick={() => setShapeMenu(true)} />
+          <RibbonBtn icon="upload" label={sx('Picture', 'تصویر')} data-testid="add-image" onClick={() => imgInput.current?.click()} />
+          <RibbonBtn icon="relations" label={sx('Flowchart', 'فلوچارت')} data-testid="add-diagram" onClick={addDiagram} />
+          <RibbonBtn icon="relations" label={sx('Diagram from text', 'نمودار از متن')} data-testid="add-smartart" onClick={() => setSmartOpen(true)} />
+          <RibbonBtn glyph="▭" label={sx('Button', 'دکمه')} data-testid="add-button" onClick={addButton} />
+        </RibbonGroup>
+      </RibbonTab>
+      <RibbonTab id="pres-review" label={sx('Review', 'بازبینی')} order={20}>
+        <RibbonGroup label={sx('Check', 'بررسی')}>
+          <RibbonBtn icon="alert" label={sx('Check', 'بررسی')} data-testid="pres-check" title={sx('Check readability: small text, too many words, low contrast, missing titles', 'بررسی خوانایی: متن ریز، کلمهٔ زیاد، کنتراست کم، عنوان نبودن')} onClick={() => setCheckOpen(true)}>
+            {issues.length > 0 && <span className="badge" data-testid="check-count" data-warn={warnCount}>{issues.length}</span>}
+          </RibbonBtn>
+        </RibbonGroup>
+        <RibbonGroup label={sx('View', 'نمایش')}>
+          <RibbonBtn icon="note" label={sx('Outline', 'طرح‌کلی')} data-testid="pres-outline" aria-pressed={outline} className={outline ? 'on' : ''} title={sx('Write and re-order the whole story as text', 'نوشتن و جابه‌جایی کل روایت به‌صورت متن')} onClick={() => { setOutline((v) => !v); setSorter(false); }} />
+          <RibbonBtn icon="layers" label={sx('Slide sorter', 'مرتب‌ساز اسلاید')} data-testid="pres-sorter" aria-pressed={sorter} className={sorter ? 'on' : ''} onClick={() => { setSorter((v) => !v); setOutline(false); }} />
+        </RibbonGroup>
+      </RibbonTab>
+      <RibbonTab id="pres-output" label={sx('Output', 'خروجی')} order={30}>
+        <RibbonGroup label={sx('Print and share', 'چاپ و اشتراک')}>
+          <RibbonBtn icon="download" label={t('slide.pdf')} data-testid="export-pdf" title={t('slide.pdfHint')} onClick={() => setPrintPresentation(pres.id)} />
+          <RibbonBtn icon="download" label={sx('Handout', 'جزوه')} data-testid="pres-handout" title={sx('Print or save a handout: slides with your speaker notes, or with ruled lines for the audience', 'چاپ یا ذخیرهٔ جزوه: اسلاید همراه یادداشت‌های سخنران، یا همراه خط‌های یادداشت‌برداری برای حضار')} onClick={() => setHandoutOpen(true)} />
+          <RibbonBtn icon="download" label="PowerPoint" data-testid="pres-pptx" title={sx('Text, shapes, pictures, tables, notes and transitions become real PowerPoint objects; charts and apps are left as marked boxes', 'متن، شکل، تصویر، جدول، یادداشت و انتقال‌ها اشیای واقعی PowerPoint می‌شوند؛ نمودار و اپ به‌صورت کادر علامت‌دار می‌مانند')} onClick={() => void exportPptx(pres, customThemes, lang === 'fa')} />
+          <RibbonBtn icon="globe" label={t('export.html')} data-testid="pres-html" title={t('export.htmlHint')} onClick={() => saveItemHtml('present', pres.id)} />
+        </RibbonGroup>
+      </RibbonTab>
 
       <div className={`pres-body ${pc}`}>
         <PanelToggle id="thumbs" side="start" label={lang === 'fa' ? 'جمع/باز کردن لیست اسلایدها' : 'Toggle slide list'} />

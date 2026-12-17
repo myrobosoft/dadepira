@@ -14,6 +14,12 @@ async function goView(page, name) {
   throw new Error(`no sidebar view matches ${name}`);
 }
 
+/** Opens a ribbon tab by its id (the project-wide ones are "file" and "tools"). */
+async function openTab(page, id) {
+  const tab = page.locator(`[data-testid="rb-tab-${id}"]`);
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+}
+
 let app, browser;
 before(async () => {
   app = await startApp();
@@ -48,6 +54,7 @@ for (const [w, h] of [[390, 800], [768, 1024], [1024, 768], [1200, 800], [1366, 
 t('project check lists problems in sheets, tables and queries', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('health.json'));
+  await openTab(page, 'tools');
   await page.locator('[data-testid="health-open"]').click();
   const kinds = await page.locator('[data-testid="health"] [data-testid="check-item"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-kind')));
   assert.deepEqual([...kinds].sort(), ['queryMissingTable', 'sheetError', 'sheetTextNum', 'tableDuplicates']);
@@ -60,6 +67,7 @@ t('presentation: slide check, outline and handout open', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('deck.json'));
   await goView(page, /^\s*(presentations?|ارائه)/i);
+  await openTab(page, 'pres-review');
   await page.locator('[data-testid="pres-check"]').click();
   assert.ok(await page.locator('[data-testid="slide-check"]').count() > 0);
   await page.keyboard.press('Escape');
@@ -72,6 +80,7 @@ t('presentation: handout modal offers notes and lines layouts', async (page) => 
   await openApp(page, app.url);
   await openProject(page, fixture('deck.json'));
   await goView(page, /^\s*(presentations?|ارائه)/i);
+  await openTab(page, 'pres-output');
   await page.locator('[data-testid="pres-handout"]').click();
   assert.equal(await page.locator('[data-testid="ho-notes-btn"]').count(), 1);
   assert.equal(await page.locator('[data-testid="ho-lines-btn"]').count(), 1);
@@ -154,6 +163,7 @@ t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL
   await openProject(page, fixture('dashboard.json'));
   await goView(page, /^\s*(dashboards?|داشبورد)/i);
   await page.waitForSelector('[data-testid="kpi-delta"]', { timeout: 15000 });
+  await openTab(page, 'dash-output');
   const png = page.waitForEvent('download', { timeout: 20000 });
   await page.locator('[data-testid="dash-png"]').click();
   const f1 = await (await png).path();
@@ -167,6 +177,64 @@ t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL
 t('project check is clean for a healthy project', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('dashboard.json'));
+  await openTab(page, 'tools');
   await page.locator('[data-testid="health-open"]').click();
   assert.equal(await page.locator('[data-testid="health"] [data-testid="check-ok"]').count(), 1);
+});
+
+t('ribbon: every page has its tabs, one tab at a time, and it can be folded', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('health.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  const tabs = await page.locator('[data-testid^="rb-tab-"]').evaluateAll((es) => es.map((e) => e.getAttribute('data-testid')));
+  for (const id of ['data-home', 'data-clean', 'data-design', 'data-export', 'file', 'tools']) assert.ok(tabs.includes(`rb-tab-${id}`), `tab ${id}`);
+  await openTab(page, 'data-home');
+  assert.equal(await page.locator('[data-testid="data-undo"]').count(), 1);
+  assert.equal(await page.locator('[data-testid="data-dedupe"]').count(), 0, 'buttons of other tabs are not in the page');
+  await openTab(page, 'data-clean');
+  assert.equal(await page.locator('[data-testid="data-dedupe"]').count(), 1);
+  await goView(page, /^\s*(reports?|گزارش)/i);
+  await page.locator('[data-testid="new-report"]').click();
+  await openTab(page, 'report-home');
+  for (const id of ['report-insert', 'report-shapes', 'report-check-btn']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  await page.waitForSelector('[data-testid="report-shapes"]:not([disabled])', { timeout: 20000 });
+  await page.locator('[data-testid="report-shapes"]').click();
+  assert.equal(await page.locator('.shape-pop.fixed').count(), 1, 'shape gallery opens below the ribbon button');
+  await page.keyboard.press('Escape');
+  await page.locator('.shape-veil').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'file');
+  for (const id of ['project-new', 'save-json', 'merge-open', 'save-sql']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  await page.locator('[data-testid="rb-fold"]').click();
+  assert.equal(await page.locator('.rb-panel').count(), 0, 'folded ribbon hides the buttons');
+  await page.locator('[data-testid="rb-tab-tools"]').click();
+  assert.equal(await page.locator('[data-testid="health-open"]').count(), 1, 'clicking a tab opens it again');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 1, `page is ${over}px wider than the screen`);
+});
+
+t('ribbon: works on a phone without scrolling the page sideways', { page: { viewport: { width: 390, height: 800 } } }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('health.json'));
+  await goView(page, /^\s*(data|داده)/i).catch(() => {});
+  for (const id of ['file', 'tools']) {
+    await openTab(page, id);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(over <= 1, `${id}: page is ${over}px wider than the screen`);
+  }
+});
+
+t('behind plan: the Tools tab lists plan items that are behind and opens their table', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'tools');
+  assert.equal(await page.locator('[data-testid="behind-count"]').textContent(), '2');
+  await page.locator('[data-testid="behind-open"]').click();
+  const items = page.locator('[data-testid="behind-item"]');
+  assert.equal(await items.count(), 2);
+  assert.equal(await items.first().getAttribute('data-kind'), 'behind');
+  assert.match(await items.first().textContent(), /%/);
+  await items.first().click();
+  assert.equal(await page.locator('[data-testid="behind"]').count(), 0, 'the list closes after a click');
+  assert.ok(await page.locator('[data-testid="rb-tab-data-home"]').count(), 'the table page is open');
 });
