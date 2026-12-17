@@ -1,9 +1,7 @@
 # Changelog
 
-## 0.3.1
-- 
 
-## 0.3.0 (2026-12-03)
+## 0.4.2 (2026-12-17)
 - "Update from source" (refresh a table from a newer file) now tells you how many of the new values break the table's own rules (repeated unique value, required, limits, lists…). The rows are kept, because the file is the source of truth and a half-updated table would be worse; the message points to Design… to see which.
 - "Behind plan" (Tools tab, only when the project has plan, task, key-result or budget tables; a badge shows the count): one read-only list of what is late. Plan items below 95 % of the plan to date (red below 80 %, the same thresholds as the template status), months left without a result before a later month was filled, tasks past their due date / blocked / far behind their dates (as-of date of the project, else today), key results without a check-in or moving away from the target, budget months with empty lines. Click an item to open its table. Budget direction (cost or income) is not judged because the two templates have the same shape.
 - Scan reading, stronger marks: a circle drawn AROUND a box (outside the printed frame) is now read as the answer; before, such a form came back blank without any warning. Marks bigger than the box, sloppy ticks that start outside it, tiny ticks, strike-through lines and every pen colour (blue, red, green, cyan, light blue) are covered by tests next to the existing tick, cross, fill, dot, slash and circle. A half circle goes to review as "unsure". The sentence printed on the forms now tells people they may tick, cross, fill or circle (old forms still read: the layout code did not change).
