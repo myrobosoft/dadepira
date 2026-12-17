@@ -5,7 +5,7 @@ import { MAX_COLS, MAX_ROWS, XlError, isErr, parseRangeText } from './a1';
 import type { Rect } from './a1';
 import { expandStructured, tableMap } from './tables';
 import type { SheetTable } from './tables';
-import { adjustFormula, compareVals, makeCriterion, evalFormula, evalFormulaArr, renameSheetInFormula, shiftFormula } from './formula';
+import { adjustFormula, moveRefsInFormula, compareVals, makeCriterion, evalFormula, evalFormulaArr, renameSheetInFormula, shiftFormula } from './formula';
 import type { Access, Val } from './formula';
 import { SPILL_FNS } from './formulaExtra';
 import { editText, formatValue, parseStoredNumber, parseTyped, formatDate } from './numfmt';
@@ -1047,6 +1047,29 @@ export function transposeClip(clip: Clip): Clip {
   const { rules: _rules, ...rest } = clip;
   void _rules;
   return { ...rest, raw, fmt, text: tt, rect: { ...clip.rect, r2: clip.rect.r1 + w - 1, c2: clip.rect.c1 + h - 1 }, ...(merges ? { merges } : {}), ...(notes ? { notes } : {}) };
+}
+
+/**
+ * After cells were moved (cut and paste, or dragged) on one sheet: formulas anywhere in the workbook that pointed at the moved cells
+ * now point at the new place. Formulas that do not mention the moved cells are left alone.
+ */
+export function moveRefs(sheets: Sheet[], sheetId: string, rc: Rect, dr: number, dc: number): Sheet[] {
+  const target = sheets.find((x) => x.id === sheetId);
+  if (!target || (dr === 0 && dc === 0)) return sheets;
+  return sheets.map((sh) => {
+    const edits: CellEdit[] = [];
+    for (let r = 0; r < sh.data.length; r++) {
+      const row = sh.data[r];
+      if (!row) continue;
+      for (let c = 0; c < row.length; c++) {
+        const raw = row[c];
+        if (typeof raw !== 'string' || raw[0] !== '=') continue;
+        const next = moveRefsInFormula(raw, sh.name, target.name, rc, dr, dc);
+        if (next !== raw) edits.push({ r, c, raw: next });
+      }
+    }
+    return edits.length ? setCells(sh, edits) : sh;
+  });
 }
 
 export function pasteClip(sh: Sheet, clip: Clip, at: { r: number; c: number }, what: 'all' | 'values' | 'formats' = 'all', valueAt?: (r: number, c: number) => Val, absolute = false): Sheet {

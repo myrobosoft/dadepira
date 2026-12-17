@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.4.4 (unreleased)
+## 0.4.5 (unreleased)
+- Sheets, closer to Excel: drag the border of a selection to move it (Ctrl copies) and formulas that used the moved cells follow them (also for Cut + Paste on one sheet); Enter and Tab walk inside a selected block while you type; Ctrl+Shift+1…6 set number / time / date / currency / percent / scientific (Ctrl+Shift+5 used to strike text through); Ctrl + mouse wheel zooms. Defined names, charts and rules that point at moved cells are not rewritten yet.
+
+## 0.4.4 (2026-12-17)
 - Web app / installed PWA: when a new version has been downloaded in the background, the message now has a **Reload** button (it used to only ask you to reload the page by hand) and stays until you press it or dismiss it. If auto-save is off or still writing, the button asks before reloading so no change is lost.
 - Release workflow: only a version tag publishes a release. A manual run only proves that the apps build, so it no longer leaves a stray draft release called "DadePira main".
 - `npm run version:bump` refuses a version that is not newer than the latest `v*` git tag, so the version files can no longer fall behind the tags.

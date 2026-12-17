@@ -3249,3 +3249,9 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .rb-note { align-self: center; max-width: 230px; font-size: 11px; white-space: normal; margin-inline-start: 8px; }
 .shape-pop.fixed { position: fixed; z-index: 70; }
 .shape-veil { position: fixed; inset: 0; z-index: 65; }
+
+/* Sheets: drag the border of the selection to move it (Ctrl copies) */
+.sx-mv { position: absolute; z-index: 2; background: transparent; }
+.sx-mv.ns:hover, .sx-mv.ew:hover { cursor: move; }
+div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; box-sizing: border-box; z-index: 3; }
+@media (pointer: coarse) { .sx-mv { display: none; } }

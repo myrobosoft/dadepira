@@ -509,6 +509,48 @@ export function adjustFormula(src: string, selfSheet: string, target: string, ax
   return '=' + out + body.slice(last);
 }
 
+/**
+ * References to cells inside `rc` (on the sheet named `target`) follow the cells when they are moved by (dr, dc), like Excel's cut and paste
+ * or dragging a selection by its border. A range follows only when all of it moves; a range that is only partly inside stays as it is.
+ * Absolute references follow too: they point at the same cells, which now live somewhere else.
+ */
+export function moveRefsInFormula(src: string, selfSheet: string, target: string, rc: { r1: number; c1: number; r2: number; c2: number }, dr: number, dc: number): string {
+  if (!src.startsWith('=') || (dr === 0 && dc === 0)) return src;
+  let toks: Token[];
+  try {
+    toks = tokenize(src.slice(1));
+  } catch {
+    return src;
+  }
+  const body = src.slice(1);
+  const applies = (t: Token) => (t.sheet ?? selfSheet).toLowerCase() === target.toLowerCase();
+  const inside = (r: number, c: number) => r >= rc.r1 && r <= rc.r2 && c >= rc.c1 && c <= rc.c2;
+  let out = '';
+  let last = 0;
+  const put = (from: number, to: number, rep: string) => {
+    out += body.slice(last, from) + rep;
+    last = to;
+  };
+  for (let x = 0; x < toks.length; x++) {
+    const t = toks[x];
+    if (t.k !== 'ref' || !t.ref) continue;
+    const pre = t.prefix ? t.text.slice(0, t.prefix) : '';
+    const nx = toks[x + 1];
+    const t2 = toks[x + 2];
+    if (nx && nx.k === 'op' && nx.text === ':' && t2 && t2.k === 'ref' && t2.ref) {
+      const a = t.ref;
+      const b = t2.ref;
+      if (applies(t) && inside(a.r, a.c) && inside(b.r, b.c)) {
+        put(t.i, t2.j, pre + refText(a.r + dr, a.c + dc, a.absR, a.absC) + ':' + refText(b.r + dr, b.c + dc, b.absR, b.absC));
+      }
+      x += 2;
+      continue;
+    }
+    if (applies(t) && inside(t.ref.r, t.ref.c)) put(t.i, t.j, pre + refText(t.ref.r + dr, t.ref.c + dc, t.ref.absR, t.ref.absC));
+  }
+  return '=' + out + body.slice(last);
+}
+
 /** Renames a sheet inside formulas. */
 export function renameSheetInFormula(src: string, from: string, to: string): string {
   if (!src.startsWith('=')) return src;

@@ -42,6 +42,7 @@ import {
   matrixToCsv,
   parseTsv,
   pasteClip,
+  moveRefs,
   pasteText,
   patchFmt,
   groupOp,
@@ -395,6 +396,32 @@ export function SheetApp() {
   };
   const reveal = (r: number, c: number) => requestAnimationFrame(() => grid.current?.scrollToCell(r, c));
 
+  /** Enter / Tab inside a multi-cell selection walk through the selected cells only (like Excel); false when the selection is a single cell. */
+  const cycleSel = (dr: number, dc: number): boolean => {
+    const st = S.current;
+    const rc = st.sel.rect;
+    if ((rc.r2 === rc.r1 && rc.c2 === rc.c1) || allRects(st.sel).length > 1) return false;
+    if ((rc.r2 - rc.r1 + 1) * (rc.c2 - rc.c1 + 1) > 100000) return false;
+    const a = st.sel.active;
+    if (a.r < rc.r1 || a.r > rc.r2 || a.c < rc.c1 || a.c > rc.c2) return false;
+    let r = a.r;
+    let c = a.c;
+    for (let guard = 0; guard < 5000; guard++) {
+      if (dr) {
+        r += dr;
+        if (r > rc.r2) { r = rc.r1; c++; if (c > rc.c2) c = rc.c1; } else if (r < rc.r1) { r = rc.r2; c--; if (c < rc.c1) c = rc.c2; }
+      } else {
+        c += dc;
+        if (c > rc.c2) { c = rc.c1; r++; if (r > rc.r2) r = rc.r1; } else if (c < rc.c1) { c = rc.c2; r--; if (r < rc.r1) r = rc.r2; }
+      }
+      if (!st.layout.hiddenRow(r) && !st.layout.hiddenCol(c)) break;
+    }
+    tabStart.current = null;
+    setSel({ ...st.sel, active: { r, c } });
+    reveal(r, c);
+    return true;
+  };
+
   const moveBy = (dr: number, dc: number, extend: boolean) => {
     tabStart.current = null;
     const st = S.current;
@@ -510,6 +537,13 @@ export function SheetApp() {
     S.current.edit = null;
     grid.current?.focus();
     setEdit(null);
+    const rcS = st.sel.rect;
+    const inSel = (rcS.r2 > rcS.r1 || rcS.c2 > rcS.c1) && ed.r >= rcS.r1 && ed.r <= rcS.r2 && ed.c >= rcS.c1 && ed.c <= rcS.c2;
+    if (move && inSel && !fillSel && (move.dr || move.dc)) {
+      // typing into a selected block: Enter / Tab stay inside it, so the whole block can be filled in without clicking
+      S.current.sel = { ...st.sel, active: { r: ed.r, c: ed.c } };
+      if (cycleSel(move.dr, move.dc)) return true;
+    }
     if (move && move.dc !== 0) { if (!tabStart.current) tabStart.current = { r: ed.r, c: ed.c }; }
     if (move) {
       const lay = st.layout;
@@ -767,6 +801,29 @@ export function SheetApp() {
     setSel({ anchor: { r: all.r1, c: all.c1 }, active: S.current.sel.active, rect: all });
   };
 
+  /** the selection was dragged by its border: move it (like Cut + Paste, references follow) or copy it with Ctrl */
+  const onMoveDone = (src: Rect, dst: Rect, copy: boolean) => {
+    const st = S.current;
+    if (st.edit) return;
+    growIfNeeded(dst.r2, dst.c2);
+    const used = usedBounds(st.sh);
+    const clip = makeClip(st.sh, st.wb, st.si, { r1: src.r1, c1: src.c1, r2: Math.min(src.r2, Math.max(used.rows, 1) - 1), c2: Math.min(src.c2, Math.max(used.cols, 1) - 1) }, !copy);
+    const at = { r: dst.r1, c: dst.c1 };
+    commit((all) => {
+      const wbNow = new Workbook(all);
+      const idxSrc = all.findIndex((x) => x.id === clip.sheetId);
+      const moved = all.map((x) => {
+        let n = x;
+        if (clip.cut && x.id === clip.sheetId) n = clearRange(n, clip.rect, 'all');
+        if (x.id === st.sh.id) n = pasteClip(n, clip, at, 'all', (r, c) => (idxSrc >= 0 ? wbNow.get(idxSrc, r, c) : null), clip.cut);
+        return n;
+      });
+      // formulas that pointed at the moved cells follow them
+      return clip.cut ? moveRefs(moved, st.sh.id, src, at.r - src.r1, at.c - src.c1) : moved;
+    });
+    setSel({ anchor: at, active: at, rect: dst });
+  };
+
   // ---- clipboard
   const doCopy = (cut: boolean): Clip | null => {
     const st = S.current;
@@ -794,12 +851,14 @@ export function SheetApp() {
       commit((all) => {
         const wbNow = new Workbook(all);
         const idxSrc = all.findIndex((x) => x.id === clip.sheetId);
-        return all.map((x) => {
+        const done = all.map((x) => {
           let n = x;
           if (clip.cut && what === 'all' && x.id === clip.sheetId) n = clearRange(n, clip.rect, 'all');
           if (x.id === st.sh.id) n = tr ? pasteClip(n, transposeClip(clip), at, 'all', undefined, true) : pasteClip(n, clip, at, what, (r, c) => (idxSrc >= 0 ? wbNow.get(idxSrc, r, c) : null), clip.cut);
           return n;
         });
+        // Cut + Paste on one sheet: formulas that pointed at the cut cells follow them (not for a transposed paste or another sheet)
+        return clip.cut && what === 'all' && !tr && clip.sheetId === st.sh.id ? moveRefs(done, clip.sheetId, clip.rect, at.r - clip.rect.r1, at.c - clip.rect.c1) : done;
       });
       if (clip.cut && what === 'all') {
         clipRef.current = null;
@@ -1610,8 +1669,14 @@ export function SheetApp() {
       if (lk === 'a') { e.preventDefault(); setSel({ anchor: { r: 0, c: 0 }, active: st.sel.active, rect: { r1: 0, c1: 0, r2: st.layout.rows - 1, c2: st.layout.cols - 1 } }); return; }
       if (lk === 'k' && !e.shiftKey) { e.preventDefault(); act('link'); return; }
       if (lk === 'v' && e.altKey) { e.preventDefault(); act('pasteSpecial'); return; }
+      if (e.shiftKey && !e.altKey) {
+        // Excel's number-format shortcuts: Ctrl+Shift+1 number, 2 time, 3 date, 4 currency, 5 percent, 6 scientific, ` general
+        const nfOf: Record<string, string> = { Digit1: 'number', Digit2: 'time', Digit3: 'date', Digit4: 'currency', Digit5: 'percent', Digit6: 'sci', Backquote: 'general' };
+        const nf = nfOf[e.code];
+        if (nf) { e.preventDefault(); act('numfmt', nf); return; }
+      }
       if (lk === '1' && !e.shiftKey) { e.preventDefault(); act('formatCells'); return; }
-      if (lk === '5') { e.preventDefault(); act('toggle', 's'); return; }
+      if (lk === '5' && !e.shiftKey) { e.preventDefault(); act('toggle', 's'); return; }
       if (lk === 'b' || lk === 'i' || lk === 'u') { e.preventDefault(); act('toggle', lk); return; }
       if (lk === 'e' && !e.shiftKey && !e.altKey) { e.preventDefault(); act('flashFill'); return; }
       if (lk === 'd') { e.preventDefault(); act('fill', 'down'); return; }
@@ -1644,8 +1709,8 @@ export function SheetApp() {
       case 'ArrowDown': e.preventDefault(); moveBy(1, 0, e.shiftKey); return;
       case 'ArrowLeft': e.preventDefault(); moveBy(0, colDir(false), e.shiftKey); return;
       case 'ArrowRight': e.preventDefault(); moveBy(0, colDir(true), e.shiftKey); return;
-      case 'Tab': e.preventDefault(); moveBy(0, e.shiftKey ? -1 : 1, false); return;
-      case 'Enter': e.preventDefault(); moveBy(e.shiftKey ? -1 : 1, 0, false); return;
+      case 'Tab': e.preventDefault(); if (!cycleSel(0, e.shiftKey ? -1 : 1)) moveBy(0, e.shiftKey ? -1 : 1, false); return;
+      case 'Enter': e.preventDefault(); if (!cycleSel(e.shiftKey ? -1 : 1, 0)) moveBy(e.shiftKey ? -1 : 1, 0, false); return;
       case 'PageDown': e.preventDefault(); moveBy(pageRef.current, 0, e.shiftKey); return;
       case 'PageUp': e.preventDefault(); moveBy(-pageRef.current, 0, e.shiftKey); return;
       case 'Home': e.preventDefault(); { const r = st.sel.active.r; setSel(mkSel(r, 0)); reveal(r, 0); } return;
@@ -2541,6 +2606,8 @@ export function SheetApp() {
             });
           }}
           onFillDone={onFillDone}
+          onMoveDone={onMoveDone}
+          onZoom={(d) => act('zoom', d * 10)}
           onFillDouble={() => {
             const { sh: fsh, sel: fsel } = S.current;
             const rc = fsel.rect;

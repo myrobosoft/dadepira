@@ -65,6 +65,10 @@ interface Props {
   onAutoFitCol: (c: number) => void;
   onAutoFitRow: (r: number) => void;
   onFillDone: (src: Rect, dst: Rect, copy?: boolean) => void;
+  /** the selection was dragged by its border to a new place (Ctrl held: copy instead of move) */
+  onMoveDone?: (src: Rect, dst: Rect, copy: boolean) => void;
+  /** Ctrl + mouse wheel / pinch: +1 zoom in, -1 zoom out */
+  onZoom?: (dir: 1 | -1) => void;
   /** double-click on the fill handle: fill down as far as the neighbouring column has data */
   onFillDouble?: () => void;
   onGroupToggle?: (g: NonNullable<Sheet['groups']>[number]) => void;
@@ -130,7 +134,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
   const [gdelta, setGdelta] = useState<{ ids: string[]; dx: number; dy: number } | null>(null);
   const [guide, setGuide] = useState<{ kind: 'col' | 'row'; pos: number } | null>(null);
   const rtl = sh.rtl;
-  const dragRef = useRef<{ kind: 'select' | 'fill'; src?: Rect; from?: Hit['kind'] } | null>(null);
+  const dragRef = useRef<{ kind: 'select' | 'fill' | 'move'; src?: Rect; from?: Hit['kind']; grab?: { r: number; c: number } } | null>(null);
   const propsRef = useRef(p);
   propsRef.current = p;
   const scrollRef = useRef(scroll);
@@ -300,6 +304,34 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     setFillLocal(dst);
   }
 
+  const moveTargetRef = useRef<Rect | null>(null);
+  const [moveLocal, setMoveLocal] = useState<Rect | null>(null);
+
+  /** pressing the border of the selection starts moving it (Excel: drag the edge; Ctrl copies) */
+  const startMove = (e: RPointerEvent) => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const src = propsRef.current.sel.rect;
+    const hit = dragHitRef.current(e.clientX, e.clientY);
+    const grab = hit.kind === 'cell' ? { r: Math.max(src.r1, Math.min(src.r2, hit.r)), c: Math.max(src.c1, Math.min(src.c2, hit.c)) } : { r: src.r1, c: src.c1 };
+    dragRef.current = { kind: 'move', src, grab };
+    moveTargetRef.current = null;
+    startDocDrag();
+  };
+
+  /** the rectangle the dragged selection would land on, drawn as a dashed outline */
+  function updateMove(hit: Hit) {
+    const d = dragRef.current;
+    if (!d || d.kind !== 'move' || !d.src || !d.grab || hit.kind !== 'cell') return;
+    const s0 = d.src;
+    const dr = Math.max(-s0.r1, Math.min(L.rows - 1 - s0.r2, hit.r - d.grab.r));
+    const dc = Math.max(-s0.c1, Math.min(L.cols - 1 - s0.c2, hit.c - d.grab.c));
+    const dst = dr === 0 && dc === 0 ? null : { r1: s0.r1 + dr, r2: s0.r2 + dr, c1: s0.c1 + dc, c2: s0.c2 + dc };
+    moveTargetRef.current = dst;
+    setMoveLocal(dst);
+  }
+
   function startDocDrag() {
     const move = (ev: MouseEvent) => {
       const d = dragRef.current;
@@ -309,6 +341,10 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       autoScroll(ev);
       if (d.kind === 'fill' && d.src) {
         updateFill(hit);
+        return;
+      }
+      if (d.kind === 'move') {
+        updateMove(hit);
         return;
       }
       if (cur.intercept(hit, 'move', { shift: ev.shiftKey })) return;
@@ -325,6 +361,13 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       const d = dragRef.current;
       dragRef.current = null;
       stopAuto();
+      if (d?.kind === 'move') {
+        const dst = moveTargetRef.current;
+        moveTargetRef.current = null;
+        setMoveLocal(null);
+        if (dst && d.src) propsRef.current.onMoveDone?.(d.src, dst, ev.ctrlKey || ev.metaKey);
+        return;
+      }
       if (d?.kind === 'fill') {
         const dst = fillTargetRef.current;
         fillTargetRef.current = null;
@@ -344,6 +387,8 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       dragRef.current = null;
       fillTargetRef.current = null;
       setFillLocal(null);
+      moveTargetRef.current = null;
+      setMoveLocal(null);
       stopAuto();
     };
     // Pointer events cover mouse, pen and finger (a finger sends no mouse events while it drags). A mouse sends both kinds; the
@@ -392,6 +437,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
         const hit = dragHitRef.current(pt.x, pt.y);
         const cur = propsRef.current;
         if (dragRef.current.kind === 'fill') updateFill(hit);
+        if (dragRef.current.kind === 'move') updateMove(hit);
         if (dragRef.current.kind === 'select' && hit.kind !== 'none') {
           const next = selFromHit(hit, cur.sel.anchor, true, cur.sel);
           if (next) cur.onSelect(next);
@@ -407,6 +453,23 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     lastPtr.current = null;
   }
   useEffect(() => stopAuto, []);
+
+  // Ctrl + wheel (also a trackpad pinch) zooms the sheet instead of the whole page
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let acc = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !propsRef.current.onZoom) return;
+      e.preventDefault();
+      acc += e.deltaY;
+      if (Math.abs(acc) < 40) return;
+      propsRef.current.onZoom(acc < 0 ? 1 : -1);
+      acc = 0;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   // ---- resizing
   const startResize = (kind: 'col' | 'row', idx: number, e: RPointerEvent) => {
@@ -638,6 +701,27 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     return <div key={key} className={cls} style={{ ...side(x1), top: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) }} />;
   };
 
+  /** the selection can be dragged by its border: one block, no whole rows / columns, not while typing */
+  const canMove = !p.edit && !sel.extra?.length && !(sel.rect.c1 === 0 && sel.rect.c2 === L.cols - 1) && !(sel.rect.r1 === 0 && sel.rect.r2 === L.rows - 1) && !!p.onMoveDone;
+  const moveStrips = (rc: Rect, cr: [number, number], rr: [number, number], ox: number, oy: number): ReactNode[] => {
+    const T = 6; // thickness of the grab zone around each edge (px)
+    const x1 = L.colX[rc.c1] - ox;
+    const x2 = L.colX[rc.c2 + 1] - ox;
+    const y1 = L.rowY[rc.r1] - oy;
+    const y2 = L.rowY[rc.r2 + 1] - oy;
+    const inC = (c: number) => c >= cr[0] && c <= cr[1];
+    const inR = (r: number) => r >= rr[0] && r <= rr[1];
+    const out: ReactNode[] = [];
+    const strip = (key: string, st: CSSProperties, ns: boolean) => out.push(<div key={key} className={`sx-mv ${ns ? 'ns' : 'ew'}`} data-nosel data-testid={`sx-mv-${key}`} style={st} onPointerDown={startMove} />);
+    const w = Math.max(0, x2 - x1);
+    const h = Math.max(0, y2 - y1);
+    if (inR(rc.r1)) strip('t', { ...side(x1), top: y1 - T / 2, width: w, height: T }, true);
+    if (inR(rc.r2)) strip('b', { ...side(x1), top: y2 - T / 2, width: w, height: T }, true);
+    if (inC(rc.c1)) strip('l', { ...side(x1 - T / 2), top: y1, width: T, height: h }, false);
+    if (inC(rc.c2)) strip('r', { ...side(x2 - T / 2), top: y1, width: T, height: h }, false);
+    return out;
+  };
+
   const quadrants = [] as ReactNode[];
   for (const fr of rowRegions) {
     for (const fc of colRegions) {
@@ -673,6 +757,8 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
           {p.marquee && selRectIn(p.marquee, 'sx-marquee', cr, rr, ox, oy, 'mq')}
           {p.traces?.map((t, i) => selRectIn(t.rect, `sx-trace sx-trace-${t.kind}`, cr, rr, ox, oy, `tr${i}`))}
           {(fillLocal ?? p.fillPreview) && selRectIn((fillLocal ?? p.fillPreview)!, 'sx-fillprev', cr, rr, ox, oy, 'fp')}
+          {moveLocal && selRectIn(moveLocal, 'sx-moveprev', cr, rr, ox, oy, 'mv')}
+          {canMove && moveStrips(sel.rect, cr, rr, ox, oy)}
           {rectContains(sel.rect, sel.rect.r2, sel.rect.c2) && sel.rect.r2 >= rr[0] && sel.rect.r2 <= rr[1] && sel.rect.c2 >= cr[0] && sel.rect.c2 <= cr[1] && !p.edit && (
             <div className="sx-handle" data-nosel style={{ ...side(L.colX[sel.rect.c2 + 1] - ox - 4), top: L.rowY[sel.rect.r2 + 1] - oy - 4 }} onPointerDown={startFill} onDoubleClick={(e) => { e.stopPropagation(); propsRef.current.onFillDouble?.(); }} />
           )}

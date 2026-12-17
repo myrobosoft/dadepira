@@ -257,3 +257,48 @@ t('update: when a new version takes over, a message with a Reload button appears
   await page.waitForSelector('.sidebar nav button');
   assert.equal(await page.locator('[data-testid="toast-reload"]').count(), 0, 'the new page starts without the message');
 });
+
+t('sheets: drag a selection by its border, Enter walks inside a selection, Ctrl+Shift+5 makes a percentage', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  const text = async (r, c) => (await cell(r, c).innerText()).trim();
+  await cell(0, 0).waitFor();
+  await cell(0, 0).click();
+  for (const v of ['1', '2', '3']) { await page.keyboard.type(v); await page.keyboard.press('Enter'); }
+  await cell(0, 2).click();
+  await page.keyboard.type('=A1*10');
+  await page.keyboard.press('Enter');
+
+  // drag A1:A3 by its right edge to column F: the values move and the formula that used A1 follows them
+  await cell(0, 0).click();
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  const edge = await page.locator('[data-testid="sx-mv-r"]').first().boundingBox();
+  const target = await cell(0, 5).boundingBox();
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 10, target.y + 8, { steps: 6 });
+  await page.mouse.up();
+  assert.equal(await text(0, 0), '', 'the old place is empty');
+  assert.deepEqual([await text(0, 5), await text(1, 5), await text(2, 5)], ['1', '2', '3']);
+  assert.equal(await text(0, 2), '10', 'the formula still shows 1 × 10');
+  await cell(0, 2).click();
+  assert.equal(await page.locator('[data-testid="sx-formula-input"]').inputValue(), '=F1*10');
+
+  // typing into a selected block: Enter stays inside it
+  await cell(3, 0).click();
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowRight');
+  for (const v of ['a', 'b', 'c', 'd']) { await page.keyboard.type(v); await page.keyboard.press('Enter'); }
+  assert.deepEqual([await text(3, 0), await text(4, 0), await text(3, 1), await text(4, 1)], ['a', 'b', 'c', 'd']);
+
+  // Excel's number-format shortcut
+  await cell(0, 6).click();
+  await page.keyboard.type('0.5');
+  await page.keyboard.press('Enter');
+  await cell(0, 6).click();
+  await page.keyboard.press('Control+Shift+Digit5');
+  assert.equal(await text(0, 6), '50%');
+});
