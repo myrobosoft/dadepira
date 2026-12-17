@@ -5,7 +5,7 @@ import { onlineOn, setOnline } from '../core/online';
 import { csvSafe, setCsvSafe } from '../core/exporters';
 import { AiSettings } from './AiSettings';
 import { APP_VERSION, type UpdateResult } from '../core/version';
-import { autoUpdateEnabled, runUpdateCheck, setAutoUpdate, updateConfigured } from '../store/updates';
+import { autoUpdateEnabled, runUpdateCheck, setAutoUpdate, reloadForUpdate, updateConfigured } from '../store/updates';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ThemeId } from '../core/types';
@@ -360,6 +360,7 @@ export function Toasts() {
         <div key={x.id} className={`toast ${x.kind}`} onClick={() => dismissToast(x.id)}>
           <span dir="auto">{x.text}</span>
           {x.undo && <button className="toast-undo" data-testid="toast-undo" onClick={(e) => { e.stopPropagation(); undoData(); dismissToast(x.id); }}>{lang === 'fa' ? 'برگردان' : 'Undo'}</button>}
+          {x.reload && <button className="toast-undo" data-testid="toast-reload" onClick={(e) => { e.stopPropagation(); reloadForUpdate(lang === 'fa'); }}>{lang === 'fa' ? 'بارگذاری دوباره' : 'Reload'}</button>}
         </div>
       ))}
     </div>

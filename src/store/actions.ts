@@ -62,9 +62,9 @@ import type { ConfirmRequest, PasswordPrompt, View } from './store';
 
 let toastSeq = 0;
 
-export function toast(kind: 'info' | 'success' | 'error', text: string, ms = 3600, undo = false): void {
+export function toast(kind: 'info' | 'success' | 'error', text: string, ms = 3600, undo = false, reload = false): void {
   const id = ++toastSeq;
-  setState((s) => ({ toasts: [...s.toasts, { id, kind, text, ...(undo ? { undo: true } : {}) }] }));
+  setState((s) => ({ toasts: [...s.toasts, { id, kind, text, ...(undo ? { undo: true } : {}), ...(reload ? { reload: true } : {}) }] }));
   setTimeout(() => dismissToast(id), ms);
 }
 

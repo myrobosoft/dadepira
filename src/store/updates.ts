@@ -2,6 +2,7 @@
 import { tr } from '../i18n';
 import { APP_VERSION, UPDATE_REPO, checkForUpdate, shouldAutoCheck, type UpdateResult } from '../core/version';
 import { toast } from './actions';
+import { getState } from './store';
 
 const K_AUTO = 'dadepira.updateAuto';
 const K_LAST = 'dadepira.updateLast';
@@ -39,6 +40,14 @@ export function watchServiceWorkerUpdates(): void {
   sw.addEventListener('controllerchange', () => {
     if (!had || shown) return; // first install is not an update
     shown = true;
-    toast('info', tr('update.reload'), 15000);
+    toast('info', tr('update.reload'), 120000, false, true); // stays until the person reloads or taps it away
   });
+}
+
+/** "Reload" button of the new-version message. Asks first when the latest changes may not be written yet (auto-save off or still saving). */
+export function reloadForUpdate(fa: boolean): void {
+  const s = getState();
+  if ((!s.autosaveOn || s.saveStatus === 'saving')
+    && !window.confirm(fa ? 'تغییرهای اخیر هنوز ذخیره نشده‌اند و با بارگذاری دوباره از دست می‌روند. ادامه می‌دهید؟' : 'Your latest changes are not saved yet and would be lost. Reload anyway?')) return;
+  window.location.reload();
 }

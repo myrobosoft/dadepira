@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4 (unreleased)
+- Web app / installed PWA: when a new version has been downloaded in the background, the message now has a **Reload** button (it used to only ask you to reload the page by hand) and stays until you press it or dismiss it. If auto-save is off or still writing, the button asks before reloading so no change is lost.
+- Release workflow: only a version tag publishes a release. A manual run only proves that the apps build, so it no longer leaves a stray draft release called "DadePira main".
+- `npm run version:bump` refuses a version that is not newer than the latest `v*` git tag, so the version files can no longer fall behind the tags.
+
 ## 0.4.3 (2026-12-17)
 - Release workflow: the macOS job now runs on macos-15-intel (the Apple-silicon runners were not available for hours); the app is still built as a universal binary.
 

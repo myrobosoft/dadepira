@@ -68,7 +68,7 @@ export const en = {
   'update.error': 'Could not check ({msg}). Are you online?',
   'update.unconfigured': 'The update source is not set for this build.',
   'update.toast': 'DadePira {v} is available — see About.',
-  'update.reload': 'DadePira was updated. Reload the page to use the new version.',
+  'update.reload': 'A new version of DadePira is ready. Press Reload to use it.',
 
   // themes
   'theme.label': 'Theme',

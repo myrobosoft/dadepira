@@ -53,7 +53,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'DadePira ${{ github.ref_name }}'
+          # only a version tag publishes anything; a manual run just proves that the app builds (no stray draft release)
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('DadePira {0}', github.ref_name) || '' }}
           releaseDraft: true
           args: ${{ matrix.args }}

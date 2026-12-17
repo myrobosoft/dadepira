@@ -16,6 +16,8 @@ export interface Toast {
   text: string;
   /** shows an Undo button that reverts the last data change (phones have no Ctrl+Z) */
   undo?: boolean;
+  /** shows a Reload button (a new version of the web app is ready) */
+  reload?: boolean;
 }
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';

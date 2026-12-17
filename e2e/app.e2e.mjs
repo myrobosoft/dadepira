@@ -238,3 +238,22 @@ t('behind plan: the Tools tab lists plan items that are behind and opens their t
   assert.equal(await page.locator('[data-testid="behind"]').count(), 0, 'the list closes after a click');
   assert.ok(await page.locator('[data-testid="rb-tab-data-home"]').count(), 'the table page is open');
 });
+
+t('update: when a new version takes over, a message with a Reload button appears and reloads the page', async (page) => {
+  // a stand-in service worker object: it reports an existing controller and lets the test fire "controllerchange"
+  await page.addInitScript(() => {
+    const fake = { controller: {}, register: () => Promise.resolve(), addEventListener: (type, fn) => { if (type === 'controllerchange') window.__swFire = fn; } };
+    Object.defineProperty(navigator, 'serviceWorker', { value: fake, configurable: true });
+  });
+  await openApp(page, app.url);
+  const fired = await page.evaluate(() => { if (!window.__swFire) return false; window.__swFire(); return true; });
+  if (!fired) return; // the page was not served as a web app (standalone / desktop build): nothing to check
+  const btn = page.locator('[data-testid="toast-reload"]');
+  await btn.waitFor({ timeout: 5000 });
+  assert.match(await btn.textContent(), /Reload|بارگذاری/);
+  await page.waitForTimeout(1200); // let the auto-save finish so the button reloads without asking
+  page.on('dialog', (d) => d.dismiss());
+  await Promise.all([page.waitForEvent('load'), btn.click()]);
+  await page.waitForSelector('.sidebar nav button');
+  assert.equal(await page.locator('[data-testid="toast-reload"]').count(), 0, 'the new page starts without the message');
+});
