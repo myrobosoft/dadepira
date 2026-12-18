@@ -59,3 +59,13 @@ test('formulas that move with the cells keep working when they use other moved c
   assert.equal(sheets[0].data[2][1], '=A3*2');
   assert.equal(new Workbook(sheets).get(0, 2, 1), 8);
 });
+
+test('defined names and charts that read exactly the moved cells follow them', () => {
+  let sh: Sheet = newSheet('s', 'S');
+  sh = setCells(sh, [{ r: 0, c: 0, raw: '1' }, { r: 1, c: 0, raw: '2' }]);
+  sh = { ...sh, names: { Nums: '=S!$A$1:$A$2', Other: '=S!$B$1' }, charts: [{ id: 'c1', type: 'column', rect: { r1: 0, c1: 0, r2: 1, c2: 0 }, title: '', x: 0, y: 0, w: 300, h: 200, stacked: false, header: false, labels: false }] } as Sheet;
+  const out = moveRefs([sh], 's', { r1: 0, c1: 0, r2: 1, c2: 0 }, 0, 4)[0];
+  assert.equal(out.names?.Nums, '=S!$E$1:$E$2');
+  assert.equal(out.names?.Other, '=S!$B$1');
+  assert.deepEqual(out.charts?.[0].rect, { r1: 0, c1: 4, r2: 1, c2: 4 });
+});

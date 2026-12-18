@@ -1068,7 +1068,25 @@ export function moveRefs(sheets: Sheet[], sheetId: string, rc: Rect, dr: number,
         if (next !== raw) edits.push({ r, c, raw: next });
       }
     }
-    return edits.length ? setCells(sh, edits) : sh;
+    let out = edits.length ? setCells(sh, edits) : sh;
+    // defined names that point at the moved cells, and charts that read exactly them
+    if (out.names) {
+      const names: Record<string, string> = {};
+      let changed = false;
+      for (const [k, v] of Object.entries(out.names)) {
+        const nv = moveRefsInFormula(v, sh.name, target.name, rc, dr, dc);
+        if (nv !== v) changed = true;
+        names[k] = nv;
+      }
+      if (changed) out = { ...out, names };
+    }
+    if (sh.id === sheetId && out.charts?.length) {
+      const inRc = (x: Rect) => x.r1 >= rc.r1 && x.r2 <= rc.r2 && x.c1 >= rc.c1 && x.c2 <= rc.c2;
+      if (out.charts.some((ch) => inRc(ch.rect))) {
+        out = { ...out, charts: out.charts.map((ch) => (inRc(ch.rect) ? { ...ch, rect: { r1: ch.rect.r1 + dr, r2: ch.rect.r2 + dr, c1: ch.rect.c1 + dc, c2: ch.rect.c2 + dc } } : ch)) };
+      }
+    }
+    return out;
   });
 }
 

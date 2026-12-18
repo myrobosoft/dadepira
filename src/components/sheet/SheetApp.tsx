@@ -450,6 +450,17 @@ export function SheetApp() {
     reveal(r, c);
   };
 
+  /** go to a cell, or stretch the selection to it (Shift): used by Home / End / Ctrl+Home / Ctrl+End */
+  const goTo = (r: number, c: number, extend: boolean) => {
+    tabStart.current = null;
+    const st = S.current;
+    if (extend) {
+      setSel({ anchor: st.sel.anchor, active: st.sel.active, rect: normRect(st.sel.anchor, { r, c }) });
+      cornerRef.current = { r, c };
+    } else setSel(mkSel(r, c));
+    reveal(r, c);
+  };
+
   const jump = (dr: number, dc: number, extend: boolean) => {
     const st = S.current;
     const base = extend ? cornerRef.current : st.sel.active;
@@ -581,6 +592,22 @@ export function SheetApp() {
         el.setSelectionRange(caret, caret);
       }
     }
+  };
+
+  /** AutoComplete for text: an earlier entry of the same column that starts with what is being typed (never for numbers or formulas) */
+  const autoCompleteText = (typed: string): string | null => {
+    const ed = S.current.edit;
+    if (!ed || ed.source !== 'cell' || !typed.trim() || typed.startsWith('=') || typed.includes('\n')) return null;
+    if (/^[-+(]?[\d.,٠-٩۰-۹٫٬$€%\s]/.test(typed)) return null; // looks like a number, date or amount
+    const low = typed.toLowerCase();
+    const data = S.current.sh.data;
+    for (let r = 0; r < data.length; r++) {
+      if (r === ed.r) continue;
+      const v = data[r]?.[ed.c];
+      if (typeof v !== 'string' || v.length <= typed.length || v[0] === '=' || v.includes('\n')) continue;
+      if (v.toLowerCase().startsWith(low) && !/^[-+(]?[\d.,٠-٩۰-۹٫٬$€%\s]/.test(v)) return v;
+    }
+    return null;
   };
 
   const onEditChange = (text: string) => {
@@ -1688,8 +1715,8 @@ export function SheetApp() {
       if (lk === ';') { e.preventDefault(); act('today', 'date'); return; }
       if (lk === 'l' && e.shiftKey) { e.preventDefault(); act('filter'); return; }
       if (lk === 'p') { e.preventDefault(); act('print'); return; }
-      if (k === 'Home') { e.preventDefault(); setSel(mkSel(0, 0)); reveal(0, 0); return; }
-      if (k === 'End') { e.preventDefault(); const u = usedBounds(st.sh); const r = Math.max(0, u.rows - 1); const c = Math.max(0, u.cols - 1); setSel(mkSel(r, c)); reveal(r, c); return; }
+      if (k === 'Home') { e.preventDefault(); goTo(0, 0, e.shiftKey); return; }
+      if (k === 'End') { e.preventDefault(); const u = usedBounds(st.sh); goTo(Math.max(0, u.rows - 1), Math.max(0, u.cols - 1), e.shiftKey); return; }
       if (k === ' ') { e.preventDefault(); const c = st.sel.active.c; setSel({ anchor: { r: 0, c: st.sel.rect.c1 }, active: st.sel.active, rect: { r1: 0, r2: st.layout.rows - 1, c1: st.sel.rect.c1, c2: Math.max(st.sel.rect.c2, c) } }); return; }
       if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
         e.preventDefault();
@@ -1713,8 +1740,8 @@ export function SheetApp() {
       case 'Enter': e.preventDefault(); if (!cycleSel(e.shiftKey ? -1 : 1, 0)) moveBy(e.shiftKey ? -1 : 1, 0, false); return;
       case 'PageDown': e.preventDefault(); moveBy(pageRef.current, 0, e.shiftKey); return;
       case 'PageUp': e.preventDefault(); moveBy(-pageRef.current, 0, e.shiftKey); return;
-      case 'Home': e.preventDefault(); { const r = st.sel.active.r; setSel(mkSel(r, 0)); reveal(r, 0); } return;
-      case 'End': e.preventDefault(); { const r = st.sel.active.r; const c = Math.max(0, usedBounds(st.sh).cols - 1); setSel(mkSel(r, c)); reveal(r, c); } return;
+      case 'Home': e.preventDefault(); goTo(e.shiftKey ? cornerRef.current.r : st.sel.active.r, 0, e.shiftKey); return;
+      case 'End': e.preventDefault(); goTo(e.shiftKey ? cornerRef.current.r : st.sel.active.r, Math.max(0, usedBounds(st.sh).cols - 1), e.shiftKey); return;
       case 'F2': e.preventDefault(); beginEdit(st.sel.active.r, st.sel.active.c, null, 'cell', false); return;
       case 'Delete':
       case 'Backspace': e.preventDefault(); if (special && special.sheetId === st.sh.id && special.pts.length) { const pts = special.pts; commitSheet((x) => setCells(x, pts.map((p) => ({ r: p.r, c: p.c, raw: '' })))); setSpecial(null); return; } if (selChart) act('deleteChart'); else act('clear', 'contents'); return;
@@ -2607,6 +2634,7 @@ export function SheetApp() {
           }}
           onFillDone={onFillDone}
           onMoveDone={onMoveDone}
+          autoComplete={autoCompleteText}
           onZoom={(d) => act('zoom', d * 10)}
           onFillDouble={() => {
             const { sh: fsh, sel: fsel } = S.current;

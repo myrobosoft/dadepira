@@ -67,6 +67,8 @@ interface Props {
   onFillDone: (src: Rect, dst: Rect, copy?: boolean) => void;
   /** the selection was dragged by its border to a new place (Ctrl held: copy instead of move) */
   onMoveDone?: (src: Rect, dst: Rect, copy: boolean) => void;
+  /** text typed into a cell -> the full text of an earlier entry in the same column that starts with it (AutoComplete), or null */
+  autoComplete?: (typed: string) => string | null;
   /** Ctrl + mouse wheel / pinch: +1 zoom in, -1 zoom out */
   onZoom?: (dir: 1 | -1) => void;
   /** double-click on the fill handle: fill down as far as the neighbouring column has data */
@@ -823,6 +825,14 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     );
   });
 
+  const acSel = useRef<{ from: number; to: number } | null>(null);
+  useLayoutEffect(() => {
+    const a = acSel.current;
+    acSel.current = null;
+    const el = editor.current;
+    if (a && el && document.activeElement === el && el.value.length === a.to) el.setSelectionRange(a.from, a.to);
+  });
+
   // in-cell editor
   let editorEl: ReactNode = null;
   if (p.edit && p.edit.source === 'cell') {
@@ -840,7 +850,15 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
         spellCheck={false}
         value={p.edit.text}
         style={{ ...(rtl ? { right: stageX(c) } : { left: stageX(c) }), textAlign: rtl && p.edit.text.startsWith('=') ? 'right' : undefined, top: stageY(r), width: w, height: h, fontSize: (f?.fs ?? 13) * L.z, fontWeight: f?.b ? 700 : undefined, fontStyle: f?.i ? 'italic' : undefined }}
-        onChange={(e) => p.onEditChange(e.target.value)}
+        onChange={(e) => {
+          const el = e.target;
+          const typed = el.value;
+          const ne = e.nativeEvent as InputEvent;
+          // AutoComplete: the rest of a matching earlier entry appears selected; Enter / Tab / → keep it, Backspace / Delete drops it
+          const sug = p.autoComplete && ne.inputType === 'insertText' && !ne.isComposing && el.selectionStart === typed.length ? p.autoComplete(typed) : null;
+          if (sug) acSel.current = { from: typed.length, to: sug.length };
+          p.onEditChange(sug ?? typed);
+        }}
         onKeyDown={p.onEditKey}
         onBlur={p.onEditBlur}
         onMouseDown={(e) => e.stopPropagation()}

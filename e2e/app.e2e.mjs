@@ -302,3 +302,38 @@ t('sheets: drag a selection by its border, Enter walks inside a selection, Ctrl+
   await page.keyboard.press('Control+Shift+Digit5');
   assert.equal(await text(0, 6), '50%');
 });
+
+t('sheets: AutoComplete finishes text from the same column; Shift+Home and Ctrl+Shift+Home stretch the selection', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  const namebox = () => page.locator('[data-testid="sx-namebox"]').inputValue();
+  await cell(0, 0).waitFor();
+  await cell(0, 0).click();
+  for (const v of ['Apple', 'Banana', '123']) { await page.keyboard.type(v); await page.keyboard.press('Enter'); }
+
+  // "Ap" is completed to "Apple" with the rest selected; Backspace drops the suggestion, Enter keeps it
+  await page.keyboard.type('Ap');
+  const state = () => page.evaluate(() => { const e = document.querySelector('.sx-editor'); return { v: e.value, from: e.selectionStart, to: e.selectionEnd }; });
+  assert.deepEqual(await state(), { v: 'Apple', from: 2, to: 5 });
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await state(), { v: 'Ap', from: 2, to: 2 });
+  await page.keyboard.type('p');
+  await page.keyboard.press('Enter');
+  assert.equal((await cell(3, 0).innerText()).trim(), 'Apple');
+  // numbers and formulas are never completed
+  await page.keyboard.type('12');
+  assert.equal((await state()).v, '12');
+  await page.keyboard.press('Escape');
+
+  await cell(0, 3).click();
+  await page.keyboard.press('Shift+Home');
+  assert.equal(await namebox(), 'A1:D1');
+  await cell(5, 5).click();
+  await page.keyboard.press('Control+Shift+Home');
+  assert.equal(await namebox(), 'A1:F6');
+  await cell(0, 0).click();
+  await page.keyboard.press('Control+Shift+End');
+  assert.equal(await namebox(), 'A1:A4');
+});

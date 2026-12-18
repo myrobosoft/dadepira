@@ -441,6 +441,8 @@ const KEYS: [string, string, string, string][] = [
   ['Insert / delete rows or columns', 'درج / حذف ردیف یا ستون', 'Ctrl+Shift++ / Ctrl+-', 'Ctrl+Shift++ / Ctrl+-'],
   ['Next / previous sheet', 'برگهٔ بعد / قبل', 'Alt+PageDown / Alt+PageUp', 'Alt+PageDown / Alt+PageUp'],
   ['New sheet', 'برگهٔ جدید', 'Shift+F11 or Alt+Shift+N', 'Shift+F11 یا Alt+Shift+N'],
+  ['Stretch the selection to the start of the row / sheet / data', 'کشیدن انتخاب تا ابتدای ردیف / برگه / داده', 'Shift+Home / Ctrl+Shift+Home / Ctrl+Shift+End', 'Shift+Home / Ctrl+Shift+Home / Ctrl+Shift+End'],
+  ['AutoComplete text from the same column', 'تکمیل خودکار متن از همان ستون', 'Type the first letters, Enter keeps it', 'چند حرف اول را بنویسید، Enter می‌پذیرد'],
   ['Walk inside a selected block while typing', 'گردش داخل بلوک انتخاب‌شده هنگام تایپ', 'Enter / Tab (Shift = back)', 'Enter / Tab (با Shift برعکس)'],
   ['Number formats: number, time, date, currency, percent, scientific, general', 'قالب عدد: عدد، ساعت، تاریخ، پول، درصد، علمی، عمومی', 'Ctrl+Shift+1 … 6, Ctrl+Shift+`', 'Ctrl+Shift+1 … 6، Ctrl+Shift+`'],
   ['Move cells (formulas follow); Ctrl copies', 'جابه‌جایی سلول‌ها (فرمول‌ها دنبال می‌روند)؛ با Ctrl کپی', 'Drag the border of the selection', 'کشیدن حاشیهٔ انتخاب'],
