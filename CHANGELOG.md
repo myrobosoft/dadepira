@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.4.5 (unreleased)
+- Data analyst updated to v1.18 (statistics core and the report-editor plugin): histogram with automatic bins, normal / log-normal fit, particle-size statistics, d-spacing phase matching for XRD, XRF element identification. No existing function was removed.
 - Sheets, closer to Excel: drag the border of a selection to move it (Ctrl copies) and formulas that used the moved cells follow them (also for Cut + Paste on one sheet); Enter and Tab walk inside a selected block while you type; Ctrl+Shift+1…6 set number / time / date / currency / percent / scientific (Ctrl+Shift+5 used to strike text through); Ctrl + mouse wheel zooms. Defined names, charts, conditional-format rules and validation rules that cover exactly the moved cells follow them too. Ctrl+9 / Ctrl+0 (or Alt+Shift+9 / 0) hide the selected rows / columns, and Ctrl+Shift+9 / 0 show them again. Also: Shift+Home, Ctrl+Shift+Home and Ctrl+Shift+End stretch the selection, and typing text in a cell is AutoCompleted from earlier entries of the same column (the rest appears selected; Enter keeps it, Backspace drops it; never for numbers or formulas).
 
 ## 0.4.4 (2026-12-17)
