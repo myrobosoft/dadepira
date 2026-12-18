@@ -69,3 +69,13 @@ test('defined names and charts that read exactly the moved cells follow them', (
   assert.equal(out.names?.Other, '=S!$B$1');
   assert.deepEqual(out.charts?.[0].rect, { r1: 0, c1: 4, r2: 1, c2: 4 });
 });
+
+test('conditional-format and validation rules that cover exactly the moved cells follow them; partial ones stay', () => {
+  let sh: Sheet = newSheet('s', 'S');
+  sh = setCells(sh, [{ r: 0, c: 0, raw: '1' }, { r: 1, c: 0, raw: '2' }]);
+  const rule = (id: string, rect: { r1: number; c1: number; r2: number; c2: number }) => ({ id, rect, kind: 'cell' }) as never;
+  sh = { ...sh, cf: [rule('a', { r1: 0, c1: 0, r2: 1, c2: 0 }), rule('b', { r1: 0, c1: 0, r2: 5, c2: 0 })], dv: [rule('d', { r1: 0, c1: 0, r2: 0, c2: 0 })] } as Sheet;
+  const out = moveRefs([sh], 's', { r1: 0, c1: 0, r2: 1, c2: 0 }, 0, 3)[0];
+  assert.deepEqual(out.cf?.map((x) => x.rect), [{ r1: 0, c1: 3, r2: 1, c2: 3 }, { r1: 0, c1: 0, r2: 5, c2: 0 }]);
+  assert.deepEqual(out.dv?.[0].rect, { r1: 0, c1: 3, r2: 0, c2: 3 });
+});

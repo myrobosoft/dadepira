@@ -1687,6 +1687,13 @@ export function SheetApp() {
     if (k === 'F1') { e.preventDefault(); act('keys'); return; }
     if (k === 'F5' || (mod && keyOf(e) === 'g')) { e.preventDefault(); focusNameBox(); return; }
     if (e.altKey && !mod && e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); act('newSheet'); return; }
+    if (e.code === 'Digit9' || e.code === 'Digit0') {
+      // Excel: Ctrl+9 / Ctrl+0 hide the rows / columns of the selection, Ctrl+Shift+9 / 0 show them again.
+      // Browsers keep Ctrl+digits for themselves, so Alt+Shift+9 / 0 hide as well and always work.
+      const what = e.code === 'Digit9' ? 'rows' : 'cols';
+      if ((mod && !e.altKey && !e.shiftKey) || (e.altKey && e.shiftKey && !mod)) { e.preventDefault(); act('hide', what); return; }
+      if (mod && e.shiftKey && !e.altKey) { e.preventDefault(); act('unhide', what); return; }
+    }
     if (mod && !e.altKey && (k === '-' || k === '_' || keyOf(e) === '-')) { e.preventDefault(); act(wholeCols() ? 'deleteCols' : 'deleteRows'); return; }
     if (mod && !e.altKey && (k === '+' || (keyOf(e) === '=' && e.shiftKey))) { e.preventDefault(); act(wholeCols() ? 'insertCols' : 'insertRows', 'before'); return; }
     if (mod && e.shiftKey && (k === ':' || keyOf(e) === ';')) { e.preventDefault(); act('today', 'time'); return; }

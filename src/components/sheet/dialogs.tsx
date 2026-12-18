@@ -447,6 +447,7 @@ const KEYS: [string, string, string, string][] = [
   ['Number formats: number, time, date, currency, percent, scientific, general', 'قالب عدد: عدد، ساعت، تاریخ، پول، درصد، علمی، عمومی', 'Ctrl+Shift+1 … 6, Ctrl+Shift+`', 'Ctrl+Shift+1 … 6، Ctrl+Shift+`'],
   ['Move cells (formulas follow); Ctrl copies', 'جابه‌جایی سلول‌ها (فرمول‌ها دنبال می‌روند)؛ با Ctrl کپی', 'Drag the border of the selection', 'کشیدن حاشیهٔ انتخاب'],
   ['Zoom', 'بزرگ‌نمایی', 'Ctrl + mouse wheel', 'Ctrl + چرخ ماوس'],
+  ['Hide / show the selected rows (Ctrl+9 / Ctrl+Shift+9) or columns (Ctrl+0 / Ctrl+Shift+0)', 'پنهان / نمایش ردیف‌های انتخابی (Ctrl+9 / Ctrl+Shift+9) یا ستون‌ها (Ctrl+0 / Ctrl+Shift+0)', 'Alt+Shift+9 / Alt+Shift+0 hide anywhere', 'Alt+Shift+9 / Alt+Shift+0 در همه‌جا پنهان می‌کند'],
   ['Toggle filter', 'فیلتر', 'Ctrl+Shift+L', 'Ctrl+Shift+L'],
   ['Print', 'چاپ', 'Ctrl+P', 'Ctrl+P'],
   ['Save project', 'ذخیرهٔ پروژه', 'Ctrl+S', 'Ctrl+S'],

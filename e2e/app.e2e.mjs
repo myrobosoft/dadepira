@@ -337,3 +337,27 @@ t('sheets: AutoComplete finishes text from the same column; Shift+Home and Ctrl+
   await page.keyboard.press('Control+Shift+End');
   assert.equal(await namebox(), 'A1:A4');
 });
+
+t('sheets: Alt+Shift+9/0 hide the selected rows/columns and Ctrl+Shift+9/0 bring them back', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  await cell(2, 2).waitFor();
+  await cell(2, 2).click();
+  await page.keyboard.press('Alt+Shift+Digit9');
+  assert.equal(await cell(2, 2).count(), 0);
+  await cell(1, 0).click();
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Control+Shift+Digit9');
+  assert.equal(await cell(2, 2).count(), 1);
+  await cell(0, 3).click();
+  await page.keyboard.press('Alt+Shift+Digit0');
+  assert.equal(await cell(0, 3).count(), 0);
+  await cell(0, 2).click();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Control+Shift+Digit0');
+  assert.equal(await cell(0, 3).count(), 1);
+});

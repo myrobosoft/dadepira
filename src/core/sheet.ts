@@ -1086,6 +1086,12 @@ export function moveRefs(sheets: Sheet[], sheetId: string, rc: Rect, dr: number,
         out = { ...out, charts: out.charts.map((ch) => (inRc(ch.rect) ? { ...ch, rect: { r1: ch.rect.r1 + dr, r2: ch.rect.r2 + dr, c1: ch.rect.c1 + dc, c2: ch.rect.c2 + dc } } : ch)) };
       }
     }
+    if (sh.id === sheetId && (out.cf?.length || out.dv?.length)) {
+      // conditional-format and validation rules whose whole range moves keep covering the same cells; a rule that is only partly inside stays
+      const inRc = (x: Rect) => x.r1 >= rc.r1 && x.r2 <= rc.r2 && x.c1 >= rc.c1 && x.c2 <= rc.c2;
+      const mv = <T extends { rect: Rect }>(list: T[] | undefined): T[] | undefined => (list?.some((x) => inRc(x.rect)) ? list.map((x) => (inRc(x.rect) ? { ...x, rect: { r1: x.rect.r1 + dr, r2: x.rect.r2 + dr, c1: x.rect.c1 + dc, c2: x.rect.c2 + dc } } : x)) : list);
+      out = { ...out, ...(out.cf ? { cf: mv(out.cf) } : {}), ...(out.dv ? { dv: mv(out.dv) } : {}) };
+    }
     return out;
   });
 }
