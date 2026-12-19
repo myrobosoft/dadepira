@@ -412,3 +412,17 @@ t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, too
   assert.equal(await page.locator('[data-testid="q-run"]').count(), 0, 'buttons of other tabs are not in the page');
   assert.equal(await page.locator('[data-testid="result-csv"]').isDisabled(), true, 'nothing to export before a run');
 });
+
+t('relationships: detect, zoom and find are in the ribbon', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(relationships?|رابطه)/i);
+  await openTab(page, 'rel-home');
+  assert.equal(await page.locator('[data-testid="rel-detect"]').count(), 1);
+  await openTab(page, 'rel-view');
+  const pct = () => page.locator('[data-testid="rel-zoom-reset"] .rb-ico').innerText();
+  assert.equal(await pct(), '100%');
+  await page.locator('[data-testid="rel-zoom-in"]').click();
+  assert.equal(await pct(), '110%');
+  assert.equal(await page.locator('[data-testid="rel-search"]').count(), 1);
+});

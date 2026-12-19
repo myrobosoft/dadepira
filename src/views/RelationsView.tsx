@@ -1,4 +1,5 @@
 import { UndoBar } from '../components/UndoBar';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
 import type { PointerEvent as RPointerEvent } from 'react';
@@ -234,26 +235,30 @@ export function RelationsView() {
   return (
     <div className={`rel-layout ${pc}`}>
       <PanelToggle id="rel" side="end" label={lang === 'fa' ? 'جمع/باز کردن پنل کناری' : 'Toggle side panel'} />
+      <RibbonTab id="rel-home" label={sx('Relationships', 'رابطه‌ها')} order={10}>
+        <RibbonGroup label={sx('Relationships', 'رابطه‌ها')}>
+          <RibbonBtn icon="sparkle" label={t('rel.detect')} data-testid="rel-detect" onClick={onDetect} />
+          <RibbonBtn icon="reset" label={t('rel.reset')} data-testid="rel-reset" onClick={resetLayout} />
+        </RibbonGroup>
+      </RibbonTab>
+      <RibbonTab id="rel-view" label={sx('View', 'نما')} order={20}>
+        <RibbonGroup label={sx('Find and show', 'جست‌وجو و نمایش')}>
+          <input className="input sm" style={{ width: 150, alignSelf: 'center' }} placeholder={sx('Find table…', 'جست‌وجوی جدول…')} value={search} onChange={(e) => setSearch(e.target.value)} data-testid="rel-search" aria-label={sx('Find table', 'جست‌وجوی جدول')} />
+          <label className="sx-chk" style={{ fontSize: 12.5, alignSelf: 'center' }}><input type="checkbox" checked={showTypes} onChange={(e) => setShowTypes(e.target.checked)} data-testid="rel-types" /> {sx('Types', 'نوع ستون')}</label>
+        </RibbonGroup>
+        <RibbonGroup label={sx('Zoom', 'بزرگ‌نمایی')}>
+          <RibbonBtn glyph="−" label={sx('Zoom out', 'کوچک‌نمایی')} data-testid="rel-zoom-out" onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))} />
+          <RibbonBtn glyph={`${Math.round(zoom * 100)}%`} label={sx('Reset zoom', 'اندازهٔ اصلی')} data-testid="rel-zoom-reset" onClick={() => setZoom(1)} />
+          <RibbonBtn glyph="+" label={sx('Zoom in', 'بزرگ‌نمایی')} data-testid="rel-zoom-in" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} />
+          <RibbonBtn glyph="⤢" label={sx('Fit', 'جاگیری')} data-testid="rel-fit" onClick={() => { const c = innerRef.current?.parentElement; if (c) setZoom(Math.max(0.4, Math.min(1.2, +Math.min(c.clientWidth / width, c.clientHeight / height).toFixed(2)))); }} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="rel-main">
         <div className="sheet-toolbar">
           <h3>{t('rel.title')}</h3>
           <span className="hint">{t('rel.hint')}</span>
           <span className="spacer" />
-          <button className="btn sm" onClick={onDetect}>
-            <Icon name="sparkle" size={15} />
-            {t('rel.detect')}
-          </button>
           <UndoBar section="relations" />
-          <input className="input sm" style={{ width: 130 }} placeholder={sx('Find table…', 'جست‌وجوی جدول…')} value={search} onChange={(e) => setSearch(e.target.value)} data-testid="rel-search" />
-          <label className="sx-chk" style={{ fontSize: 12 }}><input type="checkbox" checked={showTypes} onChange={(e) => setShowTypes(e.target.checked)} data-testid="rel-types" /> {sx('Types', 'نوع ستون')}</label>
-          <button className="btn sm" onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))} aria-label={sx('Zoom out', 'کوچک‌نمایی')} data-testid="rel-zoom-out">−</button>
-          <button className="btn sm" onClick={() => setZoom(1)} data-testid="rel-zoom-reset">{Math.round(zoom * 100)}%</button>
-          <button className="btn sm" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} aria-label={sx('Zoom in', 'بزرگ‌نمایی')} data-testid="rel-zoom-in">+</button>
-          <button className="btn sm" onClick={() => { const c = innerRef.current?.parentElement; if (c) setZoom(Math.max(0.4, Math.min(1.2, +Math.min(c.clientWidth / width, c.clientHeight / height).toFixed(2)))); }} data-testid="rel-fit">{sx('Fit', 'جاگیری')}</button>
-          <button className="btn sm" onClick={resetLayout}>
-            <Icon name="reset" size={15} />
-            {t('rel.reset')}
-          </button>
         </div>
         <div className="rel-canvas">
           <div className="rel-inner" ref={innerRef} style={{ width, height, transform: zoom === 1 ? undefined : `scale(${zoom})`, transformOrigin: '0 0' }}>
