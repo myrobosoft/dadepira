@@ -24,7 +24,7 @@ import { ReportCheckPanel } from '../components/ReportCheckPanel';
 import { checkReport } from '../core/reportCheck';
 import type { ReportIssue } from '../core/reportCheck';
 import { useSx } from '../components/sheet/sxText';
-import { RibbonBtn, RibbonForeign, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonForeign, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useNumLocale } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
 import type { Key } from '../i18n';
@@ -235,18 +235,19 @@ export function ReportView() {
 
   return (
     <div className="report">
-      <div className="dash-bar">
-        <EditorUndoBar ed={status === 'ready' ? editor.current : null} />
-        <select className="select dash-select" aria-label={t('report.select')} dir="auto" value={report.id} onChange={(e) => setActiveReport(e.target.value)}>
-          {reports.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={t('report.name')} value={report.name} onChange={(e) => updateReport(report.id, { name: e.target.value })} />
-        <button className="btn ghost icon-only" title={t('report.new')} aria-label={t('report.new')} onClick={() => newReport(t('report.defaultName', { n: reports.length + 1 }))}><Icon name="plus" size={16} /></button>
-        <button className="btn ghost icon-only" title={t('report.delete')} aria-label={t('report.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
-      </div>
-
       <RibbonForeign tabs={parts?.tabs ?? null} panel={parts?.panel ?? null} />
+      <RibbonAside><EditorUndoBar ed={status === 'ready' ? editor.current : null} /></RibbonAside>
       <RibbonTab id="report-home" label={sx('Report', 'گزارش')} order={10}>
+        <RibbonGroup label={sx('Report', 'گزارش')}>
+          <div className="rb-fields">
+            <select className="select" aria-label={t('report.select')} data-testid="report-select" dir="auto" value={report.id} onChange={(e) => setActiveReport(e.target.value)}>
+              {reports.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+            <input className="input" dir="auto" aria-label={t('report.name')} data-testid="report-name" value={report.name} onChange={(e) => updateReport(report.id, { name: e.target.value })} />
+          </div>
+          <RibbonBtn icon="plus" label={t('report.new')} data-testid="report-new" onClick={() => newReport(t('report.defaultName', { n: reports.length + 1 }))} />
+          <RibbonBtn icon="trash" label={t('report.delete')} data-testid="report-delete" onClick={askDelete} />
+        </RibbonGroup>
         <RibbonGroup label={sx('Insert', 'درج')}>
           <RibbonBtn icon="dashboard" label={t('report.insert')} className="primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)} />
           <ShapeTools ribbon testId="report-shapes" host={host} disabled={status !== 'ready'} getEditor={() => editor.current} onSaved={() => { const ed = editor.current; if (ed) updateReport(report.id, { html: ed.getHtml(), page: ed.getPage() }); }} />
