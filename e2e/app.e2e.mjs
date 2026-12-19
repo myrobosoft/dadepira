@@ -439,6 +439,13 @@ t('forms: the form editor tabs live in the one shared ribbon, in design mode onl
   assert.equal(await page.locator('[data-testid="ribbon"]').count(), 1);
   assert.equal(await page.locator('[data-testid="form-host"] .wd-tab').count(), 0, 'the editor draws no tab strip of its own');
   assert.ok((await page.locator('.ribbon .wd-tab').count()) >= 5, 'the editor tabs are in the app ribbon');
+  // the editor's panel must never stay behind in the page when another ribbon tab is the active one (it did after fill → design)
+  await openTab(page, 'tools');
+  assert.equal(await page.locator('[data-testid="form-host"] .wd-ribbon').count(), 0, 'no panel inside the page while Tools is open');
+  await page.locator('[data-testid="form-mode-fill"]').click();
+  await page.locator('[data-testid="form-mode-design"]').click();
+  await page.waitForSelector('.wd-app .wd-edwrap');
+  assert.equal(await page.locator('[data-testid="form-host"] .wd-ribbon').count(), 0, 'no panel inside the page after fill → design');
   await page.locator('[data-testid="form-mode-fill"]').click();
   assert.equal(await page.locator('.ribbon .wd-tab').count(), 0);
   assert.ok((await page.locator('.rb-tab').count()) >= 2, 'the ribbon still has the global tabs');

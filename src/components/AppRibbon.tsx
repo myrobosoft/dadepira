@@ -92,6 +92,11 @@ export function Ribbon() {
     panelHost.current = holder;
     return () => { holder.remove(); panelHost.current = null; };
   }, [showPanel, slotEl, fPanel]);
+  // while the editor's tab is not the active one its panel must not stay behind inside the page (that would be a second ribbon):
+  // take it out of the page; the editor keeps its own reference to it and it is put back into the ribbon when its tab is opened
+  useEffect(() => {
+    if (fPanel && !showPanel) fPanel.remove();
+  }, [fPanel, showPanel]);
   if (!c) return null;
   const visible = c.tabs.filter((t) => t.id !== FID);
   const onKey = (e: KeyboardEvent) => {

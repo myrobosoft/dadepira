@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fixed a second ribbon on Forms and Reports: when another ribbon tab (for example Tools) was open while the editor started (or after Fill → Design), the editor's own button panel stayed inside the page. It now appears only in the shared ribbon.
 - In-app guide updated: the single shared ribbon (which pages add which tabs), Excel-style moving and shortcuts in Sheets, the data analyst v1.18 functions, report/form editor tabs, and installing on Android (PWA, experimental APK).
 - One ribbon everywhere: the Sheets page no longer has a second tab strip of its own. Its tabs (Home, Insert, Formulas, Data, View, Workbook) now sit in the same ribbon as Project and Tools, and Undo / Redo stay at the end of the strip. The Reports page too: the report editor's own tabs (File, Home, Insert, Layout…) and their buttons now appear in the same ribbon, next to the Report, Project and Tools tabs, instead of a second ribbon inside the editor, and so does the form designer. Queries moved its buttons into the ribbon too (Query: new, duplicate, delete, run, copy, crosstab, functions; Output: save as table, CSV, JSON, SQL). So did Relationships (detect, reset layout; zoom, find, column types), Surveys (new, paper questionnaire, delete; create report / presentation; guide), Decisions (new, decision tree, template, delete) and Apps (App tab: new, delete, desktop / phone, design / preview, download; Page tab: add, rename, reorder, delete). The step tabs inside Surveys and Decisions stay in the page.
 
