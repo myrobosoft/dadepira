@@ -4,6 +4,7 @@ import { openGuide } from '../components/GuideDialog';
 import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { UndoBar } from '../components/UndoBar';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useSx } from '../components/sheet/sxText';
 import { uid } from '../core/ids';
 import {
@@ -511,31 +512,37 @@ export function SurveyView() {
 
   return (
     <div className="survey">
-      <div className="dash-bar">
-        <UndoBar section="surveys" />
-        <select className="select dash-select" aria-label={s('Select survey', 'انتخاب نظرسنجی')} value={sv.id} dir="auto" onChange={(e) => setActiveSurvey(e.target.value)}>
-          {surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={s('Survey name', 'نام نظرسنجی')} data-testid="sv-name" value={sv.name} onChange={(e) => updateSurvey(sv.id, { name: e.target.value })} />
-        <button className="btn ghost icon-only" title={s('New survey', 'نظرسنجی جدید')} aria-label={s('New survey', 'نظرسنجی جدید')} data-testid="sv-new" onClick={() => setNewOpen(true)}><Icon name="plus" size={16} /></button>
-        <button className="btn ghost sm" data-testid="sv-paper" title={s('New paper questionnaire', 'پرسشنامهٔ کاغذی جدید')} onClick={() => setPaperOpen(true)}>{s('+ Paper', '+ کاغذی')}</button>
-        <button className="btn ghost icon-only" title={s('Delete survey', 'حذف نظرسنجی')} aria-label={s('Delete survey', 'حذف نظرسنجی')} data-testid="sv-del" onClick={askDelete}><Icon name="trash" size={16} /></button>
-        <span className="spacer" />
-      </div>
-
-      <div className="sv-head">
-        <div className="sv-actions">
-        {t && sv.questions.length > 0 && rows.length > 0 && <button type="button" className="btn sm" data-testid="sv-report" onClick={() => { if (createSurveyReport(sv.id)) toast('success', s('Report created.', 'گزارش ساخته شد.')); }}>{s('Create report', 'ساخت گزارش')}</button>}
-          {t && sv.questions.length > 0 && rows.length > 0 && <button className="btn sm" data-testid="sv-pres" title={s('Build a ready presentation from the survey results', 'ساخت ارائهٔ آماده از نتایج نظرسنجی')} onClick={() => {
+      <RibbonTab id="sv-home" label={s('Survey', 'نظرسنجی')} order={10}>
+        <RibbonGroup label={s('Surveys', 'نظرسنجی‌ها')}>
+          <RibbonBtn icon="plus" label={s('New survey', 'نظرسنجی جدید')} data-testid="sv-new" onClick={() => setNewOpen(true)} />
+          <RibbonBtn glyph="✎" label={s('New paper questionnaire', 'پرسشنامهٔ کاغذی')} data-testid="sv-paper" title={s('New paper questionnaire', 'پرسشنامهٔ کاغذی جدید')} onClick={() => setPaperOpen(true)} />
+          <RibbonBtn icon="trash" label={s('Delete', 'حذف')} title={s('Delete survey', 'حذف نظرسنجی')} data-testid="sv-del" onClick={askDelete} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Create from results', 'ساخت از نتایج')}>
+          <RibbonBtn icon="file" label={s('Create report', 'ساخت گزارش')} data-testid="sv-report" disabled={!(t && sv.questions.length > 0 && rows.length > 0)} onClick={() => { if (createSurveyReport(sv.id)) toast('success', s('Report created.', 'گزارش ساخته شد.')); }} />
+          <RibbonBtn icon="present" label={s('Create presentation', 'ساخت ارائه')} data-testid="sv-pres" disabled={!(t && sv.questions.length > 0 && rows.length > 0)} title={s('Build a ready presentation from the survey results', 'ساخت ارائهٔ آماده از نتایج نظرسنجی')} onClick={() => {
             const ok = createSurveyPresentation(sv.id, {
               respondents: s('Respondents', 'پاسخ‌دهندگان'), score: s('Overall score', 'نمرهٔ کلی'), nps: 'NPS',
               by: (q: string) => s(`Score by ${q}`, `نمرهٔ کلی بر حسب ${q}`), summary: s('Summary', 'خلاصه'), dash: s('Dashboard', 'داشبورد'),
               slides: { subtitle: (n: number) => s(`${n} respondents`, `${n} پاسخ‌دهنده`), keys: s('Key numbers', 'اعداد کلیدی'), suffix: s('Presentation', 'ارائه') },
             });
             if (ok) toast('success', s('Presentation created.', 'ارائه ساخته شد.')); else toast('error', s('There are no valid answers yet.', 'هنوز پاسخ معتبری وجود ندارد.'));
-          }}>{s('Create presentation', 'ساخت ارائه')}</button>}
-        <button type="button" className="btn ghost sm" data-testid="sv-guide" onClick={() => openGuide('sv-overview')}>{s('Survey guide', 'راهنمای نظرسنجی')}</button>
-        </div>
+          }} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Help', 'راهنما')}>
+          <RibbonBtn glyph="?" label={s('Survey guide', 'راهنمای نظرسنجی')} data-testid="sv-guide" onClick={() => openGuide('sv-overview')} />
+        </RibbonGroup>
+      </RibbonTab>
+      <div className="dash-bar">
+        <UndoBar section="surveys" />
+        <select className="select dash-select" aria-label={s('Select survey', 'انتخاب نظرسنجی')} value={sv.id} dir="auto" onChange={(e) => setActiveSurvey(e.target.value)}>
+          {surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <input className="input dash-name" dir="auto" aria-label={s('Survey name', 'نام نظرسنجی')} data-testid="sv-name" value={sv.name} onChange={(e) => updateSurvey(sv.id, { name: e.target.value })} />
+        <span className="spacer" />
+      </div>
+
+      <div className="sv-head">
         <Kpi label={s('Respondents', 'پاسخ‌دهندگان')} value={<span data-testid="sv-n">{fmt(rows.length)}</span>} sub={t && rows.length !== t.rows.length ? `${s('of', 'از')} ${fmt(t.rows.length)}` : undefined} />
         <Kpi label={s('Questions', 'پرسش‌ها')} value={fmt(sv.questions.filter((q) => q.type !== 'skip').length)} />
         <Kpi label={s('Avg. completion', 'میانگین تکمیل')} value={`${n1(answeredAvg)}%`} />

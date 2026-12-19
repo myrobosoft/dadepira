@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSx } from '../components/sheet/sxText';
 import { DecisionTreePanel } from '../components/DecisionTreePanel';
 import { Icon } from '../components/Icon';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { downloadBytes } from '../core/exporters';
 import { workbookToXlsx } from '../core/xlsx';
 import { Workbook } from '../core/sheet';
@@ -378,16 +379,22 @@ export function DecisionView() {
   const body = { matrix, weights, methods, results, robust, fuzzy, export: exp }[tab];
   return (
     <div className="dc-wrap">
+      <RibbonTab id="dc-home" label={s('Decision', 'تصمیم')} order={10}>
+        <RibbonGroup label={s('New', 'جدید')}>
+          <RibbonBtn icon="plus" label={s('New', 'جدید')} data-testid="dc-new" onClick={() => { newDecision(blankDecision(s('New decision', 'تصمیم جدید'))); setTab('matrix'); }} />
+          <RibbonBtn glyph="⑂" label={s('Decision tree', 'درخت تصمیم')} data-testid="dc-newtree" onClick={() => newDecision({ ...blankDecision(s('Decision tree', 'درخت تصمیم')), tree: sampleTree(lang === 'fa') })} />
+          <select className="select" style={{ alignSelf: 'center', maxWidth: 200 }} aria-label={s('From template', 'از قالب')} data-testid="dc-tpl" value={tpl} onChange={(e) => { const t = DECISION_TEMPLATES.find((x) => x.id === e.target.value); setTpl(''); if (t) { newDecision(t.build(lang)); setTab('matrix'); } }}>
+            <option value="">{s('From template…', 'از قالب…')}</option>
+            {DECISION_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.title[lang === 'fa' ? 1 : 0]}</option>)}
+          </select>
+        </RibbonGroup>
+        <RibbonGroup label={s('Manage', 'مدیریت')}>
+          <RibbonBtn icon="trash" label={s('Delete', 'حذف')} data-testid="dc-del" onClick={() => setState({ confirm: { title: s('Delete this decision?', 'این تصمیم حذف شود؟'), message: d.name, confirmLabel: s('Delete', 'حذف'), danger: true, onConfirm: () => deleteDecision(d.id) } })} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="dc-top">
         <select data-testid="dc-pick" value={d.id} onChange={(e) => setActiveDecision(e.target.value)}>{decisions.map((x) => <option key={x.id} value={x.id}>{x.name || '—'}</option>)}</select>
         <input data-testid="dc-name" aria-label={s('Decision name', 'نام تصمیم')} value={d.name} onChange={(e) => patch({ name: e.target.value })} />
-        <button className="btn" data-testid="dc-new" onClick={() => { newDecision(blankDecision(s('New decision', 'تصمیم جدید'))); setTab('matrix'); }}><Icon name="plus" size={12} /> {s('New', 'جدید')}</button>
-        <button className="btn" data-testid="dc-newtree" onClick={() => newDecision({ ...blankDecision(s('Decision tree', 'درخت تصمیم')), tree: sampleTree(lang === 'fa') })}>{s('Decision tree', 'درخت تصمیم')}</button>
-        <select data-testid="dc-tpl" value={tpl} onChange={(e) => { const t = DECISION_TEMPLATES.find((x) => x.id === e.target.value); setTpl(''); if (t) { newDecision(t.build(lang)); setTab('matrix'); } }}>
-          <option value="">{s('From template…', 'از قالب…')}</option>
-          {DECISION_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.title[lang === 'fa' ? 1 : 0]}</option>)}
-        </select>
-        <button className="btn" data-testid="dc-del" onClick={() => setState({ confirm: { title: s('Delete this decision?', 'این تصمیم حذف شود؟'), message: d.name, confirmLabel: s('Delete', 'حذف'), danger: true, onConfirm: () => deleteDecision(d.id) } })}><Icon name="trash" size={12} /> {s('Delete', 'حذف')}</button>
       </div>
       <textarea className="dc-note" rows={2} placeholder={s('Problem statement / notes', 'شرح مسئله / یادداشت')} value={d.note ?? ''} onChange={(e) => patch({ note: e.target.value })} />
       {d.tree ? null : <div className="seg dc-tabs" role="tablist">{TABS.map(([id, en, fa]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} data-testid={`dc-tab-${id}`} onClick={() => setTab(id)}>{s(en, fa)}</button>)}</div>}

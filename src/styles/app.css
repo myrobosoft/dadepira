@@ -3272,3 +3272,4 @@ div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); backgrou
 /* the editor's pop-up menus are placed relative to the editor, and their buttons are now up in the ribbon: let them draw outside the editor box */
 .report-host-wrap { overflow: visible; }
 .content:has(.report-host-wrap) { overflow: visible; }
+.rb-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); color: var(--accent); }

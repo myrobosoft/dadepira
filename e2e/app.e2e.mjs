@@ -444,3 +444,38 @@ t('forms: the form editor tabs live in the one shared ribbon, in design mode onl
   await page.waitForSelector('.wd-app .wd-edwrap');
   assert.ok((await page.locator('.ribbon .wd-tab').count()) >= 5);
 });
+
+// opening a file while the app restored the last project asks "Replace current project?"
+async function confirmReplace(page) {
+  const b = page.getByRole('button', { name: /^(Replace|جایگزین)/ });
+  if (await b.count()) { await b.first().click(); await page.waitForTimeout(600); }
+}
+
+t('surveys, apps and decisions: their toolbar buttons live in the shared ribbon', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('survey.json'));
+  await goView(page, /^\s*(surveys?|نظرسنجی)/i);
+  await openTab(page, 'sv-home');
+  for (const id of ['sv-new', 'sv-paper', 'sv-del', 'sv-report', 'sv-pres', 'sv-guide']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  assert.equal(await page.locator('.dash-bar [data-testid="sv-del"]').count(), 0, 'no second toolbar');
+  await openApp(page, app.url);
+  await openProject(page, fixture('decisions.json'));
+  await confirmReplace(page);
+  await goView(page, /decisions?|تصمیم/i);
+  await openTab(page, 'dc-home');
+  for (const id of ['dc-new', 'dc-newtree', 'dc-tpl', 'dc-del']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  const names = () => page.locator('[data-testid="dc-pick"] option').count();
+  const before = await names();
+  await page.locator('[data-testid="dc-new"]').click();
+  assert.equal(await names(), before + 1);
+  await openApp(page, app.url);
+  await openProject(page, fixture('app.json'));
+  await confirmReplace(page);
+  await goView(page, /^\s*apps?|برنامه/i);
+  await openTab(page, 'ab-home');
+  for (const id of ['new-app', 'new-app-live', 'app-phone', 'ab-edit', 'ab-run', 'app-download']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  await page.locator('[data-testid="app-phone"]').click();
+  assert.equal(await page.locator('[data-testid="app-phone"]').getAttribute('aria-pressed'), 'true');
+  await openTab(page, 'ab-page');
+  for (const id of ['add-page', 'page-name', 'page-delete']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+});

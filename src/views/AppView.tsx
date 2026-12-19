@@ -4,6 +4,7 @@ import { AppFrame } from '../components/appdesigner/AppFrame';
 import { Inspector } from '../components/appdesigner/Inspector';
 import { DRAG_NEW, Layers } from '../components/appdesigner/Layers';
 import { Icon } from '../components/Icon';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
 import { useSx } from '../components/sheet/sxText';
 import { estimateAppBytes, buildAppHtml } from '../core/appBuilder';
@@ -170,45 +171,54 @@ export function AppView() {
   return (
     <div className="app-view">
       {dialog}
+      <RibbonTab id="ab-home" label={s('App', 'برنامه')} order={10}>
+        <RibbonGroup label={s('Apps', 'برنامه‌ها')}>
+          <RibbonBtn icon="plus" label={s('Offline app', 'اپ آفلاین')} data-testid="new-app" onClick={() => create('static')} />
+          <RibbonBtn icon="plus" label={s('Live app', 'اپ زنده')} data-testid="new-app-live" onClick={() => create('live')} />
+          <RibbonBtn icon="trash" label={s('Delete', 'حذف')} title={t('app.delete')} onClick={askDelete} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Device', 'دستگاه')}>
+          <RibbonBtn glyph="🖥" label={t('app.desktop')} aria-pressed={!phone} onClick={() => setPhone(false)} />
+          <RibbonBtn glyph="📱" label={t('app.phone')} data-testid="app-phone" aria-pressed={phone} onClick={() => setPhone(true)} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Mode', 'حالت')}>
+          <RibbonBtn glyph="✎" label={s('Design', 'طراحی')} data-testid="ab-edit" aria-pressed={!run} onClick={() => setRun(false)} />
+          <RibbonBtn glyph="▶" label={live ? s('Run (real data)', 'اجرا (دادهٔ واقعی)') : s('Preview', 'پیش‌نمایش')} data-testid="ab-run" aria-pressed={run} onClick={() => { setRun(true); setSel(''); }} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Export', 'خروجی')}>
+          <RibbonBtn icon="download" label={t('app.download')} className="primary" data-testid="app-download" disabled={live} title={live ? s('Live apps run inside DadePira. Switch to an offline app to export a file.', 'اپ زنده داخل داده‌پیرا اجرا می‌شود. برای خروجی فایل، نوع اپ را «آفلاین» کنید.') : `${mb(size)}`} onClick={download} />
+        </RibbonGroup>
+      </RibbonTab>
+      <RibbonTab id="ab-page" label={s('Page', 'صفحه')} order={20}>
+        <RibbonGroup label={s('Pages', 'صفحه‌ها')}>
+          <select className="select sm" style={{ alignSelf: 'center', maxWidth: 190 }} dir="auto" data-testid="add-page" aria-label={s('Add a page', 'افزودن صفحه')} value="" onChange={(e) => { addPageFrom(e.target.value); e.target.value = ''; }}>
+            <option value="">{s('+ Add page…', '+ افزودن صفحه…')}</option>
+            <option value="blank:">{s('Blank page', 'صفحهٔ خالی')}</option>
+            <option value="copy:">{s('Copy of this page', 'کپی این صفحه')}</option>
+            {dashboards.length > 0 && <optgroup label={s('From a dashboard', 'از روی داشبورد')}>{dashboards.map((d) => <option key={d.id} value={`dash:${d.id}`}>{d.name}</option>)}</optgroup>}
+            {presentations.length > 0 && <optgroup label={s('From a presentation', 'از روی ارائه')}>{presentations.map((x) => <option key={x.id} value={`pres:${x.id}`}>{x.name}</option>)}</optgroup>}
+          </select>
+          <input className="input sm" style={{ alignSelf: 'center', width: 150 }} dir="auto" data-testid="page-name" aria-label={s('Page name', 'نام صفحه')} value={entries[curIdx]?.name ?? ''} onChange={(e) => updateApp(app.id, { page: renamePage(appFull!.page, curPageId, e.target.value) })} />
+        </RibbonGroup>
+        <RibbonGroup label={s('Order', 'ترتیب')}>
+          <RibbonBtn glyph="◀" label={s('Earlier', 'قبل')} title={s('Move page earlier', 'جابه‌جایی به قبل')} disabled={curIdx < 2} onClick={() => updateApp(app.id, { page: movePage(appFull!.page, curPageId, -1) })} />
+          <RibbonBtn glyph="▶" label={s('Later', 'بعد')} title={s('Move page later', 'جابه‌جایی به بعد')} disabled={curIdx < 1 || curIdx >= entries.length - 1} onClick={() => updateApp(app.id, { page: movePage(appFull!.page, curPageId, 1) })} />
+          <RibbonBtn icon="trash" label={s('Delete page', 'حذف صفحه')} data-testid="page-delete" disabled={curPageId === HOME} onClick={askDeletePage} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="app-bar">
         <UndoBar section="apps" />
         <select className="select" dir="auto" aria-label={t('app.title')} data-testid="app-select" value={app.id} onChange={(e) => { setActiveApp(e.target.value); setSel(''); }}>
           {apps.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <input className="input" dir="auto" value={app.name} aria-label={t('app.name')} onChange={(e) => updateApp(app.id, { name: e.target.value })} />
-        <button className="btn" data-testid="new-app" onClick={() => create('static')}><Icon name="plus" size={16} /> {s('Offline app', 'اپ آفلاین')}</button>
-        <button className="btn" data-testid="new-app-live" onClick={() => create('live')}><Icon name="plus" size={16} /> {s('Live app', 'اپ زنده')}</button>
-        <button className="btn ghost icon-only" aria-label={t('app.delete')} title={t('app.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
         <span className="spacer" />
-        <div className="seg" role="radiogroup" aria-label={s('Device', 'دستگاه')}>
-          <button role="radio" aria-checked={!phone} className={!phone ? 'active' : ''} onClick={() => setPhone(false)}>{t('app.desktop')}</button>
-          <button role="radio" aria-checked={phone} className={phone ? 'active' : ''} data-testid="app-phone" onClick={() => setPhone(true)}>{t('app.phone')}</button>
-        </div>
-        <div className="seg" role="radiogroup" aria-label={s('Mode', 'حالت')}>
-          <button role="radio" aria-checked={!run} className={!run ? 'active' : ''} data-testid="ab-edit" onClick={() => setRun(false)}>{s('Design', 'طراحی')}</button>
-          <button role="radio" aria-checked={run} className={run ? 'active' : ''} data-testid="ab-run" onClick={() => { setRun(true); setSel(''); }}>{live ? s('Run (real data)', 'اجرا (دادهٔ واقعی)') : s('Preview', 'پیش‌نمایش')}</button>
-        </div>
-        <button className="btn primary" data-testid="app-download" disabled={live} title={live ? s('Live apps run inside DadePira. Switch to an offline app to export a file.', 'اپ زنده داخل داده‌پیرا اجرا می‌شود. برای خروجی فایل، نوع اپ را «آفلاین» کنید.') : `${mb(size)}`} onClick={download}>
-          <Icon name="download" size={16} /> {t('app.download')}
-        </button>
       </div>
 
       <div className="ab-pages" data-testid="ab-pages" role="tablist" aria-label={s('Pages', 'صفحه‌ها')}>
         {entries.map((e) => (
           <button key={e.id} role="tab" aria-selected={e.id === curPageId} className={e.id === curPageId ? 'on' : ''} data-testid={`pg-${e.id}`} onClick={() => { setPageId(e.id); setSel(''); }} dir="auto">{e.name}</button>
         ))}
-        <select className="select sm" dir="auto" data-testid="add-page" aria-label={s('Add a page', 'افزودن صفحه')} value="" onChange={(e) => { addPageFrom(e.target.value); e.target.value = ''; }}>
-          <option value="">{s('+ Add page…', '+ افزودن صفحه…')}</option>
-          <option value="blank:">{s('Blank page', 'صفحهٔ خالی')}</option>
-          <option value="copy:">{s('Copy of this page', 'کپی این صفحه')}</option>
-          {dashboards.length > 0 && <optgroup label={s('From a dashboard', 'از روی داشبورد')}>{dashboards.map((d) => <option key={d.id} value={`dash:${d.id}`}>{d.name}</option>)}</optgroup>}
-          {presentations.length > 0 && <optgroup label={s('From a presentation', 'از روی ارائه')}>{presentations.map((x) => <option key={x.id} value={`pres:${x.id}`}>{x.name}</option>)}</optgroup>}
-        </select>
-        <span className="spacer" />
-        <input className="input sm" dir="auto" data-testid="page-name" aria-label={s('Page name', 'نام صفحه')} value={entries[curIdx]?.name ?? ''} onChange={(e) => updateApp(app.id, { page: renamePage(appFull!.page, curPageId, e.target.value) })} />
-        <button className="btn ghost sm icon-only" aria-label={s('Move page earlier', 'جابه‌جایی به قبل')} disabled={curIdx < 2} onClick={() => updateApp(app.id, { page: movePage(appFull!.page, curPageId, -1) })}>◀</button>
-        <button className="btn ghost sm icon-only" aria-label={s('Move page later', 'جابه‌جایی به بعد')} disabled={curIdx < 1 || curIdx >= entries.length - 1} onClick={() => updateApp(app.id, { page: movePage(appFull!.page, curPageId, 1) })}>▶</button>
-        <button className="btn ghost sm icon-only" data-testid="page-delete" aria-label={s('Delete page', 'حذف صفحه')} disabled={curPageId === HOME} onClick={askDeletePage}><Icon name="trash" size={14} /></button>
       </div>
 
       <div className={`ab-layout ${pc}${run ? ' run' : ''}`}>
