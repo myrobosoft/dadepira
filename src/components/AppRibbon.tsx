@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
@@ -12,11 +12,16 @@ import { useSx } from './sheet/sxText';
  * state and dialogs next to the code that owns them.
  */
 interface TabInfo { id: string; label: string; order: number }
+/** A ready-made tab strip + panel that belongs to an embedded editor; the ribbon hosts them instead of the editor showing its own. */
+export interface Foreign { tabs: HTMLElement; panel: HTMLElement }
+const FID = '__editor';
 interface Ctx {
   tabs: TabInfo[];
   active: string;
   slot: HTMLElement | null;
   aside: HTMLElement | null;
+  foreign: Foreign | null;
+  setForeign: (f: Foreign | null) => void;
   collapsed: boolean;
   setSlot: (el: HTMLElement | null) => void;
   setAside: (el: HTMLElement | null) => void;
@@ -39,6 +44,7 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [aside, setAside] = useState<HTMLElement | null>(null);
+  const [foreign, setForeign] = useState<Foreign | null>(null);
   const [pref, setPref] = useState(loadPrefs);
 
   const register = useCallback((t: TabInfo) => {
@@ -50,7 +56,7 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
   const setActive = useCallback((id: string) => setPref((p) => { const n = { ...p, tab: id, collapsed: false }; savePrefs(n); return n; }), []);
   const setCollapsed = useCallback((v: boolean) => setPref((p) => { const n = { ...p, collapsed: v }; savePrefs(n); return n; }), []);
 
-  const value = useMemo<Ctx>(() => ({ tabs, active, slot, aside, collapsed: !!pref.collapsed, setSlot, setAside, setActive, setCollapsed, register }), [tabs, active, slot, aside, pref.collapsed, setActive, setCollapsed, register]);
+  const value = useMemo<Ctx>(() => ({ tabs, active, slot, aside, foreign, setForeign, collapsed: !!pref.collapsed, setSlot, setAside, setActive, setCollapsed, register }), [tabs, active, slot, aside, foreign, pref.collapsed, setActive, setCollapsed, register]);
   return <RibbonCtx.Provider value={value}>{children}</RibbonCtx.Provider>;
 }
 
@@ -58,20 +64,49 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
 export function Ribbon() {
   const c = useContext(RibbonCtx);
   const s = useSx();
+  const tabsHost = useRef<HTMLSpanElement>(null);
+  const panelHost = useRef<HTMLDivElement | null>(null);
+  const fTabs = c?.foreign?.tabs;
+  const fPanel = c?.foreign?.panel;
+  const setActive = c?.setActive;
+  // the editor's tab strip sits in the ribbon's own strip; clicking one of its tabs makes the editor's panel the visible one
+  useEffect(() => {
+    const host = tabsHost.current;
+    if (!host || !fTabs) return;
+    const holder = document.createElement('div');
+    holder.className = 'wd-app rb-foreign-tabs';
+    holder.appendChild(fTabs);
+    host.appendChild(holder);
+    const pick = (e: Event) => { if ((e.target as HTMLElement).closest('.wd-tab')) setActive?.(FID); };
+    holder.addEventListener('click', pick, true);
+    return () => { holder.removeEventListener('click', pick, true); holder.remove(); };
+  }, [fTabs, setActive]);
+  const showPanel = !!c && !!fPanel && c.active === FID && !c.collapsed && !!c.slot;
+  const slotEl = c?.slot ?? null;
+  useEffect(() => {
+    if (!showPanel || !slotEl || !fPanel) return;
+    const holder = document.createElement('div');
+    holder.className = 'wd-app rb-foreign-panel';
+    holder.appendChild(fPanel);
+    slotEl.appendChild(holder);
+    panelHost.current = holder;
+    return () => { holder.remove(); panelHost.current = null; };
+  }, [showPanel, slotEl, fPanel]);
   if (!c) return null;
+  const visible = c.tabs.filter((t) => t.id !== FID);
   const onKey = (e: KeyboardEvent) => {
-    const i = c.tabs.findIndex((t) => t.id === c.active);
+    const i = visible.findIndex((t) => t.id === c.active);
     const rtl = document.documentElement.dir === 'rtl';
     const next = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
     if (!next) return;
     e.preventDefault();
-    const t = c.tabs[(i + next + c.tabs.length) % c.tabs.length];
+    const t = visible[(i + next + visible.length) % visible.length];
     if (t) { c.setActive(t.id); document.getElementById(`rb-tab-${t.id}`)?.focus(); }
   };
   return (
     <div className={`ribbon${c.collapsed ? ' collapsed' : ''}`} data-testid="ribbon">
       <div className="rb-tabs" role="tablist" aria-label={s('Ribbon', 'نوار ابزار')} onKeyDown={onKey}>
-        {c.tabs.map((t) => (
+        {visible.map((t) => (
           <button
             key={t.id}
             id={`rb-tab-${t.id}`}
@@ -87,6 +122,7 @@ export function Ribbon() {
             {t.label}
           </button>
         ))}
+        <span className={`rb-ftabs${c.active === FID ? '' : ' idle'}`} ref={tabsHost} />
         <span className="rb-fill" />
         <span className="rb-aside" ref={c.setAside} />
         <button type="button" className="rb-fold" data-testid="rb-fold" aria-expanded={!c.collapsed} title={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} aria-label={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} onClick={() => c.setCollapsed(!c.collapsed)}>
@@ -105,6 +141,23 @@ export function RibbonTab({ id, label, order = 50, fit, children }: { id: string
   useEffect(() => (register ? register({ id, label, order }) : undefined), [register, id, label, order]);
   if (!c || c.active !== id || !c.slot || c.collapsed) return null;
   return createPortal(<div className={`rb-panel${fit ? ' fit' : ''}`} key={id}>{children}</div>, c.slot);
+}
+
+/**
+ * An embedded editor that brings its own tab strip and panel (the report editor): the ribbon shows them in place of the editor's own,
+ * so the page has one ribbon. It sits first, so it is the tab the page opens on.
+ */
+export function RibbonForeign({ tabs, panel }: { tabs: HTMLElement | null; panel: HTMLElement | null }) {
+  const c = useContext(RibbonCtx);
+  const register = c?.register;
+  const setForeign = c?.setForeign;
+  useEffect(() => (register ? register({ id: FID, label: '', order: 5 }) : undefined), [register]);
+  useEffect(() => {
+    if (!setForeign || !tabs || !panel) return;
+    setForeign({ tabs, panel });
+    return () => setForeign(null);
+  }, [setForeign, tabs, panel]);
+  return null;
 }
 
 /** Buttons that stay visible on every tab (undo / redo): they sit at the end of the tab strip. */

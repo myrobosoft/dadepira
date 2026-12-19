@@ -376,3 +376,24 @@ t('sheets: the sheet tabs live in the one shared ribbon (no second tab strip)', 
   await page.locator('[data-testid="rb-tab-file"]').click();
   assert.equal(await page.getByText(/Gridlines|خطوط شبکه/).count(), 0);
 });
+
+t('reports: the editor tabs live in the one shared ribbon and its menus still work', async (page) => {
+  await page.setViewportSize({ width: 1700, height: 850 });
+  await openApp(page, app.url);
+  await goView(page, /^\s*(reports?|گزارش)/i);
+  await page.locator('[data-testid="new-report"]').click();
+  await page.waitForSelector('.wd-app .wd-edwrap');
+  assert.equal(await page.locator('[data-testid="ribbon"]').count(), 1);
+  assert.equal(await page.locator('.report-host .wd-tab').count(), 0, 'the editor draws no tab strip of its own');
+  assert.equal(await page.locator('.report-host .wd-ribbon').count(), 0, 'the editor draws no panel of its own');
+  await page.locator('.ribbon .wd-tab', { hasText: /^(Home|خانه)/ }).click();
+  await page.locator('.wd-edwrap [contenteditable]').first().click();
+  await page.keyboard.type('Title line');
+  await page.keyboard.press('Control+A');
+  await page.locator('.ribbon .wd-ribbon button', { hasText: /Styles|سبک/ }).first().click();
+  await page.locator('.wd-pop').getByText(/^(Heading 1|عنوان ۱)$/).first().click();
+  assert.match(await page.locator('.wd-edwrap [contenteditable]').first().innerHTML(), /<h1/);
+  // the app's own tab still shows its buttons; the editor's tabs come back after
+  await openTab(page, 'report-home');
+  assert.equal(await page.locator('[data-testid="report-check-btn"]').count(), 1);
+});

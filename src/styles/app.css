@@ -3259,3 +3259,16 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .sx-mv.ns:hover, .sx-mv.ew:hover { cursor: move; }
 div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; box-sizing: border-box; z-index: 3; }
 @media (pointer: coarse) { .sx-mv { display: none; } }
+
+/* the report editor's own tab strip and panel are hosted by the app ribbon (AppRibbon RibbonForeign) */
+.rb-ftabs { display: contents; }
+.rb-tabs:has(.rb-foreign-tabs) > .rb-fill { display: none; }
+.rb-foreign-tabs.wd-app { display: contents; }
+.rb-foreign-tabs .wd-tabs { display: flex; flex: 1 1 0; min-width: 0; background: transparent; border: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.rb-ftabs.idle .wd-app .wd-tab.on { background: transparent; box-shadow: none; color: var(--text-2); font-weight: 400; border-color: transparent; }
+.rb-ftabs.idle .wd-app .wd-tab.on::before, .rb-ftabs.idle .wd-app .wd-tab.on::after { display: none; }
+.rb-foreign-panel.wd-app { display: block; height: auto; min-height: 0; background: transparent; width: 100%; }
+.rb-foreign-panel .wd-ribbon { width: 100%; }
+/* the editor's pop-up menus are placed relative to the editor, and their buttons are now up in the ribbon: let them draw outside the editor box */
+.report-host-wrap { overflow: visible; }
+.content:has(.report-host-wrap) { overflow: visible; }

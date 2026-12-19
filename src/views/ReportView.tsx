@@ -24,7 +24,7 @@ import { ReportCheckPanel } from '../components/ReportCheckPanel';
 import { checkReport } from '../core/reportCheck';
 import type { ReportIssue } from '../core/reportCheck';
 import { useSx } from '../components/sheet/sxText';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonBtn, RibbonForeign, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useNumLocale } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
 import type { Key } from '../i18n';
@@ -47,6 +47,7 @@ export function ReportView() {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<WdEditor | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [parts, setParts] = useState<{ tabs: HTMLElement; panel: HTMLElement } | null>(null);
   const [inserting, setInserting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [checkIssues, setCheckIssues] = useState<ReportIssue[] | null>(null);
@@ -97,11 +98,17 @@ export function ReportView() {
         });
         ed = app.editor;
         editor.current = ed;
+        // the editor's own tab strip and panel move into the app ribbon (one ribbon for the page)
+        const root = host.current.querySelector<HTMLElement>('.wd-app');
+        const tabs = root?.querySelector<HTMLElement>(':scope > .wd-tabs') ?? null;
+        const panel = root?.querySelector<HTMLElement>(':scope > .wd-ribbon') ?? null;
+        setParts(tabs && panel ? { tabs, panel } : null);
         setStatus('ready');
       })
       .catch(() => !cancelled && setStatus('error'));
     return () => {
       cancelled = true;
+      setParts(null);
       save(); // flush unsaved typing
       try {
         app?.destroy();
@@ -238,6 +245,7 @@ export function ReportView() {
         <button className="btn ghost icon-only" title={t('report.delete')} aria-label={t('report.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
       </div>
 
+      <RibbonForeign tabs={parts?.tabs ?? null} panel={parts?.panel ?? null} />
       <RibbonTab id="report-home" label={sx('Report', 'گزارش')} order={10}>
         <RibbonGroup label={sx('Insert', 'درج')}>
           <RibbonBtn icon="dashboard" label={t('report.insert')} className="primary" data-testid="report-insert" disabled={status !== 'ready' || dashboards.length === 0} title={dashboards.length === 0 ? t('report.noDashboards') : undefined} onClick={() => setInserting(true)} />
