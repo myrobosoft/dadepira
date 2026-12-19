@@ -4,6 +4,7 @@ import type { ShapeType } from '../../core/shapes';
 import { CHART_LABEL } from './chartUi';
 import { TABLE_STYLES } from '../../core/tables';
 import { CELL_STYLES } from '../../core/sheet';
+import { RibbonAside, RibbonTab } from '../AppRibbon';
 import { FONT_FAMILIES } from './formatDialog';
 import { Children, Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
@@ -43,7 +44,6 @@ export interface RibbonApi {
   act: (name: string, arg?: string | number) => void;
 }
 
-type Tab = 'file' | 'home' | 'insert' | 'formulas' | 'data' | 'view';
 
 const SWATCH = ['#000000', '#434343', '#666666', '#999999', '#cccccc', '#ffffff', '#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#8e44ad', '#fadbd8', '#fdebd0', '#fcf3cf', '#d5f5e3', '#d6eaf8', '#e8daef', '#d5dbe3'];
 
@@ -263,17 +263,8 @@ const NUM_LABELS: Record<NumFmt, [string, string]> = {
 export function Ribbon({ api }: { api: RibbonApi }) {
   const s = useSx();
   const collab = useCollab();
-  const [tab, setTab] = useState<Tab>('home');
-  const a = api.act;
+    const a = api.act;
   const f = api.fmt;
-  const tabs: [Tab, string][] = [
-    ['file', s('File', 'پرونده')],
-    ['home', s('Home', 'خانه')],
-    ['insert', s('Insert', 'درج')],
-    ['formulas', s('Formulas', 'فرمول‌ها')],
-    ['data', s('Data', 'داده')],
-    ['view', s('View', 'نما')],
-  ];
   const curItems: MenuItem[] = [
     { label: '$  USD', onClick: () => a('cur', '$') },
     { label: '€  EUR', onClick: () => a('cur', '€') },
@@ -342,18 +333,12 @@ export function Ribbon({ api }: { api: RibbonApi }) {
 
   return (
     <div className="sx-ribbon" data-testid="sheet-ribbon">
-      <div className="sx-tabs" role="tablist">
-        {tabs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`sx-tab${tab === id ? ' on' : ''}${id === 'file' ? ' file' : ''}`} data-testid={`sx-tab-${id}`} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-        <span className="spacer" />
+      <RibbonAside>
         <Btn icon="undo" label={s('Undo', 'واگرد')} title={s('Undo (Ctrl+Z)', 'واگرد (Ctrl+Z)')} disabled={!api.canUndo} onClick={() => a('undo')} />
         <Btn icon="redo" label={s('Redo', 'ازنو')} title={s('Redo (Ctrl+Y)', 'ازنو (Ctrl+Y)')} disabled={!api.canRedo} onClick={() => a('redo')} />
-      </div>
-      <RibbonPanel resetKey={tab}>
-        {tab === 'file' && (
+      </RibbonAside>
+        <RibbonTab id="sx-file" label={s('Workbook', 'کارپوشه')} order={60} fit>
+          <RibbonPanel resetKey="file">
           <>
             <Group label={s('Sheet', 'برگه')}>
               <Btn big icon="newsheet" label={s('New sheet', 'برگهٔ جدید')} onClick={() => a('newSheet')} />
@@ -397,8 +382,10 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               ]} />
             </Group>
           </>
-        )}
-        {tab === 'home' && (
+          </RibbonPanel>
+        </RibbonTab>
+        <RibbonTab id="sx-home" label={s('Home', 'خانه')} order={10} fit>
+          <RibbonPanel resetKey="home">
           <>
             <Group label={s('Clipboard', 'کلیپ‌بورد')}>
               <div className="sx-big-split">
@@ -514,8 +501,10 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               ]} />
             </Group>
           </>
-        )}
-        {tab === 'insert' && (
+          </RibbonPanel>
+        </RibbonTab>
+        <RibbonTab id="sx-insert" label={s('Insert', 'درج')} order={20} fit>
+          <RibbonPanel resetKey="insert">
           <>
             <Group label={s('Cells', 'سلول‌ها')}>
               <Btn big icon="plusRow" label={s('Row above', 'ردیف بالا')} onClick={() => a('insertRows', 'before')} />
@@ -555,8 +544,10 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big icon="newsheet" label={s('New sheet', 'برگهٔ جدید')} onClick={() => a('newSheet')} />
             </Group>
           </>
-        )}
-        {tab === 'formulas' && (
+          </RibbonPanel>
+        </RibbonTab>
+        <RibbonTab id="sx-formulas" label={s('Formulas', 'فرمول‌ها')} order={30} fit>
+          <RibbonPanel resetKey="formulas">
           <>
             <Group label={s('Function library', 'کتابخانهٔ توابع')}>
               <Btn big icon="fx" label={s('Insert function', 'درج تابع')} onClick={() => a('functionDialog')} />
@@ -586,8 +577,10 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big text={<span>ƒ</span>} label={s('Evaluate formula', 'ارزیابی فرمول')} onClick={() => a('evalFormula')} />
             </Group>
           </>
-        )}
-        {tab === 'data' && (
+          </RibbonPanel>
+        </RibbonTab>
+        <RibbonTab id="sx-data" label={s('Data', 'داده')} order={40} fit>
+          <RibbonPanel resetKey="data">
           <>
             <Group label={s('Get data', 'دریافت داده')}>
               <Btn big icon="upload" label={s('From CSV', 'از CSV')} onClick={() => a('importCsv')} />
@@ -636,8 +629,10 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big text={<span>⊞</span>} label={s('Export Excel', 'خروجی اکسل')} onClick={() => a('exportXlsx', 'all')} />
             </Group>
           </>
-        )}
-        {tab === 'view' && (
+          </RibbonPanel>
+        </RibbonTab>
+        <RibbonTab id="sx-view" label={s('View', 'نما')} order={50} fit>
+          <RibbonPanel resetKey="view">
           <>
             <Group label={s('Window', 'پنجره')}>
               <Drop big icon="freeze" label={s('Freeze panes', 'ثابت‌سازی')} items={freezeItems} active={api.freezeOn} />
@@ -674,8 +669,8 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Drop big icon="table" label={s('Hide / Unhide', 'پنهان / نمایش')} items={formatItems.slice(4)} />
             </Group>
           </>
-        )}
-      </RibbonPanel>
+          </RibbonPanel>
+        </RibbonTab>
     </div>
   );
 }

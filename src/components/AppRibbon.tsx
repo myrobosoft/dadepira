@@ -16,8 +16,10 @@ interface Ctx {
   tabs: TabInfo[];
   active: string;
   slot: HTMLElement | null;
+  aside: HTMLElement | null;
   collapsed: boolean;
   setSlot: (el: HTMLElement | null) => void;
+  setAside: (el: HTMLElement | null) => void;
   setActive: (id: string) => void;
   setCollapsed: (v: boolean) => void;
   register: (t: TabInfo) => () => void;
@@ -36,6 +38,7 @@ function savePrefs(p: { tab?: string; collapsed?: boolean }) {
 export function RibbonProvider({ children }: { children: ReactNode }) {
   const [tabs, setTabs] = useState<TabInfo[]>([]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [aside, setAside] = useState<HTMLElement | null>(null);
   const [pref, setPref] = useState(loadPrefs);
 
   const register = useCallback((t: TabInfo) => {
@@ -47,7 +50,7 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
   const setActive = useCallback((id: string) => setPref((p) => { const n = { ...p, tab: id, collapsed: false }; savePrefs(n); return n; }), []);
   const setCollapsed = useCallback((v: boolean) => setPref((p) => { const n = { ...p, collapsed: v }; savePrefs(n); return n; }), []);
 
-  const value = useMemo<Ctx>(() => ({ tabs, active, slot, collapsed: !!pref.collapsed, setSlot, setActive, setCollapsed, register }), [tabs, active, slot, pref.collapsed, setActive, setCollapsed, register]);
+  const value = useMemo<Ctx>(() => ({ tabs, active, slot, aside, collapsed: !!pref.collapsed, setSlot, setAside, setActive, setCollapsed, register }), [tabs, active, slot, aside, pref.collapsed, setActive, setCollapsed, register]);
   return <RibbonCtx.Provider value={value}>{children}</RibbonCtx.Provider>;
 }
 
@@ -85,6 +88,7 @@ export function Ribbon() {
           </button>
         ))}
         <span className="rb-fill" />
+        <span className="rb-aside" ref={c.setAside} />
         <button type="button" className="rb-fold" data-testid="rb-fold" aria-expanded={!c.collapsed} title={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} aria-label={c.collapsed ? s('Show the ribbon', 'نمایش نوار ابزار') : s('Hide the ribbon', 'جمع کردن نوار ابزار')} onClick={() => c.setCollapsed(!c.collapsed)}>
           <Icon name={c.collapsed ? 'chevronDown' : 'chevronUp'} size={15} />
         </button>
@@ -95,12 +99,19 @@ export function Ribbon() {
 }
 
 /** A tab. Lower `order` sits further to the start; pages use 10–90, the app itself 100+. */
-export function RibbonTab({ id, label, order = 50, children }: { id: string; label: string; order?: number; children: ReactNode }) {
+export function RibbonTab({ id, label, order = 50, fit, children }: { id: string; label: string; order?: number; fit?: boolean; children: ReactNode }) {
   const c = useContext(RibbonCtx);
   const register = c?.register;
   useEffect(() => (register ? register({ id, label, order }) : undefined), [register, id, label, order]);
   if (!c || c.active !== id || !c.slot || c.collapsed) return null;
-  return createPortal(<div className="rb-panel" key={id}>{children}</div>, c.slot);
+  return createPortal(<div className={`rb-panel${fit ? ' fit' : ''}`} key={id}>{children}</div>, c.slot);
+}
+
+/** Buttons that stay visible on every tab (undo / redo): they sit at the end of the tab strip. */
+export function RibbonAside({ children }: { children: ReactNode }) {
+  const c = useContext(RibbonCtx);
+  if (!c?.aside) return null;
+  return createPortal(children, c.aside);
 }
 
 export function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {

@@ -361,3 +361,18 @@ t('sheets: Alt+Shift+9/0 hide the selected rows/columns and Ctrl+Shift+9/0 bring
   await page.keyboard.press('Control+Shift+Digit0');
   assert.equal(await cell(0, 3).count(), 1);
 });
+
+t('sheets: the sheet tabs live in the one shared ribbon (no second tab strip)', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  await page.locator('[data-testid="rb-tab-sx-home"]').waitFor();
+  assert.equal(await page.locator('[data-testid="ribbon"]').count(), 1);
+  assert.equal(await page.locator('.sx-tabs').count(), 0);
+  for (const id of ['sx-home', 'sx-insert', 'sx-formulas', 'sx-data', 'sx-view', 'file']) assert.equal(await page.locator(`[data-testid="rb-tab-${id}"]`).count(), 1, id);
+  // a sheet tab shows sheet buttons, a global tab shows the project buttons
+  await page.locator('[data-testid="rb-tab-sx-view"]').click();
+  await page.getByText(/Gridlines|خطوط شبکه/).first().waitFor();
+  await page.locator('[data-testid="rb-tab-file"]').click();
+  assert.equal(await page.getByText(/Gridlines|خطوط شبکه/).count(), 0);
+});
