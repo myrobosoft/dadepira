@@ -127,7 +127,7 @@ export function Ribbon() {
       if (el?.closest('.ribbon, .wd-pop, .shape-pop, .shape-veil, .modal, .modal-backdrop, [role="dialog"], [role="menu"], [role="listbox"]')) return;
       closePeek();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') closePeek(); };
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') closePeek(); };
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', key); };
