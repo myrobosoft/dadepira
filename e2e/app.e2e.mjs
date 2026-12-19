@@ -410,9 +410,11 @@ t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, too
   assert.equal(await count(), before + 1);
   await openTab(page, 'q-output');
   assert.equal(await page.locator('[data-testid="q-run"]').count(), 0, 'buttons of other tabs are not in the page');
-  // a new query has no SQL yet; the previous result disappears after the 220 ms debounce, so wait for it instead of reading once
-  await page.waitForFunction(() => document.querySelector('[data-testid="result-csv"]')?.disabled === true, null, { timeout: 5000 });
-  assert.equal(await page.locator('[data-testid="result-csv"]').isDisabled(), true, 'nothing to export before a run');
+  // a new query starts on the selected table (SELECT * runs by itself), so with a real SQL engine the export buttons turn on; without one (E2E_SQL=0) they stay off
+  const btn = page.locator('[data-testid="result-csv"]');
+  assert.equal(await btn.count(), 1, 'result export is on the Output tab');
+  if (!SQL) assert.equal(await btn.isDisabled(), true, 'no engine, nothing to export');
+  else await page.waitForFunction(() => document.querySelector('[data-testid="result-csv"]')?.disabled === false, null, { timeout: 15000 });
 });
 
 t('relationships: detect, zoom and find are in the ribbon', async (page) => {
