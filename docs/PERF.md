@@ -19,6 +19,16 @@ The script builds a CSV with 8 columns (id, text, city, integer, decimal, date, 
 | 100 000 | 7.1 MB | 0.81 s | 185 MB | 52 ms (full sheet) | 175 ms | 45 ms |
 | 1 000 000 | 73.7 MB | 9.2 s | 763 MB | 60 ms (limited to 100 000 rows) | 112 ms | 47 ms |
 
+### Same script on the Raspberry Pi (2026-12-19, Node 26, arm64, run by the owner)
+
+| Rows | Import | Heap kept after import* | Sheet fill | SUM + AVERAGE | One cell edited, then recalculated |
+|---:|---:|---:|---:|---:|---:|
+| 10 000 | 0.61 s | 7 MB | 14 ms | 65 ms | 17 ms |
+| 100 000 | 4.57 s | 110 MB | 115 ms (full sheet) | 555 ms | 150 ms |
+
+Compared with the container: the Pi imports about **5–6× slower** (4.6 s for 100 000 rows) and sheet work is about 3× slower. Still usable, but 100 000 rows already means a wait of several seconds on this class of device, and a phone is likely to be in the same range or slower (not measured).
+\* The heap column is not comparable between machines: the script does not force garbage collection, so the number depends on when the runtime last cleaned up (the Pi was on another Node version too). Use it only as a rough guide.
+
 What it says:
 - Import time grows about in step with the rows (≈ 8–11 µs per row); the million-row file is 11× slower per row than the small ones only because of memory pressure, not because of an algorithm that gets worse.
 - Memory is the real limit: about **0.75–1.9 KB per row** for this 8-column table (more for wide or text-heavy tables). A million rows needs roughly 0.8 GB for the data alone, before any query, chart or copy of it that the app makes.
@@ -29,7 +39,7 @@ What it says:
 
 - **The SQL engine.** sql.js is not available in the container; query, join, group-by and index timings must be taken in a browser (Pi) with the real engine.
 - **A browser.** Everything above is Node. A browser tab has less memory than Node with a raised limit, rendering a grid or chart of 100 000 rows costs extra, and the page may freeze while a long import runs on the main thread.
-- **Phones and the Raspberry Pi.** Expect several times slower and a much lower memory ceiling; the Android app and the PWA have not been timed on a real device.
+- **Phones.** Expect the same or slower than the Pi and a much lower memory ceiling; the Android app and the PWA have not been timed on a real device. (The Pi was timed in Node only, not in its browser.)
 - Excel/ODS import, the 100 000-row sheet in the grid, dashboards and pivot tables over large tables, save/open of a large project file.
 
 ## Next steps (from the roadmap)
