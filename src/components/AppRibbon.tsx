@@ -147,11 +147,13 @@ export function RibbonTab({ id, label, order = 50, fit, children }: { id: string
  * An embedded editor that brings its own tab strip and panel (the report editor): the ribbon shows them in place of the editor's own,
  * so the page has one ribbon. It sits first, so it is the tab the page opens on.
  */
-export function RibbonForeign({ tabs, panel }: { tabs: HTMLElement | null; panel: HTMLElement | null }) {
+export function RibbonForeign({ tabs, panel, expect = true }: { tabs: HTMLElement | null; panel: HTMLElement | null; expect?: boolean }) {
   const c = useContext(RibbonCtx);
   const register = c?.register;
   const setForeign = c?.setForeign;
-  useEffect(() => (register ? register({ id: FID, label: '', order: 5 }) : undefined), [register]);
+  // the tab is reserved from the moment the page opens (so the ribbon does not jump when the editor finishes loading),
+  // unless the page says no editor is coming (`expect` false, e.g. a form in fill mode)
+  useEffect(() => (register && expect ? register({ id: FID, label: '', order: 5 }) : undefined), [register, expect]);
   useEffect(() => {
     if (!setForeign || !tabs || !panel) return;
     setForeign({ tabs, panel });

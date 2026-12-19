@@ -9,6 +9,7 @@ import { useUdfVersion } from '../store/useUdf';
 import { fillTemplate, formTemplate, searchRows, starterTemplate, unknownFields, type TemplateKind } from '../core/forms';
 import { loadWordEditor } from '../core/wordEditor';
 import type { WdApp, WdEditor } from '../core/wordEditor';
+import { RibbonForeign } from '../components/AppRibbon';
 import { Icon } from '../components/Icon';
 import { FormPaper, pageSetup } from '../components/FormPaper';
 import { useFmt, useT } from '../i18n';
@@ -39,6 +40,7 @@ export function FormView() {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<WdEditor | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [parts, setParts] = useState<{ tabs: HTMLElement; panel: HTMLElement } | null>(null);
   const [html, setHtml] = useState(''); // mirrors the template for the unknown-field warning
 
   // Load the editor script/styles once (the styles are also needed to show filled pages); mount only in design mode.
@@ -77,11 +79,17 @@ export function FormView() {
         });
         ed = app.editor;
         editor.current = ed;
+        // the editor's own tab strip and panel move into the app ribbon (one ribbon for the page)
+        const root = host.current.querySelector<HTMLElement>('.wd-app');
+        const tabs = root?.querySelector<HTMLElement>(':scope > .wd-tabs') ?? null;
+        const panel = root?.querySelector<HTMLElement>(':scope > .wd-ribbon') ?? null;
+        setParts(tabs && panel ? { tabs, panel } : null);
         setStatus('ready');
       })
       .catch(() => !cancelled && setStatus('error'));
     return () => {
       cancelled = true;
+      setParts(null);
       save();
       try {
         app?.destroy();
@@ -175,6 +183,7 @@ export function FormView() {
 
   return (
     <div className="report forms">
+      <RibbonForeign tabs={parts?.tabs ?? null} panel={parts?.panel ?? null} expect={mode === 'design'} />
       <div className="dash-bar">
         <EditorUndoBar ed={status === 'ready' ? editor.current : null} />
         <select className="select dash-select" aria-label={t('form.select')} dir="auto" value={form.id} onChange={(e) => setActiveForm(e.target.value)}>

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- One ribbon everywhere: the Sheets page no longer has a second tab strip of its own. Its tabs (Home, Insert, Formulas, Data, View, Workbook) now sit in the same ribbon as Project and Tools, and Undo / Redo stay at the end of the strip. The Reports page too: the report editor's own tabs (File, Home, Insert, Layout…) and their buttons now appear in the same ribbon, next to the Report, Project and Tools tabs, instead of a second ribbon inside the editor. Queries moved its buttons into the ribbon too (Query: new, duplicate, delete, run, copy, crosstab, functions; Output: save as table, CSV, JSON, SQL). So did Relationships (detect, reset layout; zoom, find, column types).
+- One ribbon everywhere: the Sheets page no longer has a second tab strip of its own. Its tabs (Home, Insert, Formulas, Data, View, Workbook) now sit in the same ribbon as Project and Tools, and Undo / Redo stay at the end of the strip. The Reports page too: the report editor's own tabs (File, Home, Insert, Layout…) and their buttons now appear in the same ribbon, next to the Report, Project and Tools tabs, instead of a second ribbon inside the editor, and so does the form designer. Queries moved its buttons into the ribbon too (Query: new, duplicate, delete, run, copy, crosstab, functions; Output: save as table, CSV, JSON, SQL). So did Relationships (detect, reset layout; zoom, find, column types).
 
 ## 0.4.5 (2026-12-18)
 - Data analyst updated to v1.18 (statistics core and the report-editor plugin): histogram with automatic bins, normal / log-normal fit, particle-size statistics, d-spacing phase matching for XRD, XRF element identification. No existing function was removed.

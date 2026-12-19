@@ -426,3 +426,21 @@ t('relationships: detect, zoom and find are in the ribbon', async (page) => {
   assert.equal(await pct(), '110%');
   assert.equal(await page.locator('[data-testid="rel-search"]').count(), 1);
 });
+
+t('forms: the form editor tabs live in the one shared ribbon, in design mode only', async (page) => {
+  await page.setViewportSize({ width: 1700, height: 850 });
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(forms?|فرم)/i);
+  await page.locator('[data-testid="new-form"]').click();
+  await page.waitForSelector('.wd-app .wd-edwrap');
+  assert.equal(await page.locator('[data-testid="ribbon"]').count(), 1);
+  assert.equal(await page.locator('[data-testid="form-host"] .wd-tab').count(), 0, 'the editor draws no tab strip of its own');
+  assert.ok((await page.locator('.ribbon .wd-tab').count()) >= 5, 'the editor tabs are in the app ribbon');
+  await page.locator('[data-testid="form-mode-fill"]').click();
+  assert.equal(await page.locator('.ribbon .wd-tab').count(), 0);
+  assert.ok((await page.locator('.rb-tab').count()) >= 2, 'the ribbon still has the global tabs');
+  await page.locator('[data-testid="form-mode-design"]').click();
+  await page.waitForSelector('.wd-app .wd-edwrap');
+  assert.ok((await page.locator('.ribbon .wd-tab').count()) >= 5);
+});
