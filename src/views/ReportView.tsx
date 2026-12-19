@@ -98,11 +98,15 @@ export function ReportView() {
         });
         ed = app.editor;
         editor.current = ed;
-        // the editor's own tab strip and panel move into the app ribbon (one ribbon for the page)
-        const root = host.current.querySelector<HTMLElement>('.wd-app');
-        const tabs = root?.querySelector<HTMLElement>(':scope > .wd-tabs') ?? null;
-        const panel = root?.querySelector<HTMLElement>(':scope > .wd-ribbon') ?? null;
-        setParts(tabs && panel ? { tabs, panel } : null);
+        // the editor hands its tab strip and panel over (config.ui.hostRibbon) and the app ribbon shows them
+        if (app.ribbon) setParts({ tabs: app.ribbon.tabs, panel: app.ribbon.panel });
+        else {
+          // an editor without that option still draws them in the page: take them from there
+          const root = host.current.querySelector<HTMLElement>('.wd-app');
+          const tabs = root?.querySelector<HTMLElement>(':scope > .wd-tabs') ?? null;
+          const panel = root?.querySelector<HTMLElement>(':scope > .wd-ribbon') ?? null;
+          setParts(tabs && panel ? { tabs, panel } : null);
+        }
         setStatus('ready');
       })
       .catch(() => !cancelled && setStatus('error'));

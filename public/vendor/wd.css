@@ -114,6 +114,7 @@ table.wd-tbox td{padding:8px 12px}
 .wd-mini button{border:0;background:transparent;color:var(--tx,#222);min-width:26px;height:26px;border-radius:5px;cursor:pointer;font:inherit;font-size:13px;padding:0 5px}.wd-mini button:hover{background:var(--acl,#e0e6f0)}.wd-mini .b{font-weight:700}.wd-mini .i{font-style:italic}.wd-mini .u{text-decoration:underline}.wd-mini .s{text-decoration:line-through}.wd-mini .sep{width:1px;height:18px;background:var(--bd,#d3d6dc);margin:0 3px}
 .wd-ctx{position:absolute;z-index:80;min-width:210px;padding:4px;background:var(--pn,#fff);border:1px solid var(--bd2,#c5c8ce);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.28);color:var(--tx,#222)}
 .wd-ctx button{display:flex;justify-content:space-between;gap:20px;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:5px 10px;border-radius:5px;cursor:pointer;text-align:start}.wd-ctx button:hover:not(:disabled){background:var(--acl,#e0e6f0)}.wd-ctx button:disabled{opacity:.4;cursor:default}.wd-ctx small{opacity:.55;direction:ltr}.wd-ctx hr{border:0;border-top:1px solid var(--bd,#e1e3e8);margin:3px 4px}
+.wd-draft .wd-sheets,.wd-draft .wd-hd,.wd-draft .wd-ft{display:none!important}.wd-draft .wd-scroll{background:var(--bg)}
 .wd-read .wd-tabs,.wd-read .wd-ribbon,.wd-read .wd-find,.wd-read .wd-ruler,.wd-read .wd-bpanel,.wd-focus .wd-top,.wd-focus .wd-tabs,.wd-focus .wd-ribbon,.wd-focus .wd-find,.wd-focus .wd-ruler,.wd-focus .wd-status,.wd-focus .wd-navp,.wd-focus .wd-bpanel{display:none!important}
 .wd-xit{position:absolute;z-index:90;top:8px;inset-inline-start:12px;border:0;border-radius:16px;padding:6px 14px;background:rgba(30,30,30,.78);color:#fff;font:inherit;font-size:12px;cursor:pointer;opacity:.55}.wd-xit:hover{opacity:1}
 .wd-find button.on{background:var(--acl,#cfdcf5);border-color:var(--ac,#2b579a);font-weight:700}
@@ -202,3 +203,5 @@ table.wd-tbox td{padding:8px 12px}
 .wd-app .wd-b{min-height:26px}.wd-app .wd-b svg{width:18px;height:18px}
 
 .wd-grid{background-image:linear-gradient(rgba(80,110,170,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(80,110,170,.18) 1px,transparent 1px);background-size:20px 20px}.wd-grid>*{background:transparent}.wd-hyph{hyphens:auto;-webkit-hyphens:auto}
+.wd-tabs[data-off],.wd-ribbon[data-off]{display:none!important}
+.wd-pop,.wd-tabpop,.wd-ctx,.wd-uctx{z-index:9100}.wd-app.wd-portal .wd-pop,.wd-app.wd-portal .wd-tabpop{position:fixed}

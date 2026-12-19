@@ -46,6 +46,8 @@ export interface WdMountOptions {
 export interface WdApp {
   editor: WdEditor;
   destroy(): void;
+  /** Present when the editor was mounted with `config.ui.hostRibbon`: its tab strip and panel, to be placed in the host's own ribbon. */
+  ribbon?: { tabs: HTMLElement; panel: HTMLElement; root: HTMLElement; setTab(id: string): void; getTab(): string; onTab(cb: (id: string) => void): () => void; onCollapse(cb: (collapsed: boolean) => void): () => void; sync(): void };
 }
 
 interface WdApi {
