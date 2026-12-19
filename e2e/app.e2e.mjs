@@ -397,3 +397,18 @@ t('reports: the editor tabs live in the one shared ribbon and its menus still wo
   await openTab(page, 'report-home');
   assert.equal(await page.locator('[data-testid="report-check-btn"]').count(), 1);
 });
+
+t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, tools, result export)', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(queries|کوئری|پرس)/i);
+  await openTab(page, 'q-home');
+  for (const id of ['q-new', 'q-dup', 'q-del', 'q-run', 'q-copy', 'sql-crosstab', 'sql-help']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  const count = () => page.locator('.q-tabs select option').count();
+  const before = await count();
+  await page.locator('[data-testid="q-new"]').click();
+  assert.equal(await count(), before + 1);
+  await openTab(page, 'q-output');
+  assert.equal(await page.locator('[data-testid="q-run"]').count(), 0, 'buttons of other tabs are not in the page');
+  assert.equal(await page.locator('[data-testid="result-csv"]').isDisabled(), true, 'nothing to export before a run');
+});

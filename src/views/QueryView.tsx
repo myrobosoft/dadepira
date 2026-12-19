@@ -1,4 +1,5 @@
 import { UndoBar } from '../components/UndoBar';
+import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { resultToSql } from '../core/sqlExport';
 import { explainSqlError } from '../core/sqlHints';
 import { parseSqlToQuery, recomputeCtes } from '../core/sqlParse';
@@ -119,6 +120,8 @@ function Workspace({ q }: { q: QueryDef }) {
   const tables = useStore((s) => s.tables);
   const version = useStore((s) => s.tablesVersion);
   const relations = useStore((s) => s.relations);
+  const queries = useStore((s) => s.queries);
+  const selected = useStore((s) => s.selectedTable);
 
   const generated = useMemo(() => buildSql(q, tables), [q, tables]);
   const manual = q.manualSql !== null;
@@ -269,6 +272,32 @@ function Workspace({ q }: { q: QueryDef }) {
         </div>
       </div>
 
+      <RibbonTab id="q-home" label={fa ? 'کوئری' : 'Query'} order={10}>
+        <RibbonGroup label={fa ? 'کوئری‌ها' : 'Queries'}>
+          <RibbonBtn icon="plus" label={t('q.new')} data-testid="q-new" onClick={() => newQuery(t('q.defaultName', { n: queries.length + 1 }), selected ?? tables[0]?.name ?? null)} />
+          <RibbonBtn icon="copy" label={t('q.duplicate')} data-testid="q-dup" onClick={() => duplicateQuery(q.id, t('q.copyName', { name: q.name }))} />
+          <RibbonBtn icon="trash" label={t('common.delete')} data-testid="q-del" onClick={() => askConfirm({
+            title: t('q.deleteTitle'),
+            message: t('q.deleteMsg', { name: q.name }),
+            confirmLabel: t('common.delete'),
+            danger: true,
+            onConfirm: () => { closeConfirm(); deleteQuery(q.id); },
+          })} />
+        </RibbonGroup>
+        <RibbonGroup label={fa ? 'اجرا' : 'Run'}>
+          <RibbonBtn icon="play" label={t('q.run')} className="primary" data-testid="q-run" title="Ctrl+Enter" disabled={sql.trim() === '' || run.status === 'running'} onClick={() => void execute(sql)} />
+          <RibbonBtn icon="copy" label={t('q.copy')} data-testid="q-copy" disabled={sql.trim() === ''} onClick={() => {
+            void navigator.clipboard?.writeText(sql).then(
+              () => toast('success', t('q.copied')),
+              () => toast('error', t('q.copyFail')),
+            );
+          }} />
+        </RibbonGroup>
+        <RibbonGroup label={fa ? 'ابزار' : 'Tools'}>
+          <RibbonBtn glyph="▦" label={fa ? 'متقاطع…' : 'Crosstab…'} data-testid="sql-crosstab" onClick={() => setXtOpen(true)} />
+          <RibbonBtn glyph="ƒ" label={fa ? 'راهنمای توابع' : 'Functions'} data-testid="sql-help" onClick={() => setHelpOpen(true)} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="q-right">
         <div className="sql-panel">
           <div className="panel-head">
@@ -276,27 +305,7 @@ function Workspace({ q }: { q: QueryDef }) {
             <h3>SQL</h3>
             <span className={`mode-badge${manual ? ' manual' : ''}`}>{manual ? t('q.modeManual') : t('q.modeDesigner')}</span>
             <span className="spacer" />
-            <button
-              className="btn sm"
-              onClick={() => {
-                void navigator.clipboard?.writeText(sql).then(
-                  () => toast('success', t('q.copied')),
-                  () => toast('error', t('q.copyFail')),
-                );
-              }}
-              disabled={sql.trim() === ''}
-            >
-              <Icon name="copy" size={14} />
-              {t('q.copy')}
-            </button>
             <UndoBar section="queries" />
-            <button className="btn sm" data-testid="sql-crosstab" onClick={() => setXtOpen(true)}>▦ {fa ? 'متقاطع…' : 'Crosstab…'}</button>
-            <button className="btn sm" data-testid="sql-help" onClick={() => setHelpOpen(true)}>ƒ {fa ? 'راهنمای توابع' : 'Functions'}</button>
-            <button className="btn sm primary" onClick={() => void execute(sql)} disabled={sql.trim() === '' || run.status === 'running'}>
-              <Icon name="play" size={13} />
-              {t('q.run')}
-              <kbd>Ctrl ↵</kbd>
-            </button>
           </div>
           {pNames.length > 0 && (
             <div className="row" data-testid="q-params" style={{ gap: 8, flexWrap: 'wrap', padding: '4px 0' }}>
@@ -327,21 +336,6 @@ function Workspace({ q }: { q: QueryDef }) {
 function QueryTabs({ q }: { q: QueryDef }) {
   const t = useT();
   const queries = useStore((s) => s.queries);
-  const tables = useStore((s) => s.tables);
-  const selected = useStore((s) => s.selectedTable);
-
-  const onNew = () => newQuery(t('q.defaultName', { n: queries.length + 1 }), selected ?? tables[0]?.name ?? null);
-  const onDelete = () =>
-    askConfirm({
-      title: t('q.deleteTitle'),
-      message: t('q.deleteMsg', { name: q.name }),
-      confirmLabel: t('common.delete'),
-      danger: true,
-      onConfirm: () => {
-        closeConfirm();
-        deleteQuery(q.id);
-      },
-    });
 
   return (
     <div className="q-tabs" style={{ flexWrap: 'wrap' }}>
@@ -352,15 +346,6 @@ function QueryTabs({ q }: { q: QueryDef }) {
           </option>
         ))}
       </select>
-      <button className="btn sm icon-only" onClick={onNew} title={t('q.new')} aria-label={t('q.new')}>
-        <Icon name="plus" size={16} />
-      </button>
-      <button className="btn sm icon-only" onClick={() => duplicateQuery(q.id, t('q.copyName', { name: q.name }))} title={t('q.duplicate')} aria-label={t('q.duplicate')}>
-        <Icon name="copy" size={15} />
-      </button>
-      <button className="btn sm icon-only danger" onClick={onDelete} title={t('common.delete')} aria-label={t('common.delete')}>
-        <Icon name="trash" size={15} />
-      </button>
       <input
         className="input sm"
         style={{ flex: '1 1 100%' }}
@@ -390,8 +375,17 @@ function ResultsPanel({ q, state }: { q: QueryDef; state: RunState }) {
     else downloadText(`${base}.json`, toJson(result.columns, result.rows), 'application/json');
   };
 
+  const fa = useStore((x) => x.lang) === 'fa';
   return (
     <div className="results">
+      <RibbonTab id="q-output" label={fa ? 'خروجی' : 'Output'} order={20}>
+        <RibbonGroup label={fa ? 'نتیجهٔ کوئری' : 'Query result'}>
+          <RibbonBtn icon="layers" label={t('q.saveAsTable')} data-testid="result-save" disabled={!result} onClick={() => setSaving(true)} />
+          <RibbonBtn icon="download" label="CSV" data-testid="result-csv" disabled={!result} onClick={() => exportAs('csv')} />
+          <RibbonBtn icon="download" label="JSON" data-testid="result-json" disabled={!result} onClick={() => exportAs('json')} />
+          <RibbonBtn icon="download" label="SQL" data-testid="result-sql" disabled={!result} onClick={() => exportAs('sql')} />
+        </RibbonGroup>
+      </RibbonTab>
       <div className="panel-head">
         <Icon name="table" size={16} />
         <h3>{t('q.results')}</h3>
@@ -399,22 +393,6 @@ function ResultsPanel({ q, state }: { q: QueryDef; state: RunState }) {
         {result && <span className="stat">{t('q.ms', { n: fmt(result.elapsedMs) })}</span>}
         {state.status === 'running' && <span className="stat">{t('q.running')}</span>}
         <span className="spacer" />
-        <button className="btn sm" disabled={!result} onClick={() => setSaving(true)}>
-          <Icon name="layers" size={14} />
-          {t('q.saveAsTable')}
-        </button>
-        <button className="btn sm" disabled={!result} onClick={() => exportAs('csv')}>
-          <Icon name="download" size={14} />
-          CSV
-        </button>
-        <button className="btn sm" disabled={!result} onClick={() => exportAs('json')}>
-          <Icon name="download" size={14} />
-          JSON
-        </button>
-        <button className="btn sm" disabled={!result} data-testid="result-sql" onClick={() => exportAs('sql')}>
-          <Icon name="download" size={14} />
-          SQL
-        </button>
       </div>
 
       {result?.warning && (
