@@ -23,6 +23,13 @@ interface Ctx {
   foreign: Foreign | null;
   setForeign: (f: Foreign | null) => void;
   collapsed: boolean;
+  /** the ribbon is folded, but a tab was clicked: its panel floats over the page until you click elsewhere */
+  peek: boolean;
+  /** the panel is on screen (unfolded, or floating) */
+  open: boolean;
+  /** a click on a tab: switches tab; while folded the panel only floats instead of unfolding the ribbon for good */
+  activate: (id: string) => void;
+  closePeek: () => void;
   setSlot: (el: HTMLElement | null) => void;
   setAside: (el: HTMLElement | null) => void;
   setActive: (id: string) => void;
@@ -34,7 +41,11 @@ const RibbonCtx = createContext<Ctx | null>(null);
 const KEY = 'dd-ribbon';
 
 function loadPrefs(): { tab?: string; collapsed?: boolean } {
-  try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; }
+  let p: { tab?: string; collapsed?: boolean } = {};
+  try { p = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* no saved choice */ }
+  // a short screen (a laptop, a phone on its side) is folded until the person chooses otherwise: the work area matters more
+  if (p.collapsed === undefined && typeof window !== 'undefined' && window.innerHeight > 0 && window.innerHeight < 700) p.collapsed = true;
+  return p;
 }
 function savePrefs(p: { tab?: string; collapsed?: boolean }) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: the ribbon just forgets */ }
@@ -46,6 +57,9 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
   const [aside, setAside] = useState<HTMLElement | null>(null);
   const [foreign, setForeign] = useState<Foreign | null>(null);
   const [pref, setPref] = useState(loadPrefs);
+  const [peek, setPeek] = useState(false);
+  const colRef = useRef(false);
+  colRef.current = !!pref.collapsed;
 
   const register = useCallback((t: TabInfo) => {
     setTabs((cur) => [...cur.filter((x) => x.id !== t.id), t].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)));
@@ -54,9 +68,15 @@ export function RibbonProvider({ children }: { children: ReactNode }) {
 
   const active = tabs.some((t) => t.id === pref.tab) ? (pref.tab as string) : tabs[0]?.id ?? '';
   const setActive = useCallback((id: string) => setPref((p) => { const n = { ...p, tab: id, collapsed: false }; savePrefs(n); return n; }), []);
-  const setCollapsed = useCallback((v: boolean) => setPref((p) => { const n = { ...p, collapsed: v }; savePrefs(n); return n; }), []);
+  const setCollapsed = useCallback((v: boolean) => { setPeek(false); setPref((p) => { const n = { ...p, collapsed: v }; savePrefs(n); return n; }); }, []);
+  const closePeek = useCallback(() => setPeek(false), []);
+  const activate = useCallback((id: string) => {
+    if (!colRef.current) { setActive(id); return; }
+    setPref((p) => ({ ...p, tab: id })); // folded: remember the tab, but do not unfold
+    setPeek(true);
+  }, [setActive]);
 
-  const value = useMemo<Ctx>(() => ({ tabs, active, slot, aside, foreign, setForeign, collapsed: !!pref.collapsed, setSlot, setAside, setActive, setCollapsed, register }), [tabs, active, slot, aside, foreign, pref.collapsed, setActive, setCollapsed, register]);
+  const value = useMemo<Ctx>(() => ({ tabs, active, slot, aside, foreign, setForeign, collapsed: !!pref.collapsed, peek, open: !pref.collapsed || peek, activate, closePeek, setSlot, setAside, setActive, setCollapsed, register }), [tabs, active, slot, aside, foreign, pref.collapsed, peek, activate, closePeek, setActive, setCollapsed, register]);
   return <RibbonCtx.Provider value={value}>{children}</RibbonCtx.Provider>;
 }
 
@@ -68,7 +88,7 @@ export function Ribbon() {
   const panelHost = useRef<HTMLDivElement | null>(null);
   const fTabs = c?.foreign?.tabs;
   const fPanel = c?.foreign?.panel;
-  const setActive = c?.setActive;
+  const activate = c?.activate;
   // the editor's tab strip sits in the ribbon's own strip; clicking one of its tabs makes the editor's panel the visible one
   useEffect(() => {
     const host = tabsHost.current;
@@ -77,11 +97,11 @@ export function Ribbon() {
     holder.className = 'wd-app rb-foreign-tabs';
     holder.appendChild(fTabs);
     host.appendChild(holder);
-    const pick = (e: Event) => { if ((e.target as HTMLElement).closest('.wd-tab')) setActive?.(FID); };
+    const pick = (e: Event) => { if ((e.target as HTMLElement).closest('.wd-tab')) activate?.(FID); };
     holder.addEventListener('click', pick, true);
     return () => { holder.removeEventListener('click', pick, true); holder.remove(); };
-  }, [fTabs, setActive]);
-  const showPanel = !!c && !!fPanel && c.active === FID && !c.collapsed && !!c.slot;
+  }, [fTabs, activate]);
+  const showPanel = !!c && !!fPanel && c.active === FID && c.open && !!c.slot;
   const slotEl = c?.slot ?? null;
   useEffect(() => {
     if (!showPanel || !slotEl || !fPanel) return;
@@ -97,6 +117,21 @@ export function Ribbon() {
   useEffect(() => {
     if (fPanel && !showPanel) fPanel.remove();
   }, [fPanel, showPanel]);
+  const peeking = !!c?.peek;
+  const closePeek = c?.closePeek;
+  useEffect(() => {
+    if (!peeking || !closePeek) return;
+    const down = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      // clicks in the ribbon itself, or in a pop-up / dialog opened from it, keep the panel
+      if (el?.closest('.ribbon, .wd-pop, .shape-pop, .shape-veil, .modal, .modal-backdrop, [role="dialog"], [role="menu"], [role="listbox"]')) return;
+      closePeek();
+    };
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') closePeek(); };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('pointerdown', down, true); document.removeEventListener('keydown', key); };
+  }, [peeking, closePeek]);
   if (!c) return null;
   const visible = c.tabs.filter((t) => t.id !== FID);
   const onKey = (e: KeyboardEvent) => {
@@ -109,7 +144,7 @@ export function Ribbon() {
     if (t) { c.setActive(t.id); document.getElementById(`rb-tab-${t.id}`)?.focus(); }
   };
   return (
-    <div className={`ribbon${c.collapsed ? ' collapsed' : ''}`} data-testid="ribbon">
+    <div className={`ribbon${c.collapsed ? ' collapsed' : ''}${c.peek ? ' peeking' : ''}`} data-testid="ribbon">
       <div className="rb-tabs" role="tablist" aria-label={s('Ribbon', 'نوار ابزار')} onKeyDown={onKey}>
         {visible.map((t) => (
           <button
@@ -118,11 +153,11 @@ export function Ribbon() {
             type="button"
             role="tab"
             className={`rb-tab${t.id === c.active ? ' active' : ''}`}
-            aria-selected={t.id === c.active}
+            aria-selected={t.id === c.active && c.open}
             aria-controls="rb-panel"
             tabIndex={t.id === c.active ? 0 : -1}
             data-testid={`rb-tab-${t.id}`}
-            onClick={() => (t.id === c.active && !c.collapsed ? c.setCollapsed(true) : c.setActive(t.id))}
+            onClick={() => (t.id === c.active && !c.collapsed ? c.setCollapsed(true) : t.id === c.active && c.peek ? c.closePeek() : c.activate(t.id))}
           >
             {t.label}
           </button>
@@ -134,7 +169,7 @@ export function Ribbon() {
           <Icon name={c.collapsed ? 'chevronDown' : 'chevronUp'} size={15} />
         </button>
       </div>
-      {!c.collapsed && <div className="rb-body" id="rb-panel" role="tabpanel" aria-labelledby={`rb-tab-${c.active}`} ref={c.setSlot} />}
+      {c.open && <div className={`rb-body${c.collapsed ? ' peek' : ''}`} id="rb-panel" role="tabpanel" aria-labelledby={`rb-tab-${c.active}`} ref={c.setSlot} />}
     </div>
   );
 }
@@ -144,7 +179,7 @@ export function RibbonTab({ id, label, order = 50, fit, children }: { id: string
   const c = useContext(RibbonCtx);
   const register = c?.register;
   useEffect(() => (register ? register({ id, label, order }) : undefined), [register, id, label, order]);
-  if (!c || c.active !== id || !c.slot || c.collapsed) return null;
+  if (!c || c.active !== id || !c.slot || !c.open) return null;
   return createPortal(<div className={`rb-panel${fit ? ' fit' : ''}`} key={id}>{children}</div>, c.slot);
 }
 

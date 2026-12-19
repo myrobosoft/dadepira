@@ -213,6 +213,45 @@ t('ribbon: every page has its tabs, one tab at a time, and it can be folded', as
   assert.ok(over <= 1, `page is ${over}px wider than the screen`);
 });
 
+t('ribbon: a short screen starts folded; a tab floats its panel over the page, a click elsewhere or Esc closes it, the arrow unfolds for good', { page: { viewport: { width: 1280, height: 600 } } }, async (page) => {
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('dd-e2e-init')) { localStorage.removeItem('dd-ribbon'); sessionStorage.setItem('dd-e2e-init', '1'); } } catch { /* ignore */ } }); // only on the first load, so the reload below keeps what the test chose
+  await openApp(page, app.url);
+  await openProject(page, fixture('health.json'));
+  assert.equal(await page.locator('.ribbon.collapsed').count(), 1, 'folded by default on a 600px high screen');
+  assert.equal(await page.locator('.rb-body').count(), 0);
+  const top = () => page.locator('[data-testid="ribbon"]').evaluate((e) => e.getBoundingClientRect().height);
+  const h0 = await top();
+  await page.locator('[data-testid="rb-tab-tools"]').click();
+  assert.equal(await page.locator('.rb-body.peek').count(), 1, 'the panel floats');
+  assert.equal(await page.locator('.ribbon.collapsed').count(), 1, 'the ribbon is still folded');
+  assert.equal(await page.locator('[data-testid="health-open"]').count(), 1, 'its buttons are there');
+  assert.ok(Math.abs((await top()) - h0) <= 1, 'the page below does not move');
+  await page.mouse.click(600, 400);
+  assert.equal(await page.locator('.rb-body').count(), 0, 'a click elsewhere closes it');
+  await page.locator('[data-testid="rb-tab-tools"]').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.rb-body').count(), 0, 'Esc closes it');
+  await page.locator('[data-testid="rb-fold"]').click();
+  assert.equal(await page.locator('.ribbon.collapsed').count(), 0, 'the arrow unfolds it');
+  assert.equal(await page.locator('.rb-body:not(.peek)').count(), 1);
+  await page.reload();
+  await page.waitForSelector('[data-testid="ribbon"]');
+  assert.equal(await page.locator('.ribbon.collapsed').count(), 0, 'the choice is remembered');
+});
+
+t('reports: the report picker, name, new and delete live in the ribbon (no bar above the editor)', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  await goView(page, /^\s*(reports?|گزارش)/i);
+  await page.locator('[data-testid="new-report"]').click();
+  await page.waitForSelector('.wd-app .wd-edwrap');
+  assert.equal(await page.locator('.report .dash-bar').count(), 0, 'no extra row above the editor');
+  await openTab(page, 'report-home');
+  for (const id of ['report-select', 'report-name', 'report-new', 'report-delete']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  await page.locator('[data-testid="report-new"]').click();
+  assert.equal(await page.locator('[data-testid="report-select"] option').count(), 2);
+});
+
 t('ribbon: works on a phone without scrolling the page sideways', { page: { viewport: { width: 390, height: 800 } } }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('health.json'));

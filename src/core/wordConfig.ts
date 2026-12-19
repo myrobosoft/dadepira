@@ -74,9 +74,10 @@ export function reportConfig(lang: Lang, actions: ReportActions): Record<string,
       },
     ],
   };
-  return { ...baseConfig(), workspaces: reportWorkspaces(lang), tabs: [tab] };
+  // hostRibbon: the editor does not draw its tab strip and panel inside the page; the app puts them into its own ribbon (app.ribbon)
+  return { ...baseConfig(), ui: { hostRibbon: true }, workspaces: reportWorkspaces(lang), tabs: [tab] };
 }
 
 export function formConfig(): Record<string, unknown> {
-  return { ...baseConfig(), ui: { hideTabs: ['mail'] } };
+  return { ...baseConfig(), ui: { hideTabs: ['mail'], hostRibbon: true } };
 }
