@@ -190,6 +190,9 @@ export const THEMES: ThemeId[] = ['light', 'sand', 'dark', 'midnight', 'forest']
 
 // ---------------------------------------------------------------- dashboards
 
+export type PivotShowAs = 'pctTotal' | 'pctRow' | 'pctCol';
+export const PIVOT_SHOW_AS: PivotShowAs[] = ['pctTotal', 'pctRow', 'pctCol'];
+
 export type WidgetType = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'scatter' | 'histogram' | 'funnel' | 'treemap' | 'radar' | 'waterfall' | 'box' | 'heatmap' | 'gauge' | 'gantt' | 'diagram' | 'kpi' | 'table' | 'pivot' | 'note' | 'shape';
 export const WIDGET_TYPES: WidgetType[] = ['column', 'bar', 'line', 'area', 'pie', 'scatter', 'histogram', 'funnel', 'treemap', 'radar', 'waterfall', 'box', 'heatmap', 'gauge', 'gantt', 'diagram', 'kpi', 'table', 'pivot', 'note', 'shape'];
 
@@ -238,6 +241,8 @@ export interface Widget {
   limit: number;
   /** Column whose values weight every row: count = Σw, sum = Σw·x, average = Σw·x / Σw (e.g. survey respondent weights). */
   weight?: string;
+  /** Pivot table: show each cell as a share instead of the value (of the grand total, of its row or of its column). */
+  showAs?: PivotShowAs;
   /** Fixed order of the categories (e.g. a rating scale). Listed categories missing from the data show as 0 for count/sum. */
   order?: string[];
   /** Entrance animation of the chart (default 'none'). */

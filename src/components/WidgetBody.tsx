@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { boxData, categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
 import type { CategoryData } from '../core/chartData';
-import { pivotData } from '../core/pivot';
+import { pivotData, pivotShowAs } from '../core/pivot';
 import type { DashFilter, Widget } from '../core/types';
 import { useT } from '../i18n';
 import { useStore } from '../store/store';
@@ -102,8 +102,8 @@ function WidgetBodyInner({
   if (need.some((c) => !c || !result.columns.includes(c)) || (needsY && widget.y.length === 0)) return <Note text={t('widget.badColumns')} />;
 
   if (widget.type === 'pivot') {
-    const data = pivotData(result, rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
-    return <PivotTable data={data} rowLabel={widget.x} colLabel={widget.z ?? ''} />;
+    const raw = pivotData(result, rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
+    return <PivotTable data={widget.showAs ? pivotShowAs(raw, widget.showAs) : raw} rowLabel={widget.x} colLabel={widget.z ?? ''} percent={!!widget.showAs} />;
   }
 
   if (widget.type === 'gantt') {

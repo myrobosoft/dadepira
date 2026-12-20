@@ -93,3 +93,19 @@ export function pivotData(
     colsTruncated,
   };
 }
+
+/**
+ * "Show values as": every cell (and total) as a percentage of the grand total, of its row total or of its column total.
+ * Meant for sums and counts; a share of an average is not meaningful. A zero or empty base gives null (blank cell).
+ */
+export function pivotShowAs(d: PivotData, mode: 'pctTotal' | 'pctRow' | 'pctCol'): PivotData {
+  const pct = (v: number | null, base: number | null) => (v === null || base === null || base === 0 ? null : (v / base) * 100);
+  const baseFor = (r: number | null, c: number | null): number | null => (mode === 'pctTotal' ? d.grandTotal : mode === 'pctRow' ? (r === null ? d.grandTotal : d.rowTotals[r]) : c === null ? d.grandTotal : d.colTotals[c]);
+  return {
+    ...d,
+    cells: d.cells.map((row, r) => row.map((v, c) => pct(v, baseFor(r, c)))),
+    rowTotals: d.rowTotals.map((v, r) => pct(v, baseFor(r, null))),
+    colTotals: d.colTotals.map((v, c) => pct(v, baseFor(null, c))),
+    grandTotal: pct(d.grandTotal, d.grandTotal),
+  };
+}

@@ -34,3 +34,20 @@ test('box plot: skips empty and text values; no category column gives one group;
   assert.deepEqual(boxData(cols, rows, 'g', 'v', 1).map((x) => x.name), ['a']);
   assert.deepEqual(boxData(cols, rows, 'g', 'nope'), []);
 });
+
+import { pivotData, pivotShowAs } from '../src/core/pivot';
+
+test('pivot show-as: shares of the grand total, of rows and of columns', () => {
+  const rows = [['a', 'x', 10], ['a', 'y', 30], ['b', 'x', 20], ['b', 'y', 40]];
+  const d = pivotData({ columns: ['r', 'c', 'v'] }, rows, { rowField: 'r', colField: 'c', valueField: 'v', agg: 'sum' });
+  const tot = pivotShowAs(d, 'pctTotal');
+  assert.deepEqual(tot.cells, [[10, 30], [20, 40]]);
+  assert.equal(tot.grandTotal, 100);
+  const row = pivotShowAs(d, 'pctRow');
+  assert.deepEqual(row.cells, [[25, 75], [(20 / 60) * 100, (40 / 60) * 100]]);
+  assert.deepEqual(row.rowTotals, [100, 100]);
+  const col = pivotShowAs(d, 'pctCol');
+  assert.deepEqual(col.cells[0], [(10 / 30) * 100, (30 / 70) * 100]);
+  assert.deepEqual(col.colTotals, [100, 100]);
+  assert.equal(pivotShowAs(pivotData({ columns: ['r', 'v'] }, [['a', 0]], { rowField: 'r', valueField: 'v', agg: 'sum' }), 'pctTotal').cells[0][0], null);
+});

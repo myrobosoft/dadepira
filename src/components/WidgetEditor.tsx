@@ -5,7 +5,7 @@ import { DiagramEditor } from './DiagramView';
 import { useEffect, useMemo, useState } from 'react';
 import { isNumericColumn } from '../core/chartData';
 import { TAKEAWAY_TYPES } from '../core/takeaway';
-import { CHART_AGGS, WIDGET_TYPES } from '../core/types';
+import { CHART_AGGS, PIVOT_SHOW_AS, WIDGET_TYPES } from '../core/types';
 import type { QueryResult, Widget, WidgetType } from '../core/types';
 import { useT } from '../i18n';
 import { useStore } from '../store/store';
@@ -276,6 +276,16 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
                   {cols.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+              {w.type === 'pivot' && (
+                <div className="field">
+                  <label className="label" htmlFor="w-pshow">{t('widget.showAs')}</label>
+                  <select id="w-pshow" className="select" data-testid="w-showas" value={w.showAs ?? ''} onChange={(e) => set({ showAs: (e.target.value || undefined) as Widget['showAs'] })}>
+                    <option value="">{t('widget.showAs.value')}</option>
+                    {PIVOT_SHOW_AS.map((m) => <option key={m} value={m}>{t(`widget.showAs.${m}`)}</option>)}
+                  </select>
+                  {w.showAs && <span className="hint">{t('widget.showAs.hint')}</span>}
+                </div>
+              )}
             </>
           )}
 

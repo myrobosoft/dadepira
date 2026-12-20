@@ -2,7 +2,7 @@ import { dayToIso, ganttData } from './gantt';
 import { defaultShape, isLine, shapeSvgMarkup } from './shapes';
 import { DIAGRAM_PRINT_COLORS, diagramSvgFile } from './diagram';
 import { boxData, categoryData, formatFull, gaugeRatio, histogramData, kpiValue, scatterData, labelOf } from './chartData';
-import { pivotData } from './pivot';
+import { pivotData, pivotShowAs } from './pivot';
 import type { Cell, QueryResult, Widget } from './types';
 
 /** The word editor's own chart description (see its "Insert chart" dialog). */
@@ -137,8 +137,9 @@ export function widgetInsert(
     }
     case 'pivot': {
       if (!widget.x || !widget.y[0]) return null;
-      const p = pivotData(result, rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
-      const f = (v: number | null) => (v === null ? '' : formatFull(Math.abs(v) >= 1000 ? Math.round(v) : v, locale));
+      const raw = pivotData(result, rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
+      const p = widget.showAs ? pivotShowAs(raw, widget.showAs) : raw;
+      const f = (v: number | null) => (v === null ? '' : widget.showAs ? `${formatFull(Math.round(v * 10) / 10, locale)}%` : formatFull(Math.abs(v) >= 1000 ? Math.round(v) : v, locale));
       const hasCols = !!widget.z;
       const head = [widget.x, ...(hasCols ? p.cols : []), o.totalLabel];
       const body = p.rows.map((r, i) => [esc(r), ...(hasCols ? p.cells[i].map(f) : []), f(p.rowTotals[i])]);
