@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Sheets: **3-D references** like Excel: `=SUM(Jan:Dec!B2)` or `=SUM(Jan:Dec!B2:B9)` use the same cell or block of every sheet from the first to the last (in tab order), for SUM, AVERAGE, COUNT, MAX, MIN and the like; `'Jan:Dec'!B2` also works, either end may come first, and a missing end sheet gives #REF!. Renaming an end sheet updates the formula. Not yet: inserting or deleting rows in the sheets of a span does not rewrite the reference, and import/export of such formulas to or from Excel files is untested.
+
 
 ## 0.5.0 (2026-12-20)
 - First-visit tips: the first time you open each page, a slim line explains what the page is for and the first thing to do, with “Got it”, “Guide” and “Hide all tips”. Shown once per page; automated test browsers do not get it.

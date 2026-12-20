@@ -142,10 +142,11 @@ export function tokenize(rawSrc: string): Token[] {
         sheet = name;
       } else throw new FormulaSyntaxError('quote');
     } else {
-      const m = /^([A-Za-z_؀-ۿ][A-Za-z0-9_.؀-ۿ]*)!/.exec(rest);
+      // `Sheet!` or a 3-D span `First:Last!` (all sheets from First to Last, in tab order)
+      const m = /^([A-Za-z_؀-ۿ][A-Za-z0-9_.؀-ۿ]*)(?::([A-Za-z_؀-ۿ][A-Za-z0-9_.؀-ۿ]*))?!/.exec(rest);
       if (m) {
         prefix = m[0].length;
-        sheet = m[1];
+        sheet = m[2] ? `${m[1]}:${m[2]}` : m[1];
       }
     }
     const body = prefix ? rest.slice(prefix) : rest;
@@ -565,9 +566,20 @@ export function renameSheetInFormula(src: string, from: string, to: string): str
   let out = '';
   let last = 0;
   for (const t of toks) {
-    if (t.prefix && t.sheet && t.sheet.toLowerCase() === from.toLowerCase()) {
+    if (!t.prefix || !t.sheet) continue;
+    if (t.sheet.toLowerCase() === from.toLowerCase()) {
       out += body.slice(last, t.i) + q + '!' + t.text.slice(t.prefix);
       last = t.j;
+    } else if (t.sheet.includes(':')) {
+      // a 3-D span: either end may be the renamed sheet
+      const [a, b] = t.sheet.split(':');
+      if (a.toLowerCase() === from.toLowerCase() || b.toLowerCase() === from.toLowerCase()) {
+        const na = a.toLowerCase() === from.toLowerCase() ? to : a;
+        const nb = b.toLowerCase() === from.toLowerCase() ? to : b;
+        const both = /^[A-Za-z_؀-ۿ][A-Za-z0-9_؀-ۿ]*$/.test(na) && /^[A-Za-z_؀-ۿ][A-Za-z0-9_؀-ۿ]*$/.test(nb) ? `${na}:${nb}` : `'${na.replace(/'/g, "''")}:${nb.replace(/'/g, "''")}'`;
+        out += body.slice(last, t.i) + both + '!' + t.text.slice(t.prefix);
+        last = t.j;
+      }
     }
   }
   return '=' + out + body.slice(last);
@@ -875,8 +887,25 @@ function evalNode(n: Node, env: Env): Res {
     case 'str': return n.v;
     case 'bool': return n.v;
     case 'err': return new XlError(n.v);
-    case 'ref': return env.acc.getCell(n.sheet, n.r, n.c);
+    case 'ref': {
+      const span = sheetSpan(n.sheet, env);
+      if (span === 'bad') return E.ref();
+      if (span) return span.map((s) => [env.acc.getCell(s, n.r, n.c)]);
+      return env.acc.getCell(n.sheet, n.r, n.c);
+    }
     case 'range': {
+      const span = sheetSpan(n.sheet, env);
+      if (span === 'bad') return E.ref();
+      if (span) {
+        // a 3-D range: the same block of every sheet of the span, stacked one under the other (for SUM, AVERAGE, COUNT, MAX, MIN…)
+        const rows: Arr = [];
+        for (const s of span) {
+          const maxR = n.r2 >= MAX_ROWS - 1 ? Math.max(env.acc.usedRows(s) - 1, n.r1) : n.r2;
+          const maxC = n.c2 >= MAX_COLS - 1 ? Math.max(env.acc.usedCols(s) - 1, n.c1) : n.c2;
+          rows.push(...env.acc.getRange(s, { r1: n.r1, c1: n.c1, r2: maxR, c2: maxC }));
+        }
+        return rows;
+      }
       if (n.sheet !== null && !env.acc.hasSheet(n.sheet)) return E.ref();
       const maxR = n.r2 >= MAX_ROWS - 1 ? Math.max(env.acc.usedRows(n.sheet) - 1, n.r1) : n.r2;
       const maxC = n.c2 >= MAX_COLS - 1 ? Math.max(env.acc.usedCols(n.sheet) - 1, n.c1) : n.c2;
@@ -984,6 +1013,21 @@ function callFn(n: Extract<Node, { t: 'call' }>, env: Env): Res {
 }
 
 /** Evaluates a parsed formula to a displayable value (arrays collapse to their first cell). */
+/**
+ * `First:Last` (a 3-D reference) → the names of the sheets from First to Last in tab order; null for an ordinary reference
+ * (a real sheet may not contain ":" in its name, so a name with one is always a span); 'bad' when an end sheet does not exist.
+ */
+function sheetSpan(sheet: string | null, env: Env): string[] | 'bad' | null {
+  if (!sheet || !sheet.includes(':') || env.acc.hasSheet(sheet)) return null;
+  const [a, b] = sheet.split(':');
+  const names = env.acc.sheetNames?.() ?? [];
+  const lower = names.map((x) => x.toLowerCase());
+  const i = lower.indexOf(a.trim().toLowerCase());
+  const j = lower.indexOf(b.trim().toLowerCase());
+  if (i < 0 || j < 0) return 'bad';
+  return names.slice(Math.min(i, j), Math.max(i, j) + 1);
+}
+
 export function evalFormula(src: string, acc: Access): Val {
   let ast: Node;
   try {
