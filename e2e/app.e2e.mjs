@@ -167,6 +167,15 @@ t('dashboard: a box plot draws one box per group, with the outlier as a dot', { 
   assert.equal(await page.locator('[data-testid="box-chart"] circle').count(), 1, 'only the value 40 in group A is an outlier');
 });
 
+t('dashboard: columns + lines draws the first value as columns and the second as a line', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('combo.json'));
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('.chart-svg', { timeout: 15000 });
+  assert.equal(await page.locator('.chart-svg path[fill^="var(--series"], .chart-svg path[fill^="#"]').count() >= 3, true, 'three columns');
+  assert.equal(await page.locator('.chart-svg polyline').count(), 1, 'one line');
+});
+
 t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('dashboard.json'));

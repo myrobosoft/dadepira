@@ -193,8 +193,8 @@ export const THEMES: ThemeId[] = ['light', 'sand', 'dark', 'midnight', 'forest']
 export type PivotShowAs = 'pctTotal' | 'pctRow' | 'pctCol';
 export const PIVOT_SHOW_AS: PivotShowAs[] = ['pctTotal', 'pctRow', 'pctCol'];
 
-export type WidgetType = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'scatter' | 'histogram' | 'funnel' | 'treemap' | 'radar' | 'waterfall' | 'box' | 'heatmap' | 'gauge' | 'gantt' | 'diagram' | 'kpi' | 'table' | 'pivot' | 'note' | 'shape';
-export const WIDGET_TYPES: WidgetType[] = ['column', 'bar', 'line', 'area', 'pie', 'scatter', 'histogram', 'funnel', 'treemap', 'radar', 'waterfall', 'box', 'heatmap', 'gauge', 'gantt', 'diagram', 'kpi', 'table', 'pivot', 'note', 'shape'];
+export type WidgetType = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'scatter' | 'histogram' | 'funnel' | 'treemap' | 'radar' | 'waterfall' | 'combo' | 'box' | 'heatmap' | 'gauge' | 'gantt' | 'diagram' | 'kpi' | 'table' | 'pivot' | 'note' | 'shape';
+export const WIDGET_TYPES: WidgetType[] = ['column', 'bar', 'line', 'area', 'pie', 'scatter', 'histogram', 'funnel', 'treemap', 'radar', 'waterfall', 'combo', 'box', 'heatmap', 'gauge', 'gantt', 'diagram', 'kpi', 'table', 'pivot', 'note', 'shape'];
 
 /** How rows that share a category (or all rows, for a KPI) are combined. */
 export type ChartAgg = 'sum' | 'avg' | 'min' | 'max' | 'count';

@@ -442,6 +442,7 @@ export const fa: Record<keyof typeof en, string> = {
   'wtype.bar': 'میله‌ای',
   'wtype.line': 'خطی',
   'wtype.area': 'ناحیه‌ای',
+  'wtype.combo': 'ستونی + خطی',
   'wtype.pie': 'دایره‌ای / دونات',
   'wtype.scatter': 'پراکندگی',
   'wtype.kpi': 'عدد (KPI)',

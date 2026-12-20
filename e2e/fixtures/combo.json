@@ -1,0 +1,94 @@
+{
+ "format": "dadepira-project",
+ "version": 1,
+ "name": "combo",
+ "tables": [
+  {
+   "name": "s",
+   "columns": [
+    {
+     "name": "month",
+     "type": "text"
+    },
+    {
+     "name": "sales",
+     "type": "integer"
+    },
+    {
+     "name": "cost",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     "Jan",
+     100,
+     50
+    ],
+    [
+     "Feb",
+     120,
+     40
+    ],
+    [
+     "Mar",
+     150,
+     60
+    ]
+   ],
+   "pk": []
+  }
+ ],
+ "relations": [],
+ "queries": [
+  {
+   "id": "q1",
+   "name": "q",
+   "base": null,
+   "joins": [],
+   "fields": [],
+   "filters": [],
+   "orders": [],
+   "limit": null,
+   "distinct": false,
+   "manualSql": "select month, sales, cost from s"
+  }
+ ],
+ "layout": {},
+ "dashboards": [
+  {
+   "id": "d1",
+   "name": "D",
+   "widgets": [
+    {
+     "id": "w1",
+     "type": "combo",
+     "title": "Sales and cost",
+     "queryId": "q1",
+     "x": "month",
+     "y": [
+      "sales",
+      "cost"
+     ],
+     "agg": "sum",
+     "stacked": false,
+     "sort": "none",
+     "limit": 0,
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 6
+     }
+    }
+   ],
+   "filters": []
+  }
+ ],
+ "presentations": [],
+ "reports": [],
+ "forms": [],
+ "apps": [],
+ "themes": [],
+ "sheets": []
+}

@@ -69,6 +69,7 @@ export function widgetInsert(
       const d = categoryData(result, rows, { ...widget, limit: widget.limit || 8 }, o.otherLabel);
       return { kind: 'chart', spec: { type: 'pie', title, cats: d.categories, series: d.series.slice(0, 1).map((s) => ({ name: s.name, vals: nums(s.values) })), w: 520, h: 360, legend: true } };
     }
+    case 'combo':
     case 'radar':
     case 'waterfall': {
       // The report editor has no radar/waterfall chart: columns carry the same numbers.

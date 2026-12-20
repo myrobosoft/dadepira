@@ -8,7 +8,8 @@ import type { TrendCurve, TrendSpec } from '../../core/trend';
 import { Tooltip } from './Tooltip';
 import type { TipRow } from './Tooltip';
 
-export type CartesianKind = 'column' | 'bar' | 'line' | 'area';
+/** `combo`: the first series as columns, every other series as lines, on one shared value axis. */
+export type CartesianKind = 'column' | 'bar' | 'line' | 'area' | 'combo';
 
 // React's SVG typings have no `dir`, but browsers honour it on <text>; spread to stay type-safe.
 const DIR_AUTO = { dir: 'auto' } as Record<string, string>;
@@ -94,7 +95,7 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
       for (const { s } of visible) for (const v of s.values) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     }
     if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
-    const barLike = kind === 'column' || kind === 'bar';
+    const barLike = kind === 'column' || kind === 'bar' || kind === 'combo';
     return niceScale(lo, hi, 5, barLike || lo >= 0 ? true : false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, hidden, canStack, kind]);
@@ -124,7 +125,9 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
   const labelW = horizontal ? 0 : textWidth('x'.repeat(Math.min(catLabelMax, maxCat))) + 10;
   const every = horizontal ? Math.max(1, Math.ceil(16 / band)) : Math.max(1, Math.ceil(labelW / band));
 
-  const k = visible.length;
+  const barVis = kind === 'combo' ? visible.slice(0, 1) : visible;
+  const lineVis = kind === 'combo' ? visible.slice(1) : visible;
+  const k = barVis.length;
   const groupW = canStack ? Math.min(MAX_BAR, band * 0.7) : Math.min(band * 0.72, k * MAX_BAR + (k - 1) * GAP);
   const barW = canStack ? groupW : Math.max(1, Math.min(MAX_BAR, (groupW - (k - 1) * GAP) / k));
 
@@ -186,11 +189,11 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
           )}
 
           {/* marks */}
-          {(kind === 'column' || kind === 'bar') &&
+          {(kind === 'column' || kind === 'bar' || kind === 'combo') &&
             data.categories.map((c, ci) => {
               const els: import("react").ReactNode[] = [];
               let acc = 0;
-              visible.forEach(({ s, i: si }, vi) => {
+              barVis.forEach(({ s, i: si }, vi) => {
                 const v = s.values[ci];
                 if (v === null) return;
                 let a0: number;
@@ -210,7 +213,7 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
                   a1 = vScale(v);
                   pos = cMid(ci) - groupW / 2 + vi * (barW + GAP);
                 }
-                const last = !canStack || vi === visible.length - 1 || visible.slice(vi + 1).every(({ s: s2 }) => (s2.values[ci] ?? 0) === 0);
+                const last = !canStack || vi === barVis.length - 1 || visible.slice(vi + 1).every(({ s: s2 }) => (s2.values[ci] ?? 0) === 0);
                 const d = canStack && !last ? barPath(!horizontal, a0, a1, pos, barW, 0) : barPath(!horizontal, a0, a1, pos, barW, 4);
                 els.push(<path key={`${ci}-${si}`} d={d} fill={tone && visible.length === 1 && tone(v) ? `var(--cf-${tone(v)})` : seriesColor(si)} opacity={dim(c)} />);
               });
@@ -231,8 +234,8 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
               );
             })}
 
-          {(kind === 'line' || kind === 'area') &&
-            visible.map(({ s, i: si }) => {
+          {(kind === 'line' || kind === 'area' || kind === 'combo') &&
+            lineVis.map(({ s, i: si }) => {
               const pts = (i: number) => `${cMid(i)},${vScale(s.values[i] as number)}`;
               return (
                 <g key={si}>
@@ -267,7 +270,7 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
           )}
 
           {/* crosshair for lines */}
-          {hover && (kind === 'line' || kind === 'area') && <line className="chart-cross" x1={cMid(hover.i)} x2={cMid(hover.i)} y1={m.t} y2={m.t + ph} />}
+          {hover && (kind === 'line' || kind === 'area' || kind === 'combo') && <line className="chart-cross" x1={cMid(hover.i)} x2={cMid(hover.i)} y1={m.t} y2={m.t + ph} />}
 
           {/* hit layer: one rect per category (bigger than the mark) */}
           {data.categories.map((c, i) => (

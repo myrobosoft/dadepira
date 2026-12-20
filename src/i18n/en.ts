@@ -440,6 +440,7 @@ export const en = {
   'wtype.bar': 'Bar',
   'wtype.line': 'Line',
   'wtype.area': 'Area',
+  'wtype.combo': 'Columns + lines',
   'wtype.pie': 'Pie / donut',
   'wtype.scatter': 'Scatter',
   'wtype.kpi': 'Number (KPI)',

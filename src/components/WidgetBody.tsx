@@ -27,7 +27,7 @@ import type { ResultState } from '../views/useQueryResults';
 const OTHER = 'Other';
 
 /** Types that group by a category column and can drive a cross-filter. */
-export const CATEGORY_TYPES = new Set(['column', 'bar', 'line', 'area', 'pie', 'funnel', 'treemap', 'radar', 'waterfall']);
+export const CATEGORY_TYPES = new Set(['column', 'bar', 'line', 'area', 'pie', 'funnel', 'treemap', 'radar', 'waterfall', 'combo']);
 
 export function WidgetBody(props: {
   widget: Widget;
@@ -224,7 +224,7 @@ function WidgetBodyInner({
       ) : widget.type === 'treemap' ? (
         <TreemapChart data={data} selected={selected} onSelect={onPick} label={widget.title} />
       ) : (
-        <CartesianChart kind={widget.type as 'column' | 'bar' | 'line' | 'area'} data={data} stacked={widget.stacked} hidden={hidden} selected={selected} onSelect={onPick} label={widget.title} tone={(widget.type === 'column' || widget.type === 'bar') && widget.rules?.length ? (v) => toneFor(widget.rules, undefined, v) : undefined} />
+        <CartesianChart kind={widget.type as 'column' | 'bar' | 'line' | 'area' | 'combo'} data={data} stacked={widget.stacked} hidden={hidden} selected={selected} onSelect={onPick} label={widget.title} tone={(widget.type === 'column' || widget.type === 'bar') && widget.rules?.length ? (v) => toneFor(widget.rules, undefined, v) : undefined} />
       )}
       {tk && <div className="chart-takeaway" data-testid="chart-takeaway" dir="auto">{tk}</div>}
     </div>

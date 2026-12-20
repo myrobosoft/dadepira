@@ -24,6 +24,7 @@ export const TYPE_ICON: Record<WidgetType, IconName> = {
   bar: 'chartBar',
   line: 'chartLine',
   area: 'chartArea',
+  combo: 'chartColumn',
   pie: 'chartPie',
   scatter: 'chartScatter',
   kpi: 'kpi',
@@ -48,6 +49,7 @@ export const DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
   bar: { w: 6, h: 5 },
   line: { w: 6, h: 5 },
   area: { w: 6, h: 5 },
+  combo: { w: 6, h: 5 },
   pie: { w: 4, h: 5 },
   scatter: { w: 6, h: 5 },
   kpi: { w: 3, h: 2 },
@@ -122,13 +124,13 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
   const cols = result?.columns ?? [];
   const calcOk = !!(result && w.type === 'pivot' && w.calc && addCalcColumn(result, [], w.calc));
   const numericCols = result ? cols.filter((_, i) => isNumericColumn(result, i)) : [];
-  const isCat = ['column', 'bar', 'line', 'area', 'pie', 'funnel', 'treemap', 'radar', 'waterfall'].includes(w.type);
+  const isCat = ['column', 'bar', 'line', 'area', 'combo', 'pie', 'funnel', 'treemap', 'radar', 'waterfall'].includes(w.type);
   const isPivot = w.type === 'pivot' || w.type === 'heatmap';
   const isNote = w.type === 'note';
   const isDiagram = w.type === 'diagram';
   const isShape = w.type === 'shape';
   const isKpi = w.type === 'kpi' || w.type === 'gauge';
-  const multiY = w.type === 'gantt' || w.type === 'column' || w.type === 'bar' || w.type === 'line' || w.type === 'area';
+  const multiY = w.type === 'gantt' || w.type === 'column' || w.type === 'bar' || w.type === 'line' || w.type === 'area' || w.type === 'combo';
   const canSave =
     isNote ||
     isDiagram ||
