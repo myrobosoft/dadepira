@@ -5,6 +5,7 @@ import { addCalcColumn } from '../core/calcColumn';
 import { pivotData, pivotShowAs } from '../core/pivot';
 import type { DashFilter, Widget } from '../core/types';
 import { useT } from '../i18n';
+import { Icon } from './Icon';
 import { useStore } from '../store/store';
 import { PivotTable } from './PivotTable';
 import { CartesianChart, KpiCard, Legend, PieChart, ScatterChart } from './charts/Charts';
@@ -39,10 +40,19 @@ export function WidgetBody(props: {
   const w = props.widget;
   const anim = w.anim ?? 'none';
   const fx = w.fx ?? 'flat';
-  if (anim === 'none' && fx === 'flat') return <WidgetBodyInner {...props} />;
+  const t = useT();
+  // A query result cut at the row limit makes every sum and average on this widget wrong, so say so on the widget itself.
+  const cut = props.state?.status === 'ok' && props.state.result.truncated;
+  const mark = cut ? (
+    <span className="widget-trunc" role="note" tabIndex={0} title={t('widget.truncated')} aria-label={t('widget.truncated')} data-testid="widget-truncated">
+      <Icon name="alert" size={14} />
+    </span>
+  ) : null;
+  if (anim === 'none' && fx === 'flat') return <>{mark}<WidgetBodyInner {...props} /></>;
   // key restarts the entrance animation when the choice changes
   return (
     <div className={`fxwrap anim-${anim} fx-${fx}`} key={`${anim}-${fx}`} data-testid="fxwrap">
+      {mark}
       <WidgetBodyInner {...props} />
     </div>
   );

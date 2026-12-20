@@ -254,6 +254,7 @@ export const en = {
   'q.rowCount': '{n} rows',
   'q.ms': '{n} ms',
   'q.noRows': 'The query returned no rows.',
+  'widget.truncated': 'This query returned more rows than the app keeps (50,000), so the numbers here use only the first rows and are incomplete. Narrow the query (filter or group it) to see the full picture.',
   'q.truncated': 'Only the first {n} rows are shown.',
   'q.saveAsTable': 'Save as table',
   'q.saveAsTableHint': '{rows} rows and {cols} columns will become a new table.',

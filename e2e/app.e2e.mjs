@@ -176,6 +176,24 @@ t('dashboard: columns + lines draws the first value as columns and the second as
   assert.equal(await page.locator('.chart-svg polyline').count(), 1, 'one line');
 });
 
+t('dashboard: a widget on a query cut at the row limit shows a warning mark; a normal one does not', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  const base = JSON.parse(fs.readFileSync(fixture('box.json'), 'utf8'));
+  base.tables[0].rows = Array.from({ length: 50_500 }, (_, i) => ['g' + (i % 3), i]);
+  const big = `${process.env.TMPDIR ?? '/tmp'}/dd-e2e-big-${process.pid}.json`;
+  fs.writeFileSync(big, JSON.stringify(base));
+  try {
+    await openApp(page, app.url);
+    await openProject(page, big);
+    await goView(page, /^\s*(dashboards?|داشبورد)/i);
+    await page.waitForSelector('[data-testid="widget-truncated"]', { timeout: 60000 });
+  } finally { fs.rmSync(big, { force: true }); }
+  await openApp(page, app.url);
+  await openProject(page, fixture('box.json'));
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="box-chart"]', { timeout: 15000 });
+  assert.equal(await page.locator('[data-testid="widget-truncated"]').count(), 0);
+});
+
 t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('dashboard.json'));
