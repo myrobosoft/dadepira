@@ -392,6 +392,23 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
                       <option value="asc">{t('widget.sortAsc')}</option>
                     </select>
                   </div>
+                  {w.type === 'line' && (
+                    <div className="field" data-testid="w-forecast">
+                      <label className="check">
+                        <input type="checkbox" checked={!!w.forecast} onChange={(e) => set({ forecast: e.target.checked ? { periods: 6, season: 0 } : undefined })} />
+                        {t('forecast.on')}
+                      </label>
+                      {w.forecast && (
+                        <div className="row">
+                          <label className="label" htmlFor="w-fc-n">{t('forecast.periods')}</label>
+                          <input id="w-fc-n" className="input" type="number" min={1} max={60} dir="ltr" style={{ width: 80 }} value={w.forecast.periods} onChange={(e) => set({ forecast: { ...w.forecast!, periods: Math.max(1, Math.min(60, Math.floor(Number(e.target.value) || 1))) } })} />
+                          <label className="label" htmlFor="w-fc-s">{t('forecast.season')}</label>
+                          <input id="w-fc-s" className="input" type="number" min={0} max={60} dir="ltr" style={{ width: 80 }} value={w.forecast.season || ''} placeholder="0" onChange={(e) => set({ forecast: { ...w.forecast!, season: Math.max(0, Math.min(60, Math.floor(Number(e.target.value) || 0))) } })} />
+                        </div>
+                      )}
+                      {w.forecast && <span className="hint">{t('forecast.hint')}</span>}
+                    </div>
+                  )}
                   <div className="field" style={{ width: 110 }}>
                     <label className="label" htmlFor="w-limit">{t('widget.topN')}</label>
                     <input id="w-limit" className="input" type="number" min={0} dir="ltr" value={w.limit || ''} placeholder={w.type === 'pie' ? '8' : w.type === 'treemap' ? '24' : '∞'} onChange={(e) => set({ limit: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />

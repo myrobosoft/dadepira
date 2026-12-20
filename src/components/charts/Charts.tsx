@@ -245,7 +245,7 @@ export function CartesianChart({ kind, data, stacked, hidden, selected, onSelect
                     ))}
                   {runs(s.values).map((r, ri) =>
                     r.length === 1 ? null : (
-                      <polyline key={ri} points={r.map(pts).join(' ')} fill="none" pathLength={1} stroke={seriesColor(si)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                      <polyline key={ri} points={r.map(pts).join(' ')} fill="none" pathLength={1} stroke={seriesColor(si)} strokeWidth={s.dashed ? 1.5 : 2} strokeDasharray={s.dashed ? '6 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />
                     ),
                   )}
                   {/* end dot + isolated points + selected categories */}

@@ -1,3 +1,4 @@
+import { forecastSeries, type ForecastPoint } from './forecast';
 import { inRange, resolveRange } from './dateRange';
 import type { Cell, ChartAgg, DashFilter, QueryResult, Widget } from './types';
 
@@ -71,6 +72,8 @@ export function combineW(values: number[], weights: number[] | undefined, agg: C
 export interface Series {
   name: string;
   values: (number | null)[];
+  /** drawn as a dashed line (forecast and its band) */
+  dashed?: boolean;
 }
 
 export interface CategoryData {
@@ -331,4 +334,33 @@ export function boxData(result: Pick<QueryResult, 'columns'>, rows: Cell[][], ca
 export function gaugeRatio(value: number | null, target: number | undefined): number {
   if (value === null || !target || target <= 0) return 0;
   return Math.max(0, Math.min(1, value / target));
+}
+
+// ---------------------------------------------------------------- forecast
+
+/**
+ * Adds a forecast of the first series to a category chart: `periods` more categories ("+1", "+2"…) and three dashed series
+ * (the forecast and its 95 % band). The categories must already be in time order. Returns null when the series has gaps or is too short.
+ */
+export function withForecast(data: CategoryData, f: { periods: number; season?: number }, names: { forecast: string; low: string; high: string; next: (k: number) => string }): CategoryData | null {
+  const base = data.series[0];
+  if (!base || base.values.some((v) => v === null)) return null;
+  const periods = Math.max(1, Math.min(60, Math.floor(f.periods)));
+  const r = forecastSeries(base.values as number[], periods, f.season ?? 0);
+  if (!r) return null;
+  const n = base.values.length;
+  const pad = (pick: (p: ForecastPoint) => number): (number | null)[] => [
+    ...Array<number | null>(n - 1).fill(null),
+    base.values[n - 1] as number, // the dashed line starts at the last real point
+    ...r.points.map(pick),
+  ];
+  return {
+    categories: [...data.categories, ...Array.from({ length: periods }, (_, k) => names.next(k + 1))],
+    series: [
+      ...data.series.map((s) => ({ ...s, values: [...s.values, ...Array<number | null>(periods).fill(null)] })),
+      { name: names.forecast, values: pad((p) => p.value), dashed: true },
+      { name: names.low, values: pad((p) => p.lo), dashed: true },
+      { name: names.high, values: pad((p) => p.hi), dashed: true },
+    ],
+  };
 }

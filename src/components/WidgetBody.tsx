@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { boxData, categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
+import { withForecast, boxData, categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
 import type { CategoryData } from '../core/chartData';
 import { addCalcColumn } from '../core/calcColumn';
 import { pivotData, pivotShowAs } from '../core/pivot';
@@ -187,7 +187,9 @@ function WidgetBodyInner({
     );
   }
 
-  const data = cat!;
+  const data0 = cat!;
+  const fcData = widget.type === 'line' && widget.forecast ? withForecast(data0, widget.forecast, { forecast: t('forecast.name'), low: t('forecast.low'), high: t('forecast.high'), next: (k) => `+${k}` }) : null;
+  const data = fcData ?? data0;
   if (asTable) {
     return (
       <div className="widget-table">
@@ -196,7 +198,7 @@ function WidgetBodyInner({
     );
   }
   if (data.categories.length === 0) return <Note text={t('q.noRows')} />;
-  const tk = widget.takeaway ? takeaway(data, widget.type, widget.agg, lang, (n) => (Math.abs(n) >= 1e6 ? fmt.compact(n) : fmt.full(Math.abs(n) >= 1000 ? Math.round(n) : n))) : null;
+  const tk = widget.takeaway ? takeaway(data0, widget.type, widget.agg, lang, (n) => (Math.abs(n) >= 1e6 ? fmt.compact(n) : fmt.full(Math.abs(n) >= 1000 ? Math.round(n) : n))) : null;
   return (
     <div className="chart-root">
       {widget.type !== 'pie' && widget.type !== 'funnel' && widget.type !== 'treemap' && (
@@ -226,6 +228,7 @@ function WidgetBodyInner({
       ) : (
         <CartesianChart kind={widget.type as 'column' | 'bar' | 'line' | 'area' | 'combo'} data={data} stacked={widget.stacked} hidden={hidden} selected={selected} onSelect={onPick} label={widget.title} tone={(widget.type === 'column' || widget.type === 'bar') && widget.rules?.length ? (v) => toneFor(widget.rules, undefined, v) : undefined} />
       )}
+      {widget.type === 'line' && widget.forecast && !fcData && <div className="hint" data-testid="forecast-na">{t('forecast.na')}</div>}
       {tk && <div className="chart-takeaway" data-testid="chart-takeaway" dir="auto">{tk}</div>}
     </div>
   );
