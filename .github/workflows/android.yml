@@ -4,8 +4,15 @@ name: Android APK
 # Signing: add these repository secrets to sign with your own key (keep the same key for every update):
 #   ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
 # Without them a throw-away debug key is generated: the APK installs fine but cannot be updated over a build signed by another key.
+# To get the APK into a release: Run workflow, and type the tag (for example v0.5.0) in the "tag" box. The APK is then added to that
+# release (a draft is fine). With the box empty the APK is only an artifact of the run (Actions ▸ the run ▸ Artifacts ▸ DadePira-apk).
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the APK to (e.g. v0.5.0); empty = only keep it as a run artifact'
+        required: false
+        default: ''
 permissions: { contents: write }
 env:
   NDK_VERSION: 26.1.10909125
@@ -67,5 +74,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: DadePira-apk, path: DadePira.apk }
       - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
-        with: { files: DadePira.apk, draft: true }
+        if: ${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
+        with:
+          files: DadePira.apk
+          draft: true
+          tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
