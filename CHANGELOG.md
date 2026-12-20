@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- First-visit tips: the first time you open each page, a slim line explains what the page is for and the first thing to do, with “Got it”, “Guide” and “Hide all tips”. Shown once per page; automated test browsers do not get it.
 - Honesty fix: when a query returns more rows than the app keeps (50,000), dashboard widgets built on it now show a warning mark (before, only the Queries page warned, while the widgets quietly summed the first rows only).
 - Line chart widget: new **Forecast ahead** option. The first value column is continued 1–60 steps (Holt's linear trend, or Holt-Winters with a repeating season when a cycle length such as 12 is given and the history has at least two cycles), drawn as dashed lines with a 95% band. The weights are fitted automatically; the band is a guide (for seasonal data it is approximate). Needs time-ordered rows with no gaps.
 - New dashboard widget: **Columns + lines** (combo chart). The first value column is drawn as columns and every other one as a line over them, all on one shared value axis (so the scales are never mixed up). In a report it is inserted as a column chart.

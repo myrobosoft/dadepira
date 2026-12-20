@@ -194,6 +194,22 @@ t('dashboard: a widget on a query cut at the row limit shows a warning mark; a n
   assert.equal(await page.locator('[data-testid="widget-truncated"]').count(), 0);
 });
 
+t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
+  await openApp(page, app.url);
+  await page.waitForSelector('[data-testid="page-tip"]', { timeout: 10000 });
+  await page.click('[data-testid="page-tip-ok"]');
+  assert.equal(await page.locator('[data-testid="page-tip"]').count(), 0, 'gone after "Got it"');
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="page-tip"]', { timeout: 10000 });
+  await page.reload();
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="page-tip"]', { timeout: 10000 });
+  await page.click('[data-testid="page-tip-off"]');
+  await goView(page, /^\s*(queries|کوئری)/i);
+  assert.equal(await page.locator('[data-testid="page-tip"]').count(), 0, 'no more tips');
+});
+
 t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('dashboard.json'));

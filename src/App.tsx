@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { keyOf } from './core/keys';
 import { PanelToggle, usePanelClasses } from './components/PanelToggle';
+import { PageTip } from './components/PageTip';
 import { ConfirmDialog, DropZone, Sidebar, Toasts, Topbar } from './components/Shell';
 import { Ribbon, RibbonProvider } from './components/AppRibbon';
 import { PrintDeck } from './components/PrintDeck';
@@ -75,6 +76,7 @@ export function App() {
         <div className="main">
           <Topbar />
           <Ribbon />
+          <PageTip />
           <main className="content">
             {hydrated && (view === 'data' ? <DataView /> : view === 'relations' ? <RelationsView /> : view === 'dashboard' ? <DashboardView /> : view === 'present' ? <PresentationView /> : view === 'report' ? <ReportView /> : view === 'forms' ? <FormView /> : view === 'apps' ? <AppView /> : view === 'sheets' ? <SheetView /> : view === 'surveys' ? <SurveyView /> : view === 'analysis' ? <AnalysisView /> : view === 'decision' ? <DecisionView /> : <QueryView />)}
           </main>
