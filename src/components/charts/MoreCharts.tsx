@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { MouseEvent as RMouseEvent } from 'react';
-import type { CategoryData } from '../../core/chartData';
+import type { BoxGroup, CategoryData } from '../../core/chartData';
 import { gaugeRatio } from '../../core/chartData';
 import type { PivotData } from '../../core/pivot';
 import { squarify } from '../../core/treemap';
@@ -355,6 +355,77 @@ export function WaterfallChart({ data, label, totalLabel }: { data: CategoryData
         </svg>
       )}
       {hover && hb && <Tooltip x={hover.x} y={hover.y} width={w} title={hb.c} rows={[{ name: data.series[0]?.name ?? '', value: hb.total ? fmt.compact(hb.to) : (hb.d > 0 ? '+' : '') + fmt.compact(hb.d) }, ...(hb.total ? [] : [{ name: 'Σ', value: fmt.compact(hb.to) }])]} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- box plot
+
+/** One box per group: box = middle half of the values, line = median, whiskers = the usual range, dots = outliers. */
+export function BoxChart({ groups, label, labels }: { groups: BoxGroup[]; label: string; labels: { n: string; max: string; q3: string; median: string; q1: string; min: string; outliers: string } }) {
+  const [ref, { w, h }] = useSize<HTMLDivElement>();
+  const fmt = useNumberFormats();
+  const [hover, setHover] = useState<Hover>(null);
+  if (groups.length === 0) return <Empty refEl={ref} />;
+  const all = groups.flatMap((g) => [g.lo, g.hi, ...g.outliers]);
+  let lo = Math.min(...all);
+  let hi = Math.max(...all);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.05;
+  lo -= pad; hi += pad;
+  const padL = 48, padB = 34, padT = 14, padR = 10;
+  const pw = Math.max(20, w - padL - padR);
+  const ph = Math.max(20, h - padT - padB);
+  const y = (v: number) => padT + ph - ((v - lo) / (hi - lo)) * ph;
+  const bw = pw / groups.length;
+  const boxW = Math.max(8, Math.min(70, bw * 0.55));
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + (hi - lo) * f);
+  const hg = hover ? groups[hover.i] : null;
+  return (
+    <div ref={ref} className="chart-body" onMouseLeave={() => setHover(null)}>
+      {w > 0 && h > 0 && (
+        <svg width={w} height={h} style={{ width: w, height: h }} role="img" aria-label={label} className="chart-svg" data-testid="box-chart">
+          {ticks.map((t, i) => (
+            <g key={i}>
+              <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="var(--border)" strokeWidth={1} />
+              <text x={padL - 6} y={y(t) + 4} textAnchor="end" fontSize={10} fill="var(--text-3)" {...DIR_LTR}>{fmt.compact(t)}</text>
+            </g>
+          ))}
+          {groups.map((g, i) => {
+            const cx = padL + i * bw + bw / 2;
+            const color = seriesColor(i);
+            return (
+              <g key={g.name} onMouseMove={(e) => { const el = ref.current; if (el) { const p = localPoint(el, e); setHover({ i, x: p.x, y: p.y }); } }} opacity={hover && hover.i !== i ? 0.55 : 1}>
+                <rect x={padL + i * bw} y={padT} width={bw} height={ph} fill="transparent" />
+                <line x1={cx} x2={cx} y1={y(g.hi)} y2={y(g.lo)} stroke="var(--text-3)" strokeWidth={1.5} />
+                <line x1={cx - boxW / 4} x2={cx + boxW / 4} y1={y(g.hi)} y2={y(g.hi)} stroke="var(--text-3)" strokeWidth={1.5} />
+                <line x1={cx - boxW / 4} x2={cx + boxW / 4} y1={y(g.lo)} y2={y(g.lo)} stroke="var(--text-3)" strokeWidth={1.5} />
+                <rect x={cx - boxW / 2} y={y(g.q3)} width={boxW} height={Math.max(2, y(g.q1) - y(g.q3))} rx={3} fill={color} fillOpacity={0.35} stroke={color} strokeWidth={1.5} />
+                <line x1={cx - boxW / 2} x2={cx + boxW / 2} y1={y(g.median)} y2={y(g.median)} stroke={color} strokeWidth={3} />
+                {g.outliers.slice(0, 40).map((o, k) => <circle key={k} cx={cx} cy={y(o)} r={3} fill="none" stroke={color} strokeWidth={1.5} />)}
+                <text x={cx} y={h - padB + 15} textAnchor="middle" fontSize={11} fill="var(--text-2)" {...DIR_AUTO}>{truncate(g.name, Math.max(4, Math.floor(bw / 6.5)))}</text>
+              </g>
+            );
+          })}
+        </svg>
+      )}
+      {hover && hg && (
+        <Tooltip
+          x={hover.x}
+          y={hover.y}
+          width={w}
+          title={hg.name}
+          rows={[
+            { name: labels.n, value: String(hg.n) },
+            { name: labels.max, value: fmt.full(hg.max) },
+            { name: labels.q3, value: fmt.full(hg.q3) },
+            { name: labels.median, value: fmt.full(hg.median) },
+            { name: labels.q1, value: fmt.full(hg.q1) },
+            { name: labels.min, value: fmt.full(hg.min) },
+            ...(hg.outliers.length > 0 ? [{ name: labels.outliers, value: String(hg.outliers.length) }] : []),
+          ]}
+        />
+      )}
     </div>
   );
 }

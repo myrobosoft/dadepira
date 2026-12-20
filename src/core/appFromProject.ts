@@ -18,7 +18,7 @@ function sourceOf(sources: AppSource[], q: QueryDef): string {
   return id;
 }
 
-const KIND: Record<string, string> = { column: 'bar', bar: 'hbar', line: 'line', area: 'area', pie: 'pie', radar: 'radar', waterfall: 'waterfall', funnel: 'hbar', histogram: 'bar', treemap: 'hbar', scatter: 'bar', heatmap: 'bar' };
+const KIND: Record<string, string> = { column: 'bar', bar: 'hbar', line: 'line', area: 'area', pie: 'pie', radar: 'radar', waterfall: 'waterfall', funnel: 'hbar', histogram: 'bar', treemap: 'hbar', scatter: 'bar', heatmap: 'bar', box: 'bar' };
 
 export function widgetBlock(w: Widget, queries: QueryDef[], sources: AppSource[], lang: Lang): Block | null {
   const mk = (type: Parameters<typeof newBlock>[0], src: string, p: BlockProps): Block => {

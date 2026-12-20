@@ -158,6 +158,15 @@ t('dashboard: KPI cards show a change and a small trend line', { skip: !SQL && '
   assert.equal(await page.locator('[data-testid="dash-foot"]').count(), 1, 'the footer with the source is shown');
 });
 
+t('dashboard: a box plot draws one box per group, with the outlier as a dot', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('box.json'));
+  await goView(page, /^\s*(dashboards?|داشبورد)/i);
+  await page.waitForSelector('[data-testid="box-chart"]', { timeout: 15000 });
+  assert.equal(await page.locator('[data-testid="box-chart"] rect[fill-opacity]').count(), 3, 'three groups, three boxes');
+  assert.equal(await page.locator('[data-testid="box-chart"] circle').count(), 1, 'only the value 40 in group A is an outlier');
+});
+
 t('dashboard: PNG and PDF export download a real file', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('dashboard.json'));

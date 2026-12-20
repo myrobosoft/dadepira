@@ -1,0 +1,154 @@
+{
+ "format": "dadepira-project",
+ "version": 1,
+ "name": "box",
+ "tables": [
+  {
+   "name": "s",
+   "columns": [
+    {
+     "name": "grp",
+     "type": "text"
+    },
+    {
+     "name": "v",
+     "type": "integer"
+    }
+   ],
+   "rows": [
+    [
+     "A",
+     1
+    ],
+    [
+     "A",
+     2
+    ],
+    [
+     "A",
+     3
+    ],
+    [
+     "A",
+     4
+    ],
+    [
+     "A",
+     5
+    ],
+    [
+     "A",
+     6
+    ],
+    [
+     "A",
+     7
+    ],
+    [
+     "A",
+     8
+    ],
+    [
+     "A",
+     9
+    ],
+    [
+     "A",
+     10
+    ],
+    [
+     "A",
+     40
+    ],
+    [
+     "B",
+     5
+    ],
+    [
+     "B",
+     6
+    ],
+    [
+     "B",
+     7
+    ],
+    [
+     "B",
+     8
+    ],
+    [
+     "B",
+     9
+    ],
+    [
+     "C",
+     20
+    ],
+    [
+     "C",
+     22
+    ],
+    [
+     "C",
+     25
+    ],
+    [
+     "C",
+     30
+    ]
+   ],
+   "pk": []
+  }
+ ],
+ "relations": [],
+ "queries": [
+  {
+   "id": "q1",
+   "name": "q",
+   "base": null,
+   "joins": [],
+   "fields": [],
+   "filters": [],
+   "orders": [],
+   "limit": null,
+   "distinct": false,
+   "manualSql": "select grp, v from s"
+  }
+ ],
+ "layout": {},
+ "dashboards": [
+  {
+   "id": "d1",
+   "name": "D",
+   "widgets": [
+    {
+     "id": "w1",
+     "type": "box",
+     "title": "Spread",
+     "queryId": "q1",
+     "x": "grp",
+     "y": [
+      "v"
+     ],
+     "agg": "sum",
+     "stacked": false,
+     "sort": "none",
+     "limit": 0,
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 8,
+      "h": 6
+     }
+    }
+   ],
+   "filters": []
+  }
+ ],
+ "presentations": [],
+ "reports": [],
+ "forms": [],
+ "apps": [],
+ "themes": [],
+ "sheets": []
+}

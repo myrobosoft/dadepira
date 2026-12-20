@@ -33,6 +33,7 @@ export const TYPE_ICON: Record<WidgetType, IconName> = {
   treemap: 'chartTreemap',
   radar: 'chartArea',
   waterfall: 'chartColumn',
+  box: 'chartHistogram',
   heatmap: 'chartHeatmap',
   gauge: 'chartGauge',
   gantt: 'chartBar',
@@ -56,6 +57,7 @@ export const DEFAULT_SIZE: Record<WidgetType, { w: number; h: number }> = {
   treemap: { w: 6, h: 5 },
   radar: { w: 5, h: 5 },
   waterfall: { w: 6, h: 5 },
+  box: { w: 6, h: 5 },
   heatmap: { w: 8, h: 5 },
   gauge: { w: 4, h: 4 },
   gantt: { w: 12, h: 7 },
@@ -198,7 +200,7 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
           </div>
           )}
 
-          {result && (isCat || w.type === 'gantt') && (
+          {result && (isCat || w.type === 'gantt' || w.type === 'box') && (
             <>
               <div className="field">
                 <label className="label" htmlFor="w-x">{t('widget.category')}</label>

@@ -1,7 +1,7 @@
 import { dayToIso, ganttData } from './gantt';
 import { defaultShape, isLine, shapeSvgMarkup } from './shapes';
 import { DIAGRAM_PRINT_COLORS, diagramSvgFile } from './diagram';
-import { categoryData, formatFull, gaugeRatio, histogramData, kpiValue, scatterData, labelOf } from './chartData';
+import { boxData, categoryData, formatFull, gaugeRatio, histogramData, kpiValue, scatterData, labelOf } from './chartData';
 import { pivotData } from './pivot';
 import type { Cell, QueryResult, Widget } from './types';
 
@@ -82,6 +82,13 @@ export function widgetInsert(
       const d = histogramData(result, rows, widget.x, widget.limit || 10, o.countLabel ?? 'Count');
       if (d.categories.length === 0) return null;
       return { kind: 'chart', spec: { type: 'column', title, cats: d.categories, series: d.series.map((s) => ({ name: s.name, vals: nums(s.values) })), w: 640, h: 360, legend: false } };
+    }
+    case 'box': {
+      if (!widget.x || !widget.y[0]) return null;
+      const g = boxData(result, rows, widget.x, widget.y[0], widget.limit);
+      if (g.length === 0) return null;
+      const f = (v: number) => formatFull(Math.abs(v) >= 1000 ? Math.round(v) : v, locale);
+      return { kind: 'html', html: table([widget.x, 'n', 'min', 'Q1', 'median', 'Q3', 'max'], g.map((x) => [esc(x.name), String(x.n), f(x.min), f(x.q1), f(x.median), f(x.q3), f(x.max)])) };
     }
     case 'heatmap': {
       if (!widget.x || !widget.y[0] || !widget.z) return null;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
+import { boxData, categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
 import type { CategoryData } from '../core/chartData';
 import { pivotData } from '../core/pivot';
 import type { DashFilter, Widget } from '../core/types';
@@ -17,7 +17,7 @@ import { defaultShape } from '../core/shapes';
 const DEFAULT_SHAPE = defaultShape('rect');
 import { GanttChart } from './charts/GanttChart';
 import { ganttData } from '../core/gantt';
-import { FunnelChart, GaugeChart, HeatmapChart, RadarChart, TreemapChart, WaterfallChart } from './charts/MoreCharts';
+import { BoxChart, FunnelChart, GaugeChart, HeatmapChart, RadarChart, TreemapChart, WaterfallChart } from './charts/MoreCharts';
 import { useNumberFormats } from './charts/chartUtils';
 import { ResultGrid } from './ResultGrid';
 import { toneFor } from '../core/condFormat';
@@ -164,6 +164,23 @@ function WidgetBodyInner({
       );
     }
     return <ScatterChart points={pts} xName={widget.x} yName={widget.y[0]} label={widget.title} />;
+  }
+
+  if (widget.type === 'box') {
+    const groups = boxData(result, rows, widget.x, widget.y[0], widget.limit);
+    if (asTable) {
+      return (
+        <div className="widget-table">
+          <ResultGrid columns={[widget.x, t('box.n'), t('box.min'), t('box.q1'), t('box.median'), t('box.q3'), t('box.max')]} rows={groups.map((g) => [g.name, g.n, g.min, g.q1, g.median, g.q3, g.max])} />
+        </div>
+      );
+    }
+    if (groups.length === 0) return <Note text={t('q.noRows')} />;
+    return (
+      <div className="chart-root">
+        <BoxChart groups={groups} label={widget.title} labels={{ n: t('box.n'), max: t('box.max'), q3: t('box.q3'), median: t('box.median'), q1: t('box.q1'), min: t('box.min'), outliers: t('box.outliers') }} />
+      </div>
+    );
   }
 
   const data = cat!;

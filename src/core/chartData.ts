@@ -262,6 +262,69 @@ export function histogramData(result: Pick<QueryResult, 'columns'>, rows: Cell[]
   return { categories: b.map((x) => `${short(x.lo)}–${short(x.hi)}`), series: [{ name: countLabel, values: b.map((x) => x.count) }] };
 }
 
+// ----------------------------------------------------------------- box plot
+
+export interface BoxGroup {
+  name: string;
+  n: number;
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  /** Whiskers reach the most extreme values within 1.5 × IQR of the box; `lo` / `hi` are those values. */
+  lo: number;
+  hi: number;
+  outliers: number[];
+}
+
+/** Quantile of a sorted array by linear interpolation (the same rule as Excel's QUARTILE.INC and R's default). */
+export function quantileSorted(sorted: number[], p: number): number {
+  if (sorted.length === 0) return NaN;
+  const pos = (sorted.length - 1) * p;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+/**
+ * Five-number summary and outliers of `valCol` for each value of `catCol` (all rows as one group when `catCol` is empty).
+ * Groups keep first-seen order; with `limit` > 0 only the `limit` biggest groups (most values) stay.
+ * Empty and non-numeric values are left out.
+ */
+export function boxData(result: Pick<QueryResult, 'columns'>, rows: Cell[][], catCol: string, valCol: string, limit = 0): BoxGroup[] {
+  const vi = result.columns.indexOf(valCol);
+  const ci = catCol ? result.columns.indexOf(catCol) : -1;
+  if (vi < 0 || (catCol && ci < 0)) return [];
+  const groups = new Map<string, number[]>();
+  for (const r of rows) {
+    const n = toNumber(r[vi]);
+    if (n === null) continue;
+    const key = ci < 0 ? valCol : labelOf(r[ci]) || EMPTY_LABEL;
+    const arr = groups.get(key);
+    if (arr) arr.push(n);
+    else groups.set(key, [n]);
+  }
+  let out: BoxGroup[] = [];
+  for (const [name, vals] of groups) {
+    vals.sort((a, b) => a - b);
+    const q1 = quantileSorted(vals, 0.25);
+    const q3 = quantileSorted(vals, 0.75);
+    const fence = 1.5 * (q3 - q1);
+    const inside = vals.filter((v) => v >= q1 - fence && v <= q3 + fence);
+    out.push({
+      name, n: vals.length, min: vals[0], q1, median: quantileSorted(vals, 0.5), q3, max: vals[vals.length - 1],
+      lo: inside[0] ?? q1, hi: inside[inside.length - 1] ?? q3,
+      outliers: vals.filter((v) => v < q1 - fence || v > q3 + fence),
+    });
+  }
+  if (limit > 0 && out.length > limit) {
+    const keep = new Set([...out].sort((a, b) => b.n - a.n).slice(0, limit).map((g) => g.name));
+    out = out.filter((g) => keep.has(g.name));
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------- gauge
 
 /** value / target limited to 0..1 (target <= 0 gives 0). The unclamped percentage is `value / target`. */
