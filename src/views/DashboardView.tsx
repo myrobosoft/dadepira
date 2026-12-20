@@ -12,7 +12,7 @@ import { DEFAULT_SIZE, WidgetEditor, autoColumns } from '../components/WidgetEdi
 import { FilterModal } from '../components/FilterModal';
 import { Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useSx } from '../components/sheet/sxText';
 import { useSize } from '../components/charts/chartUtils';
 import { useT } from '../i18n';
@@ -147,18 +147,19 @@ export function DashboardView() {
 
   return (
     <div className="dash">
-      <div className="dash-bar">
-        <UndoBar section="dashboards" />
-        <select className="select dash-select" aria-label={t('dash.select')} value={dash.id} dir="auto" onChange={(e) => setActiveDashboard(e.target.value)}>
-          {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={t('dash.name')} value={dash.name} onChange={(e) => upd((d) => ({ ...d, name: e.target.value }))} />
-        <button className="btn ghost icon-only" title={t('dash.new')} aria-label={t('dash.new')} onClick={() => newDashboard(t('dash.defaultName', { n: dashboards.length + 1 }))}><Icon name="plus" size={16} /></button>
-        <button className="btn ghost icon-only" title={t('dash.duplicate')} aria-label={t('dash.duplicate')} onClick={() => duplicateDashboard(dash.id, t('dash.copyName', { name: dash.name }))}><Icon name="copy" size={16} /></button>
-        <button className="btn ghost icon-only" title={t('dash.delete')} aria-label={t('dash.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
-      </div>
-
+      <RibbonAside><UndoBar section="dashboards" /></RibbonAside>
       <RibbonTab id="dash-home" label={sx('Dashboard', 'داشبورد')} order={10}>
+        <RibbonGroup label={sx('Current dashboard', 'داشبورد جاری')}>
+          <div className="rb-fields">
+            <select className="select" aria-label={t('dash.select')} data-testid="dash-select" value={dash.id} dir="auto" onChange={(e) => setActiveDashboard(e.target.value)}>
+              {dashboards.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <input className="input" dir="auto" aria-label={t('dash.name')} data-testid="dash-name" value={dash.name} onChange={(e) => upd((d) => ({ ...d, name: e.target.value }))} />
+          </div>
+          <RibbonBtn icon="plus" label={t('dash.new')} data-testid="dash-new" onClick={() => newDashboard(t('dash.defaultName', { n: dashboards.length + 1 }))} />
+          <RibbonBtn icon="copy" label={t('dash.duplicate')} data-testid="dash-dup" onClick={() => duplicateDashboard(dash.id, t('dash.copyName', { name: dash.name }))} />
+          <RibbonBtn icon="trash" label={t('dash.delete')} data-testid="dash-del" onClick={askDelete} />
+        </RibbonGroup>
         <RibbonGroup label={sx('Mode', 'حالت')}>
           <RibbonBtn icon={editing ? 'eye' : 'edit'} label={editing ? t('dash.view') : t('dash.editMode')} aria-pressed={!editing} className={!editing ? 'primary' : ''} onClick={() => setEditing((e) => !e)} data-testid="dash-mode" />
         </RibbonGroup>

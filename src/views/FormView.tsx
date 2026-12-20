@@ -9,7 +9,7 @@ import { useUdfVersion } from '../store/useUdf';
 import { fillTemplate, formTemplate, searchRows, starterTemplate, unknownFields, type TemplateKind } from '../core/forms';
 import { loadWordEditor } from '../core/wordEditor';
 import type { WdApp, WdEditor } from '../core/wordEditor';
-import { RibbonForeign } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonForeign, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { Icon } from '../components/Icon';
 import { FormPaper, pageSetup } from '../components/FormPaper';
 import { useFmt, useT } from '../i18n';
@@ -188,33 +188,33 @@ export function FormView() {
   return (
     <div className="report forms">
       <RibbonForeign tabs={parts?.tabs ?? null} panel={parts?.panel ?? null} expect={mode === 'design'} />
-      <div className="dash-bar">
+      <RibbonAside>
         <EditorUndoBar ed={status === 'ready' ? editor.current : null} />
-        <select className="select dash-select" aria-label={t('form.select')} dir="auto" value={form.id} onChange={(e) => setActiveForm(e.target.value)}>
-          {forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={t('form.name')} value={form.name} onChange={(e) => updateForm(form.id, { name: e.target.value })} />
-        <button className="btn ghost icon-only" title={t('form.new')} aria-label={t('form.new')} onClick={() => newForm(t('form.defaultName', { n: forms.length + 1 }), form.queryId)}><Icon name="plus" size={16} /></button>
-        <button className="btn ghost icon-only" title={t('form.delete')} aria-label={t('form.delete')} onClick={askDelete}><Icon name="trash" size={16} /></button>
-        <select
-          className="select"
-          style={{ maxWidth: 260 }}
-          aria-label={t('form.source')}
-          title={queries.length === 0 ? t('form.noQueries') : t('form.source')}
-          data-testid="form-source"
-          dir="auto"
-          value={form.queryId ?? ''}
-          onChange={(e) => updateForm(form.id, { queryId: e.target.value || null })}
-        >
-          <option value="">{t('form.noSource')}</option>
-          {queries.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
-        </select>
-        <span className="spacer" />
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={mode === 'design'} className={`seg-btn${mode === 'design' ? ' active' : ''}`} data-testid="form-mode-design" onClick={() => setMode('design')}>{t('form.design')}</button>
           <button role="tab" aria-selected={mode === 'fill'} className={`seg-btn${mode === 'fill' ? ' active' : ''}`} data-testid="form-mode-fill" onClick={() => setMode('fill')}>{t('form.fill')}</button>
         </div>
-      </div>
+      </RibbonAside>
+      <RibbonTab id="form-home" label={lang === 'fa' ? 'فرم' : 'Form'} order={10}>
+        <RibbonGroup label={lang === 'fa' ? 'فرم جاری' : 'Current form'}>
+          <div className="rb-fields">
+            <select className="select" aria-label={t('form.select')} data-testid="form-select" dir="auto" value={form.id} onChange={(e) => setActiveForm(e.target.value)}>
+              {forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+            <input className="input" dir="auto" aria-label={t('form.name')} data-testid="form-name" value={form.name} onChange={(e) => updateForm(form.id, { name: e.target.value })} />
+          </div>
+          <RibbonBtn icon="plus" label={t('form.new')} data-testid="form-new" onClick={() => newForm(t('form.defaultName', { n: forms.length + 1 }), form.queryId)} />
+          <RibbonBtn icon="trash" label={t('form.delete')} data-testid="form-delete" onClick={askDelete} />
+        </RibbonGroup>
+        <RibbonGroup label={lang === 'fa' ? 'منبع داده' : 'Data source'}>
+          <div className="rb-fields">
+            <select className="select" aria-label={t('form.source')} title={queries.length === 0 ? t('form.noQueries') : t('form.source')} data-testid="form-source" dir="auto" value={form.queryId ?? ''} onChange={(e) => updateForm(form.id, { queryId: e.target.value || null })}>
+              <option value="">{t('form.noSource')}</option>
+              {queries.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
+            </select>
+          </div>
+        </RibbonGroup>
+      </RibbonTab>
 
       {mode === 'design' ? (
         <div className={`form-design ${pc}`}>

@@ -4,7 +4,7 @@ import { openGuide } from '../components/GuideDialog';
 import type { ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { UndoBar } from '../components/UndoBar';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useSx } from '../components/sheet/sxText';
 import { uid } from '../core/ids';
 import {
@@ -512,7 +512,16 @@ export function SurveyView() {
 
   return (
     <div className="survey">
+      <RibbonAside><UndoBar section="surveys" /></RibbonAside>
       <RibbonTab id="sv-home" label={s('Survey', 'نظرسنجی')} order={10}>
+        <RibbonGroup label={s('Current survey', 'نظرسنجی جاری')}>
+          <div className="rb-fields">
+            <select className="select" aria-label={s('Select survey', 'انتخاب نظرسنجی')} data-testid="sv-select" value={sv.id} dir="auto" onChange={(e) => setActiveSurvey(e.target.value)}>
+              {surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <input className="input" dir="auto" aria-label={s('Survey name', 'نام نظرسنجی')} data-testid="sv-name" value={sv.name} onChange={(e) => updateSurvey(sv.id, { name: e.target.value })} />
+          </div>
+        </RibbonGroup>
         <RibbonGroup label={s('Surveys', 'نظرسنجی‌ها')}>
           <RibbonBtn icon="plus" label={s('New survey', 'نظرسنجی جدید')} data-testid="sv-new" onClick={() => setNewOpen(true)} />
           <RibbonBtn glyph="✎" label={s('New paper questionnaire', 'پرسشنامهٔ کاغذی')} data-testid="sv-paper" title={s('New paper questionnaire', 'پرسشنامهٔ کاغذی جدید')} onClick={() => setPaperOpen(true)} />
@@ -533,15 +542,6 @@ export function SurveyView() {
           <RibbonBtn glyph="?" label={s('Survey guide', 'راهنمای نظرسنجی')} data-testid="sv-guide" onClick={() => openGuide('sv-overview')} />
         </RibbonGroup>
       </RibbonTab>
-      <div className="dash-bar">
-        <UndoBar section="surveys" />
-        <select className="select dash-select" aria-label={s('Select survey', 'انتخاب نظرسنجی')} value={sv.id} dir="auto" onChange={(e) => setActiveSurvey(e.target.value)}>
-          {surveys.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={s('Survey name', 'نام نظرسنجی')} data-testid="sv-name" value={sv.name} onChange={(e) => updateSurvey(sv.id, { name: e.target.value })} />
-        <span className="spacer" />
-      </div>
-
       <div className="sv-head">
         <Kpi label={s('Respondents', 'پاسخ‌دهندگان')} value={<span data-testid="sv-n">{fmt(rows.length)}</span>} sub={t && rows.length !== t.rows.length ? `${s('of', 'از')} ${fmt(t.rows.length)}` : undefined} />
         <Kpi label={s('Questions', 'پرسش‌ها')} value={fmt(sv.questions.filter((q) => q.type !== 'skip').length)} />

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Same room-saving change on the other pages: the row above the page (picker, name, New / Delete) moved into the ribbon on Dashboards, Presentations (new tab "Presentation" with Show), Forms (Form tab with data source), Surveys, Decisions, Apps and Queries; Undo / Redo sit at the end of the tab strip everywhere. Nothing is lost, but while the ribbon is folded the picker shows after a click on its tab.
 - Report / form editor updated (vendor/word-editor.single.html): it can now leave its tab strip and panel to the app (`ui.hostRibbon`), so Reports and Forms no longer move them out of the page afterwards. The data analyst plugin stays at v1.18 (the editor file carried an older copy; it was not taken).
 - More room to work: the ribbon starts folded on a short screen (under 700 px high), and while it is folded a click on a tab shows its buttons floating over the page (a click elsewhere or Esc hides them; the arrow unfolds it for good). On Reports the report picker, name, New and Delete moved into the ribbon, so the extra row above the editor is gone, and Undo / Redo sit at the end of the tab strip.
 - Fixed a second ribbon on Forms and Reports: when another ribbon tab (for example Tools) was open while the editor started (or after Fill → Design), the editor's own button panel stayed inside the page. It now appears only in the shared ribbon.

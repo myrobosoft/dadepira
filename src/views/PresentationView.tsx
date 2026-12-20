@@ -32,7 +32,7 @@ import { SlideLinkField } from '../components/SlideLinkField';
 import { ANIM_KINDS, TRANS_KINDS, planAnimations } from '../core/slideAnim';
 import type { AnimKind, TransKind } from '../core/types';
 import { Icon } from '../components/Icon';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { PresentOverlay } from '../components/PresentOverlay';
 import { SlideCanvas } from '../components/SlideCanvas';
 import { ThemeEditor } from '../components/ThemeEditor';
@@ -288,18 +288,6 @@ export function PresentationView() {
         </Modal>
       );
     })()}
-      <div className="dash-bar">
-        <UndoBar section="presentations" />
-        <select className="select dash-select" aria-label={t('slide.select')} dir="auto" value={pres.id} onChange={(e) => { setActivePresentation(e.target.value); setIndex(0); }}>
-          {presentations.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <input className="input dash-name" dir="auto" aria-label={t('slide.name')} value={pres.name} onChange={(e) => upd((p) => ({ ...p, name: e.target.value }))} />
-        <button className="btn ghost icon-only" title={t('slide.new')} aria-label={t('slide.new')} onClick={() => setTplOpen(true)}><Icon name="plus" size={16} /></button>
-        <button className="btn ghost icon-only" title={t('slide.deletePres')} aria-label={t('slide.deletePres')} onClick={delPres}><Icon name="trash" size={16} /></button>
-        <div className="bar-group end">
-          <button className="btn primary" onClick={() => setShowing(cur)} data-testid="present-btn"><Icon name="play" size={14} /> {t('slide.present')}</button>
-        </div>
-      </div>
       <input ref={imgInput} type="file" accept="image/*" hidden data-testid="add-image-file" onChange={(e) => void addImageFile(e.target.files?.[0])} />
       {shapeMenu && (
         <Modal title={sx('Shapes', 'شکل‌ها')} onClose={() => setShapeMenu(false)} footer={<button className="btn" onClick={() => setShapeMenu(false)}>{sx('Close', 'بستن')}</button>}>
@@ -307,6 +295,22 @@ export function PresentationView() {
         </Modal>
       )}
 
+      <RibbonAside><UndoBar section="presentations" /></RibbonAside>
+      <RibbonTab id="pres-home" label={sx('Presentation', 'ارائه')} order={5}>
+        <RibbonGroup label={sx('Current presentation', 'ارائهٔ جاری')}>
+          <div className="rb-fields">
+            <select className="select" aria-label={t('slide.select')} data-testid="pres-select" dir="auto" value={pres.id} onChange={(e) => { setActivePresentation(e.target.value); setIndex(0); }}>
+              {presentations.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <input className="input" dir="auto" aria-label={t('slide.name')} data-testid="pres-name" value={pres.name} onChange={(e) => upd((p) => ({ ...p, name: e.target.value }))} />
+          </div>
+          <RibbonBtn icon="plus" label={t('slide.new')} data-testid="pres-new" onClick={() => setTplOpen(true)} />
+          <RibbonBtn icon="trash" label={t('slide.deletePres')} data-testid="pres-del" onClick={delPres} />
+        </RibbonGroup>
+        <RibbonGroup label={sx('Show', 'نمایش')}>
+          <RibbonBtn icon="play" label={t('slide.present')} className="primary" data-testid="present-btn" onClick={() => setShowing(cur)} />
+        </RibbonGroup>
+      </RibbonTab>
       <RibbonTab id="pres-insert" label={sx('Insert', 'درج')} order={10}>
         <RibbonGroup label={sx('Content', 'محتوا')}>
           <RibbonBtn icon="edit" label={t('slide.addText')} data-testid="add-text" onClick={addText} />

@@ -213,6 +213,17 @@ t('ribbon: every page has its tabs, one tab at a time, and it can be folded', as
   assert.ok(over <= 1, `page is ${over}px wider than the screen`);
 });
 
+t('ribbon: the picker, name and New / Delete of dashboards, queries, surveys, decisions and apps live in the ribbon (no bar above the page)', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('dashboard.json'));
+  for (const [view, tab, ids] of [[/Dashboards/, 'dash-home', ['dash-select', 'dash-name', 'dash-new']], [/Queries/, 'q-home', ['q-select', 'q-name']]]) {
+    await goView(page, view);
+    await openTab(page, tab);
+    for (const id of ids) assert.equal(await page.locator(`.ribbon [data-testid="${id}"]`).count(), 1, `${id} is in the ribbon on ${view.source}`);
+    assert.equal(await page.locator('.dash-bar, .app-bar, .dc-top').count(), 0, `no extra bar on ${view.source}`);
+  }
+});
+
 t('ribbon: a short screen starts folded; a tab floats its panel over the page, a click elsewhere or Esc closes it, the arrow unfolds for good', { page: { viewport: { width: 1280, height: 600 } } }, async (page) => {
   await page.addInitScript(() => { try { if (!sessionStorage.getItem('dd-e2e-init')) { localStorage.removeItem('dd-ribbon'); sessionStorage.setItem('dd-e2e-init', '1'); } } catch { /* ignore */ } }); // only on the first load, so the reload below keeps what the test chose
   await openApp(page, app.url);
@@ -443,7 +454,7 @@ t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, too
   await goView(page, /^\s*(queries|کوئری|پرس)/i);
   await openTab(page, 'q-home');
   for (const id of ['q-new', 'q-dup', 'q-del', 'q-run', 'q-copy', 'sql-crosstab', 'sql-help']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
-  const count = () => page.locator('.q-tabs select option').count();
+  const count = () => page.locator('[data-testid="q-select"] option').count();
   const before = await count();
   await page.locator('[data-testid="q-new"]').click();
   assert.equal(await count(), before + 1);

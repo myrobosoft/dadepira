@@ -380,6 +380,12 @@ export function DecisionView() {
   return (
     <div className="dc-wrap">
       <RibbonTab id="dc-home" label={s('Decision', 'تصمیم')} order={10}>
+        <RibbonGroup label={s('Current decision', 'تصمیم جاری')}>
+          <div className="rb-fields">
+            <select className="select" data-testid="dc-pick" value={d.id} onChange={(e) => setActiveDecision(e.target.value)}>{decisions.map((x) => <option key={x.id} value={x.id}>{x.name || '—'}</option>)}</select>
+            <input className="input" data-testid="dc-name" aria-label={s('Decision name', 'نام تصمیم')} value={d.name} onChange={(e) => patch({ name: e.target.value })} />
+          </div>
+        </RibbonGroup>
         <RibbonGroup label={s('New', 'جدید')}>
           <RibbonBtn icon="plus" label={s('New', 'جدید')} data-testid="dc-new" onClick={() => { newDecision(blankDecision(s('New decision', 'تصمیم جدید'))); setTab('matrix'); }} />
           <RibbonBtn glyph="⑂" label={s('Decision tree', 'درخت تصمیم')} data-testid="dc-newtree" onClick={() => newDecision({ ...blankDecision(s('Decision tree', 'درخت تصمیم')), tree: sampleTree(lang === 'fa') })} />
@@ -392,10 +398,6 @@ export function DecisionView() {
           <RibbonBtn icon="trash" label={s('Delete', 'حذف')} data-testid="dc-del" onClick={() => setState({ confirm: { title: s('Delete this decision?', 'این تصمیم حذف شود؟'), message: d.name, confirmLabel: s('Delete', 'حذف'), danger: true, onConfirm: () => deleteDecision(d.id) } })} />
         </RibbonGroup>
       </RibbonTab>
-      <div className="dc-top">
-        <select data-testid="dc-pick" value={d.id} onChange={(e) => setActiveDecision(e.target.value)}>{decisions.map((x) => <option key={x.id} value={x.id}>{x.name || '—'}</option>)}</select>
-        <input data-testid="dc-name" aria-label={s('Decision name', 'نام تصمیم')} value={d.name} onChange={(e) => patch({ name: e.target.value })} />
-      </div>
       <textarea className="dc-note" rows={2} placeholder={s('Problem statement / notes', 'شرح مسئله / یادداشت')} value={d.note ?? ''} onChange={(e) => patch({ note: e.target.value })} />
       {d.tree ? null : <div className="seg dc-tabs" role="tablist">{TABS.map(([id, en, fa]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} data-testid={`dc-tab-${id}`} onClick={() => setTab(id)}>{s(en, fa)}</button>)}</div>}
       <div className="dc-body">{d.tree ? <DecisionTreePanel tree={d.tree} name={d.name} lang={lang === 'fa' ? 'fa' : 'en'} onChange={(tree) => patch({ tree })} /> : body}</div>

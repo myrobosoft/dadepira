@@ -1,5 +1,5 @@
 import { UndoBar } from '../components/UndoBar';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
 import type { PointerEvent as RPointerEvent } from 'react';
@@ -235,6 +235,7 @@ export function RelationsView() {
   return (
     <div className={`rel-layout ${pc}`}>
       <PanelToggle id="rel" side="end" label={lang === 'fa' ? 'جمع/باز کردن پنل کناری' : 'Toggle side panel'} />
+      <RibbonAside><UndoBar section="relations" /></RibbonAside>
       <RibbonTab id="rel-home" label={sx('Relationships', 'رابطه‌ها')} order={10}>
         <RibbonGroup label={sx('Relationships', 'رابطه‌ها')}>
           <RibbonBtn icon="sparkle" label={t('rel.detect')} data-testid="rel-detect" onClick={onDetect} />
@@ -257,8 +258,6 @@ export function RelationsView() {
         <div className="sheet-toolbar">
           <h3>{t('rel.title')}</h3>
           <span className="hint">{t('rel.hint')}</span>
-          <span className="spacer" />
-          <UndoBar section="relations" />
         </div>
         <div className="rel-canvas">
           <div className="rel-inner" ref={innerRef} style={{ width, height, transform: zoom === 1 ? undefined : `scale(${zoom})`, transformOrigin: '0 0' }}>

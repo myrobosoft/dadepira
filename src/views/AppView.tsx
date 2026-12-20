@@ -4,7 +4,7 @@ import { AppFrame } from '../components/appdesigner/AppFrame';
 import { Inspector } from '../components/appdesigner/Inspector';
 import { DRAG_NEW, Layers } from '../components/appdesigner/Layers';
 import { Icon } from '../components/Icon';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
 import { useSx } from '../components/sheet/sxText';
 import { estimateAppBytes, buildAppHtml } from '../core/appBuilder';
@@ -171,7 +171,16 @@ export function AppView() {
   return (
     <div className="app-view">
       {dialog}
+      <RibbonAside><UndoBar section="apps" /></RibbonAside>
       <RibbonTab id="ab-home" label={s('App', 'برنامه')} order={10}>
+        <RibbonGroup label={s('Current app', 'برنامهٔ جاری')}>
+          <div className="rb-fields">
+            <select className="select" dir="auto" aria-label={t('app.title')} data-testid="app-select" value={app.id} onChange={(e) => { setActiveApp(e.target.value); setSel(''); }}>
+              {apps.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+            <input className="input" dir="auto" value={app.name} aria-label={t('app.name')} onChange={(e) => updateApp(app.id, { name: e.target.value })} />
+          </div>
+        </RibbonGroup>
         <RibbonGroup label={s('Apps', 'برنامه‌ها')}>
           <RibbonBtn icon="plus" label={s('Offline app', 'اپ آفلاین')} data-testid="new-app" onClick={() => create('static')} />
           <RibbonBtn icon="plus" label={s('Live app', 'اپ زنده')} data-testid="new-app-live" onClick={() => create('live')} />
@@ -206,15 +215,6 @@ export function AppView() {
           <RibbonBtn icon="trash" label={s('Delete page', 'حذف صفحه')} data-testid="page-delete" disabled={curPageId === HOME} onClick={askDeletePage} />
         </RibbonGroup>
       </RibbonTab>
-      <div className="app-bar">
-        <UndoBar section="apps" />
-        <select className="select" dir="auto" aria-label={t('app.title')} data-testid="app-select" value={app.id} onChange={(e) => { setActiveApp(e.target.value); setSel(''); }}>
-          {apps.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-        <input className="input" dir="auto" value={app.name} aria-label={t('app.name')} onChange={(e) => updateApp(app.id, { name: e.target.value })} />
-        <span className="spacer" />
-      </div>
-
       <div className="ab-pages" data-testid="ab-pages" role="tablist" aria-label={s('Pages', 'صفحه‌ها')}>
         {entries.map((e) => (
           <button key={e.id} role="tab" aria-selected={e.id === curPageId} className={e.id === curPageId ? 'on' : ''} data-testid={`pg-${e.id}`} onClick={() => { setPageId(e.id); setSel(''); }} dir="auto">{e.name}</button>

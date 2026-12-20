@@ -1,5 +1,5 @@
 import { UndoBar } from '../components/UndoBar';
-import { RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
+import { RibbonAside, RibbonBtn, RibbonGroup, RibbonTab } from '../components/AppRibbon';
 import { resultToSql } from '../core/sqlExport';
 import { explainSqlError } from '../core/sqlHints';
 import { parseSqlToQuery, recomputeCtes } from '../core/sqlParse';
@@ -238,7 +238,6 @@ function Workspace({ q }: { q: QueryDef }) {
     <div className={`q-layout ${pc}`}>
       <PanelToggle id="qleft" side="start" label={lang === 'fa' ? 'جمع/باز کردن ویرایشگر کوئری' : 'Toggle query editor'} />
       <div className="q-left">
-        <QueryTabs q={q} />
         <div className={`q-designer${manual && !mirror ? ' locked' : ''}`}>
           {manual && (
             <div className="banner" style={{ borderRadius: 10, border: '1px solid var(--border)' }}>
@@ -272,7 +271,11 @@ function Workspace({ q }: { q: QueryDef }) {
         </div>
       </div>
 
+      <RibbonAside><UndoBar section="queries" /></RibbonAside>
       <RibbonTab id="q-home" label={fa ? 'کوئری' : 'Query'} order={10}>
+        <RibbonGroup label={fa ? 'کوئری جاری' : 'Current query'}>
+          <QueryTabs q={q} />
+        </RibbonGroup>
         <RibbonGroup label={fa ? 'کوئری‌ها' : 'Queries'}>
           <RibbonBtn icon="plus" label={t('q.new')} data-testid="q-new" onClick={() => newQuery(t('q.defaultName', { n: queries.length + 1 }), selected ?? tables[0]?.name ?? null)} />
           <RibbonBtn icon="copy" label={t('q.duplicate')} data-testid="q-dup" onClick={() => duplicateQuery(q.id, t('q.copyName', { name: q.name }))} />
@@ -305,7 +308,6 @@ function Workspace({ q }: { q: QueryDef }) {
             <h3>SQL</h3>
             <span className={`mode-badge${manual ? ' manual' : ''}`}>{manual ? t('q.modeManual') : t('q.modeDesigner')}</span>
             <span className="spacer" />
-            <UndoBar section="queries" />
           </div>
           {pNames.length > 0 && (
             <div className="row" data-testid="q-params" style={{ gap: 8, flexWrap: 'wrap', padding: '4px 0' }}>
@@ -338,8 +340,8 @@ function QueryTabs({ q }: { q: QueryDef }) {
   const queries = useStore((s) => s.queries);
 
   return (
-    <div className="q-tabs" style={{ flexWrap: 'wrap' }}>
-      <select className="select grow" style={{ flex: '1 1 140px' }} value={q.id} onChange={(e) => setActiveQuery(e.target.value)} aria-label={t('q.pick')}>
+    <div className="rb-fields">
+      <select className="select" data-testid="q-select" value={q.id} onChange={(e) => setActiveQuery(e.target.value)} aria-label={t('q.pick')}>
         {queries.map((x) => (
           <option key={x.id} value={x.id}>
             {x.name || t('q.unnamed')}
@@ -347,8 +349,8 @@ function QueryTabs({ q }: { q: QueryDef }) {
         ))}
       </select>
       <input
-        className="input sm"
-        style={{ flex: '1 1 100%' }}
+        className="input"
+        data-testid="q-name"
         dir="auto"
         value={q.name}
         placeholder={t('q.unnamed')}
