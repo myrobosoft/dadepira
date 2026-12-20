@@ -176,7 +176,7 @@ t('dashboard: columns + lines draws the first value as columns and the second as
   assert.equal(await page.locator('.chart-svg polyline').count(), 1, 'one line');
 });
 
-t('dashboard: a widget on a query cut at the row limit shows a warning mark; a normal one does not', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
+t('dashboard: a widget on a query cut at the row limit shows a warning mark', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   const base = JSON.parse(fs.readFileSync(fixture('box.json'), 'utf8'));
   base.tables[0].rows = Array.from({ length: 50_500 }, (_, i) => ['g' + (i % 3), i]);
   const big = `${process.env.TMPDIR ?? '/tmp'}/dd-e2e-big-${process.pid}.json`;
@@ -187,6 +187,9 @@ t('dashboard: a widget on a query cut at the row limit shows a warning mark; a n
     await goView(page, /^\s*(dashboards?|داشبورد)/i);
     await page.waitForSelector('[data-testid="widget-truncated"]', { timeout: 60000 });
   } finally { fs.rmSync(big, { force: true }); }
+});
+
+t('dashboard: a widget on a normal-sized query has no warning mark', { skip: !SQL && 'E2E_SQL=0' }, async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('box.json'));
   await goView(page, /^\s*(dashboards?|داشبورد)/i);
