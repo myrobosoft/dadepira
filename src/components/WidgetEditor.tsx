@@ -5,6 +5,7 @@ import { DiagramEditor } from './DiagramView';
 import { useEffect, useMemo, useState } from 'react';
 import { isNumericColumn } from '../core/chartData';
 import { TAKEAWAY_TYPES } from '../core/takeaway';
+import { addCalcColumn } from '../core/calcColumn';
 import { CHART_AGGS, PIVOT_SHOW_AS, WIDGET_TYPES } from '../core/types';
 import type { QueryResult, Widget, WidgetType } from '../core/types';
 import { useT } from '../i18n';
@@ -112,13 +113,14 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
   // When the data source or the type changes, re-pick columns that no longer exist.
   useEffect(() => {
     if (!result) return;
-    const valid = (c: string) => result.columns.includes(c);
+    const valid = (c: string) => result.columns.includes(c) || (w.type === 'pivot' && !!w.calc && c === w.calc.name.trim());
     const needsFix = w.type === 'table' || w.type === 'note' || w.type === 'diagram' || w.type === 'shape' ? false : w.type === 'kpi' || w.type === 'gauge' ? !valid(w.y[0] ?? '') : w.type === 'histogram' ? !valid(w.x) : w.type === 'heatmap' ? !(valid(w.x) && valid(w.y[0] ?? '') && valid(w.z ?? '')) : w.type === 'pivot' ? !(valid(w.x) && valid(w.y[0] ?? '') && (!w.z || valid(w.z))) : !(valid(w.x) && w.y.length > 0 && w.y.every(valid));
     if (needsFix) setW((p) => ({ ...p, ...autoColumns(p.type, result) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, w.type]);
 
   const cols = result?.columns ?? [];
+  const calcOk = !!(result && w.type === 'pivot' && w.calc && addCalcColumn(result, [], w.calc));
   const numericCols = result ? cols.filter((_, i) => isNumericColumn(result, i)) : [];
   const isCat = ['column', 'bar', 'line', 'area', 'pie', 'funnel', 'treemap', 'radar', 'waterfall'].includes(w.type);
   const isPivot = w.type === 'pivot' || w.type === 'heatmap';
@@ -273,9 +275,17 @@ export function WidgetEditor({ initial, isNew, onSave, onClose }: { initial: Wid
               <div className="field">
                 <label className="label" htmlFor="w-pv">{t('widget.value')}</label>
                 <select id="w-pv" className="select" dir="auto" value={w.y[0] ?? ''} onChange={(e) => set({ y: [e.target.value] })}>
-                  {cols.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {[...cols, ...(calcOk ? [w.calc!.name.trim()] : [])].map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+              {w.type === 'pivot' && (
+                <div className="field" data-testid="w-calc">
+                  <span className="label">{t('widget.calc')}</span>
+                  <input className="input" dir="auto" data-testid="w-calc-name" placeholder={t('widget.calcName')} value={w.calc?.name ?? ''} onChange={(e) => set({ calc: { name: e.target.value, expr: w.calc?.expr ?? '' } })} />
+                  <input className="input" dir="ltr" data-testid="w-calc-expr" placeholder="[sales] - [cost]" value={w.calc?.expr ?? ''} onChange={(e) => set({ calc: { name: w.calc?.name ?? '', expr: e.target.value } })} />
+                  <span className={`hint${w.calc?.expr && !calcOk ? ' error' : ''}`}>{w.calc?.expr && !calcOk ? t('widget.calcBad') : t('widget.calcHint')}</span>
+                </div>
+              )}
               {w.type === 'pivot' && (
                 <div className="field">
                   <label className="label" htmlFor="w-pshow">{t('widget.showAs')}</label>

@@ -2,6 +2,7 @@ import { dayToIso, ganttData } from './gantt';
 import { defaultShape, isLine, shapeSvgMarkup } from './shapes';
 import { DIAGRAM_PRINT_COLORS, diagramSvgFile } from './diagram';
 import { boxData, categoryData, formatFull, gaugeRatio, histogramData, kpiValue, scatterData, labelOf } from './chartData';
+import { addCalcColumn } from './calcColumn';
 import { pivotData, pivotShowAs } from './pivot';
 import type { Cell, QueryResult, Widget } from './types';
 
@@ -46,6 +47,10 @@ export function widgetInsert(
   rows: Cell[][],
   o: { otherLabel: string; totalLabel: string; locale?: string; countLabel?: string; targetLabel?: string; tables?: import('./types').Table[] },
 ): ReportInsert | null {
+  if (widget.calc && widget.type === 'pivot') {
+    const c = addCalcColumn(result, rows, widget.calc);
+    if (c) { result = { ...result, columns: c.columns }; rows = c.rows; }
+  }
   const locale = o.locale ?? 'en-US';
   const title = widget.title;
   const nums = (vs: (number | null)[]) => vs.map((v) => v ?? 0);

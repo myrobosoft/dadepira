@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Pivot table widget: new optional **calculated field** (like Excel's pivot calculated field): type a name and a formula such as `[sales] - [cost]` (numbers, column names in brackets, + - * / and brackets); it is worked out per row and can then be chosen as the value. Rows with empty/non-numeric inputs or a division by zero stay empty. Also applied in tables inserted into a report.
 - Pivot table widget: new "Show values as" choice (like Excel): % of the grand total, % of the row total or % of the column total, also in the table inserted into a report. Meant for sums and counts.
 - New dashboard widget: **Box plot** (like Excel's box-and-whisker, Tableau, SPSS). One box per group of a category column: the box is the middle half of the values (lower to upper quartile), the thick line is the median, whiskers reach the furthest value within 1.5 × the box height, and dots are outliers. Hover shows the numbers; the table view and the report insert give the five-number summary. Quartiles use the same rule as Excel's QUARTILE.INC.
 - Same room-saving change on the other pages: the row above the page (picker, name, New / Delete) moved into the ribbon on Dashboards, Presentations (new tab "Presentation" with Show), Forms (Form tab with data source), Surveys, Decisions, Apps and Queries; Undo / Redo sit at the end of the tab strip everywhere. Nothing is lost, but while the ribbon is folded the picker shows after a click on its tab.

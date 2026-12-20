@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { boxData, categoryData, filterRows, histogramData, kpiValue, scatterData } from '../core/chartData';
 import type { CategoryData } from '../core/chartData';
+import { addCalcColumn } from '../core/calcColumn';
 import { pivotData, pivotShowAs } from '../core/pivot';
 import type { DashFilter, Widget } from '../core/types';
 import { useT } from '../i18n';
@@ -66,7 +67,9 @@ function WidgetBodyInner({
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const ok = state?.status === 'ok' ? state.result : null;
-  const rows = useMemo(() => (ok ? filterRows(ok, filters, widget.id) : []), [ok, filters, widget.id]);
+  const baseRows = useMemo(() => (ok ? filterRows(ok, filters, widget.id) : []), [ok, filters, widget.id]);
+  const calcResult = useMemo(() => (ok && widget.calc && widget.type === 'pivot' ? addCalcColumn(ok, baseRows, widget.calc) : null), [ok, baseRows, widget.calc, widget.type]);
+  const rows = baseRows;
   const selected = useMemo(() => {
     const f = filters.find((x) => x.sourceWidgetId === widget.id && x.column === widget.x);
     return new Set(f?.values ?? []);
@@ -87,7 +90,8 @@ function WidgetBodyInner({
   if (!state || state.status === 'loading') return <Note text={t('q.running')} />;
   if (state.status === 'none') return <Note text={t('widget.emptyQuery')} />;
   if (state.status === 'error') return <Note text={state.message} error />;
-  const result = state.result;
+  const calcd = calcResult;
+  const result = calcd ? { ...state.result, columns: calcd.columns } : state.result;
 
   if (widget.type === 'table') return <div className="widget-table"><ResultGrid columns={result.columns} rows={rows} tone={widget.rules?.length ? (c, v) => toneFor(widget.rules, c, v) : undefined} /></div>;
 
@@ -102,7 +106,7 @@ function WidgetBodyInner({
   if (need.some((c) => !c || !result.columns.includes(c)) || (needsY && widget.y.length === 0)) return <Note text={t('widget.badColumns')} />;
 
   if (widget.type === 'pivot') {
-    const raw = pivotData(result, rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
+    const raw = pivotData(result, calcd ? calcd.rows : rows, { rowField: widget.x, colField: widget.z || undefined, valueField: widget.y[0], agg: widget.agg, sort: widget.sort, limit: widget.limit, weightField: widget.weight });
     return <PivotTable data={widget.showAs ? pivotShowAs(raw, widget.showAs) : raw} rowLabel={widget.x} colLabel={widget.z ?? ''} percent={!!widget.showAs} />;
   }
 

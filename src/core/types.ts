@@ -243,6 +243,8 @@ export interface Widget {
   weight?: string;
   /** Pivot table: show each cell as a share instead of the value (of the grand total, of its row or of its column). */
   showAs?: PivotShowAs;
+  /** Pivot table: a calculated field (formula over the query's columns) that can be chosen as the value. */
+  calc?: { name: string; expr: string };
   /** Fixed order of the categories (e.g. a rating scale). Listed categories missing from the data show as 0 for count/sum. */
   order?: string[];
   /** Entrance animation of the chart (default 'none'). */

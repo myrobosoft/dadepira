@@ -51,3 +51,18 @@ test('pivot show-as: shares of the grand total, of rows and of columns', () => {
   assert.deepEqual(col.colTotals, [100, 100]);
   assert.equal(pivotShowAs(pivotData({ columns: ['r', 'v'] }, [['a', 0]], { rowField: 'r', valueField: 'v', agg: 'sum' }), 'pctTotal').cells[0][0], null);
 });
+
+import { addCalcColumn, parseCalc } from '../src/core/calcColumn';
+
+test('calculated field: precedence, brackets, unary minus, empty and zero-division rows', () => {
+  const cols = { columns: ['sales', 'cost'] };
+  const rows = [[100, 40], [50, 0], [null, 5], ['x', 1]];
+  const r = addCalcColumn(cols, rows, { name: 'profit', expr: '[sales] - [cost] * 2' })!;
+  assert.deepEqual(r.columns, ['sales', 'cost', 'profit']);
+  assert.deepEqual(r.rows.map((x) => x[2]), [20, 50, null, null]);
+  assert.deepEqual(addCalcColumn(cols, rows, { name: 'm', expr: '([sales] - [cost]) / [cost] * 100' })!.rows.map((x) => x[2]), [150, null, null, null]);
+  assert.deepEqual(addCalcColumn(cols, rows, { name: 'n', expr: '-[cost] + 1.5' })!.rows.map((x) => x[2]), [-38.5, 1.5, -3.5, 0.5]);
+  assert.equal(addCalcColumn(cols, rows, { name: 'z', expr: '[nope] + 1' }), null);
+  assert.equal(addCalcColumn(cols, rows, { name: 'sales', expr: '[cost]' }), null, 'name of an existing column');
+  for (const bad of ['', '1 +', '(1', '1 2', 'alert(1)', '[a', '1 + * 2']) assert.equal(parseCalc(bad), null, bad);
+});
