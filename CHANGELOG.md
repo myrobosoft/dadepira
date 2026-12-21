@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+
+## 0.6.0 (2026-12-21)
 - Sheets: **Custom views** (View ▸ Custom views) save the hidden rows and columns, the filter, the frozen panes and the grid / formula switches of a sheet under a name, and bring them back with one click. Cell contents are never part of a view.
 - Sheets: **Quick analysis** (Ctrl+Q, or Data ▸ Quick analysis) for the selected cells: formatting (data bars, colour scale, icons, above average, top 10, duplicates), a chart, a total row/column (sum, average, count, max, min), a table or sparklines, each in one click. They use the normal features, so every result can be changed afterwards.
 - Sheets: **sort and filter by colour** (like Excel). Custom sort has a "Sort on" choice (values / cell colour / font colour): pick a colour from the ones used in the column and put its rows on top or at the bottom; the rest keep their order and further sort keys still apply. The drop-down of a filtered column has "Filter by colour" to show only the rows with one fill or font colour (or none). Colours typed into cells count; colours made by conditional formatting do not.
