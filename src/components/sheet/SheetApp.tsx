@@ -65,6 +65,7 @@ import {
   summarize,
   usedBounds,
 } from '../../core/sheet';
+import type { CfRule } from '../../core/sheetRules';
 import type { BorderMode, Clip, FindOpts, Sheet, SheetFmt, SortKey } from '../../core/sheet';
 import { autoSumPlan, currentRegion, freeSheetName, guessHeader, rangeText, sheetPrintHtml, textToColumns } from '../../core/sheetOps';
 import { afterCellsEdited, askConfirm, replaceTable, setActiveSheet, setFunctions, setSheets, toast, updateSheet } from '../../store/actions';
@@ -111,7 +112,7 @@ import type { SpecialKind } from '../../core/gotoSpecial';
 import { evalSteps, findIssues, fixIssue, issueLabel } from '../../core/audit';
 import { applyScenario, dataTableEdits, scenarioSummary } from '../../core/whatif';
 import { keyOf } from '../../core/keys';
-import { ViewsDialog, DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
+import { QuickAnalysisDialog, ViewsDialog, DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
 import { buildLayout, nextVisible } from './layout';
 import { ShareDialog } from './shareDialog';
 import { useCollab } from '../../store/collab';
@@ -278,7 +279,7 @@ export function SheetApp() {
     const rl = roles(buildGraph(sheets));
     return (r: number, c: number) => rl.role({ s: si, r, c });
   }, [showRoles, sheets, si]);
-  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'views' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
+  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'views' | 'quick' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
   const [selChart, setSelChart] = useState<string | null>(null);
   const [chartExtra, setChartExtra] = useState<string[]>([]);
   const [find, setFind] = useState<null | { replace: boolean; status: string }>(null);
@@ -1638,6 +1639,9 @@ export function SheetApp() {
       case 'views':
         setDlg({ kind: 'views' });
         break;
+      case 'quick':
+        setDlg({ kind: 'quick' });
+        break;
       case 'pivot': {
         const { rect } = regionForData();
         if (rect.r2 <= rect.r1 || rect.c2 <= rect.c1) toast('info', s('Select a data range with a header row and at least two columns.', 'یک محدودهٔ داده با ردیف سرستون و دست‌کم دو ستون انتخاب کنید.'));
@@ -1647,7 +1651,7 @@ export function SheetApp() {
       default:
         break;
     }
-    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'views', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
+    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'views', 'quick', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
   };
 
   // ---- keyboard
@@ -1689,6 +1693,7 @@ export function SheetApp() {
     if (mod && !e.altKey && (k === 'PageDown' || k === 'PageUp')) { e.preventDefault(); goSheet(k === 'PageDown' ? 1 : -1); return; }
     if (k === 'F11' && e.shiftKey) { e.preventDefault(); act('newSheet'); return; }
     if (k === 'F1') { e.preventDefault(); act('keys'); return; }
+    if (mod && !e.altKey && !e.shiftKey && keyOf(e) === 'q') { e.preventDefault(); act('quick'); return; }
     if (k === 'F5' || (mod && keyOf(e) === 'g')) { e.preventDefault(); focusNameBox(); return; }
     if (e.altKey && !mod && e.shiftKey && keyOf(e) === 'n') { e.preventDefault(); act('newSheet'); return; }
     if (e.code === 'Digit9' || e.code === 'Digit0') {
@@ -2318,6 +2323,36 @@ export function SheetApp() {
             onSave={(name) => commitSheet((x) => saveView(x, name, uid('vw')))}
             onShow={(id) => { commitSheet((x) => applyView(x, id)); close(); }}
             onDelete={(id) => commitSheet((x) => deleteView(x, id))}
+          />
+        );
+      case 'quick':
+        return (
+          <QuickAnalysisDialog
+            onClose={close}
+            onPick={(p) => {
+              close();
+              const st = S.current;
+              const r0 = st.sel.rect;
+              const multi = r0.r2 > r0.r1 || r0.c2 > r0.c1;
+              const rect = multi ? r0 : currentRegion(st.sh, st.sel.active.r, st.sel.active.c);
+              const addCf = (rule: Partial<CfRule>) => commitSheet((x) => ({ ...x, cf: [...(x.cf ?? []), { id: uid('cf'), rect, kind: 'cell', ...rule } as CfRule] }));
+              if (p.group === 'fmt') {
+                if (p.id === 'bar') addCf({ kind: 'bar', colors: ['#5b9bd5'] });
+                else if (p.id === 'scale') addCf({ kind: 'scale', colors: ['#f8696b', '#63be7b'] });
+                else if (p.id === 'icons') addCf({ kind: 'icons', iset: 'arrows3', imode: 'percent' });
+                else if (p.id === 'gt') addCf({ op: 'above', bg: '#c6efce', fg: '#006100' });
+                else if (p.id === 'top') addCf({ op: 'top', n: 10, bg: '#c6efce', fg: '#006100' });
+                else addCf({ op: 'dup', bg: '#ffc7ce', fg: '#9c0006' });
+              } else if (p.group === 'chart') {
+                act('insertChart', p.id);
+              } else if (p.group === 'total') {
+                act('autosum', p.id);
+              } else if (p.group === 'table') {
+                act('asTable');
+              } else {
+                act('sparkline', p.id);
+              }
+            }}
           />
         );
       case 'split':

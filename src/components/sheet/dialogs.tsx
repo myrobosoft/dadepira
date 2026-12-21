@@ -358,6 +358,35 @@ export function ViewsDialog({ sh, onSave, onShow, onDelete, onClose }: { sh: She
   );
 }
 
+// --------------------------------------------------------- quick analysis
+
+export type QuickPick = { group: 'fmt' | 'chart' | 'total' | 'table' | 'spark'; id: string };
+
+/** Excel's Quick Analysis: the usual one-click choices for the selected cells, grouped on tabs. Each choice uses an existing feature. */
+export function QuickAnalysisDialog({ onPick, onClose }: { onPick: (p: QuickPick) => void; onClose: () => void }) {
+  const s = useSx();
+  const tabs: { id: QuickPick['group']; label: string; items: [string, string][] }[] = [
+    { id: 'fmt', label: s('Formatting', 'قالب‌بندی'), items: [['bar', s('Data bars', 'نوار داده')], ['scale', s('Colour scale', 'طیف رنگ')], ['icons', s('Icon set', 'نماد')], ['gt', s('Greater than average', 'بیشتر از میانگین')], ['top', s('Top 10', '۱۰ برتر')], ['dup', s('Duplicate values', 'مقدارهای تکراری')]] },
+    { id: 'chart', label: s('Charts', 'نمودارها'), items: [['column', s('Column', 'ستونی')], ['line', s('Line', 'خطی')], ['bar', s('Bar', 'میله‌ای')], ['pie', s('Pie', 'دایره‌ای')], ['area', s('Area', 'ناحیه‌ای')], ['scatter', s('Scatter', 'پراکنش')]] },
+    { id: 'total', label: s('Totals', 'جمع‌ها'), items: [['SUM', s('Sum', 'جمع')], ['AVERAGE', s('Average', 'میانگین')], ['COUNT', s('Count', 'تعداد')], ['MAX', s('Max', 'بیشینه')], ['MIN', s('Min', 'کمینه')]] },
+    { id: 'table', label: s('Tables', 'جدول‌ها'), items: [['table', s('Table', 'جدول')]] },
+    { id: 'spark', label: s('Sparklines', 'نمودارک‌ها'), items: [['line', s('Line', 'خطی')], ['column', s('Column', 'ستونی')]] },
+  ];
+  const [tab, setTab] = useState<QuickPick['group']>('fmt');
+  const cur = tabs.find((t) => t.id === tab)!;
+  return (
+    <Modal title={s('Quick analysis', 'تحلیل سریع')} onClose={onClose} narrow footer={<button className="btn" onClick={onClose}>{s('Close', 'بستن')}</button>}>
+      <div className="row" style={{ gap: 4, flexWrap: 'wrap', marginBottom: 8 }} role="tablist">
+        {tabs.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={`btn sm${tab === t.id ? ' primary' : ''}`} data-testid={`sx-qa-tab-${t.id}`} onClick={() => setTab(t.id)}>{t.label}</button>)}
+      </div>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        {cur.items.map(([id, label]) => <button key={id} className="btn" data-testid={`sx-qa-${cur.id}-${id}`} onClick={() => onPick({ group: cur.id, id })}>{label}</button>)}
+      </div>
+      <p className="muted" style={{ marginTop: 10 }}>{s('Applies to the selected cells (a single cell selects its whole block of data). Ctrl+Q opens this window.', 'روی خانه‌های انتخاب‌شده اعمال می‌شود (با یک خانه، کل بلوک داده انتخاب می‌شود). Ctrl+Q این پنجره را باز می‌کند.')}</p>
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------- text to columns
 
 export function SplitDialog({ onApply, onClose }: { onApply: (d: string | RegExp) => void; onClose: () => void }) {

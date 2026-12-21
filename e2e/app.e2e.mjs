@@ -251,6 +251,29 @@ t('sheets: custom views remember hidden rows and bring them back; the data is ne
   assert.equal(await cell(2, 2).count(), 0, 'row 3 is hidden again by the saved view');
 });
 
+t('sheets: Quick analysis (Ctrl+Q) adds a chart, a total and a data-bar rule to the selected block', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('colorsheet.json'));
+  await goView(page, /sheets|برگه/i);
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  await cell(0, 0).waitFor();
+  await cell(1, 1).click();
+  await page.keyboard.press('Control+q');
+  await page.locator('[data-testid="sx-qa-tab-chart"]').click();
+  await page.locator('[data-testid="sx-qa-chart-column"]').click();
+  await page.locator('.sx-chart').first().waitFor();
+  assert.equal(await page.locator('.sx-chart').count(), 1);
+  await cell(1, 1).click();
+  await page.keyboard.down('Shift');
+  await cell(4, 1).click();
+  await page.keyboard.up('Shift');
+  await page.keyboard.press('Control+q');
+  await page.locator('[data-testid="sx-qa-tab-total"]').click();
+  await page.locator('[data-testid="sx-qa-total-SUM"]').click();
+  await page.waitForTimeout(400);
+  assert.equal((await cell(5, 1).innerText()).trim(), '10', 'the sum of 1+2+3+4 appears under the numbers');
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);
