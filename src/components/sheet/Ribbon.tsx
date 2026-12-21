@@ -585,6 +585,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
             <Group label={s('Get data', 'دریافت داده')}>
               <Btn big icon="upload" label={s('From CSV', 'از CSV')} onClick={() => a('importCsv')} />
               <Btn big icon="table" label={s('From a table', 'از جدول')} onClick={() => a('openTable')} />
+              <Btn big text={<span>⚡</span>} label={s('Quick analysis', 'تحلیل سریع')} onClick={() => a('quick')} />
             </Group>
             <Group label={s('Forecast', 'پیش‌بینی')}>
               <Btn big text={<span>🎯</span>} label={s('Goal seek', 'جست‌وجوی هدف')} onClick={() => a('goalSeek')} />
