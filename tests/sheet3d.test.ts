@@ -40,3 +40,15 @@ test('renaming an end sheet of a span rewrites the span', () => {
   assert.equal(renameSheetInFormula('=SUM(Jan:Mar!A1)', 'Mar', 'Last one'), "=SUM('Jan:Last one'!A1)");
   assert.equal(renameSheetInFormula('=SUM(Jan:Mar!A1)', 'Feb', 'F'), '=SUM(Jan:Mar!A1)');
 });
+
+test('3-D references survive Excel export and import', async () => {
+  const { workbookToXlsx, xlsxToSheets } = await import('../src/core/xlsx');
+  const { wb } = book(['=SUM(Jan:Mar!A1)', "=SUM('Jan:Mar'!A1:A2)"]);
+  const bytes = workbookToXlsx(wb.sheets, wb);
+  const back = await xlsxToSheets(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, (() => { let n = 0; return () => 'i' + n++; })());
+  const sum = back.find((s) => s.name === 'Sum')!;
+  const wb2 = new Workbook(back);
+  const i = back.indexOf(sum);
+  assert.equal(wb2.get(i, 0, 0), 60);
+  assert.equal(wb2.get(i, 1, 0), 180);
+});
