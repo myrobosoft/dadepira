@@ -217,6 +217,40 @@ t('sheets: sort by cell colour puts the coloured rows first, and the filter drop
   assert.equal(await col(), 'acbd', 'the two red rows (a and c) come first and keep their order');
 });
 
+t('sheets: custom views remember hidden rows and bring them back; the data is never touched', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  await cell(2, 2).waitFor();
+  const saveAs = async (name) => {
+    await openTab(page, 'sx-view');
+    const cv = page.getByRole('button', { name: /Custom views|نماهای سفارشی/ }).first();
+    if (!(await cv.isVisible().catch(() => false))) await page.getByRole('button', { name: /^\s*\S*\s*(Views|نماها)\s*▾/ }).first().click();
+    await cv.click();
+    await page.locator('[data-testid="sx-view-name"]').fill(name);
+    await page.locator('[data-testid="sx-view-save"]').click();
+    await page.locator('[data-testid="sx-views-close"]').click();
+  };
+  await saveAs('All');
+  await cell(2, 2).click();
+  await page.keyboard.press('Alt+Shift+Digit9');
+  assert.equal(await cell(2, 2).count(), 0);
+  await saveAs('Short');
+  const show = async (name) => {
+    await openTab(page, 'sx-view');
+    const cv = page.getByRole('button', { name: /Custom views|نماهای سفارشی/ }).first();
+    if (!(await cv.isVisible().catch(() => false))) await page.getByRole('button', { name: /^\s*\S*\s*(Views|نماها)\s*▾/ }).first().click();
+    await cv.click();
+    await page.locator('[data-testid="sx-views-list"] div', { hasText: name }).last().locator('[data-testid="sx-view-show"]').click();
+  };
+  await show('All');
+  await cell(2, 2).waitFor();
+  await show('Short');
+  await page.waitForTimeout(300);
+  assert.equal(await cell(2, 2).count(), 0, 'row 3 is hidden again by the saved view');
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);

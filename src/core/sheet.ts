@@ -107,6 +107,18 @@ export interface SheetFilter {
   colors?: Record<number, { by: 'bg' | 'fg'; color: string }>;
 }
 
+/** a saved view of a sheet (View ▸ Custom views): which rows and columns are hidden, the filter, the freeze panes and the display switches */
+export interface SheetView {
+  id: string;
+  name: string;
+  hiddenRows: number[];
+  hiddenCols: number[];
+  filter?: SheetFilter;
+  freeze: { rows: number; cols: number };
+  showGrid: boolean;
+  showFormulas: boolean;
+}
+
 export interface Sheet {
   id: string;
   name: string;
@@ -125,6 +137,8 @@ export interface Sheet {
   showFormulas: boolean;
   faDigits: boolean;
   filter?: SheetFilter;
+  /** saved custom views */
+  views?: SheetView[];
   /** name of the table this sheet was opened from */
   source?: string;
   /** cell change log (see sheetHistory.ts) */
@@ -801,8 +815,54 @@ function restructureCells(sheets: Sheet[], sheetId: string, axis: 'row' | 'col',
       if (sh.freeze.cols > index) out.freeze = { ...sh.freeze, cols: Math.max(0, sh.freeze.cols + (count > 0 ? count : Math.max(count, index - sh.freeze.cols))) };
       if (sh.filter) out.filter = undefined;
     }
+    if (sh.views?.length) {
+      out.views = sh.views.map((v) => ({
+        ...v,
+        hiddenRows: axis === 'row' ? shiftList(v.hiddenRows, index, count) : v.hiddenRows,
+        hiddenCols: axis === 'col' ? shiftList(v.hiddenCols, index, count) : v.hiddenCols,
+        filter: !v.filter ? undefined : axis === 'col' ? undefined : v.filter.row >= index ? (count < 0 && v.filter.row < index - count ? undefined : { ...v.filter, row: v.filter.row + count }) : v.filter,
+      }));
+    }
     return out;
   });
+}
+
+/** Saves the current hidden rows/columns, filter, freeze panes and display switches as a view; a view with the same name is replaced. */
+export function saveView(sh: Sheet, name: string, id: string): Sheet {
+  const nm = name.trim();
+  if (!nm) return sh;
+  const view: SheetView = {
+    id,
+    name: nm,
+    hiddenRows: [...sh.hiddenRows],
+    hiddenCols: [...sh.hiddenCols],
+    filter: sh.filter ? JSON.parse(JSON.stringify(sh.filter)) : undefined,
+    freeze: { ...sh.freeze },
+    showGrid: sh.showGrid,
+    showFormulas: sh.showFormulas,
+  };
+  const rest = (sh.views ?? []).filter((v) => v.name.toLowerCase() !== nm.toLowerCase());
+  return { ...sh, views: [...rest, { ...view, id: (sh.views ?? []).find((v) => v.name.toLowerCase() === nm.toLowerCase())?.id ?? id }] };
+}
+
+/** Switches the sheet to a saved view (cell contents are never touched). */
+export function applyView(sh: Sheet, id: string): Sheet {
+  const v = sh.views?.find((x) => x.id === id);
+  if (!v) return sh;
+  return {
+    ...sh,
+    hiddenRows: [...v.hiddenRows],
+    hiddenCols: [...v.hiddenCols],
+    filter: v.filter ? JSON.parse(JSON.stringify(v.filter)) : undefined,
+    freeze: { ...v.freeze },
+    showGrid: v.showGrid,
+    showFormulas: v.showFormulas,
+  };
+}
+
+export function deleteView(sh: Sheet, id: string): Sheet {
+  const views = (sh.views ?? []).filter((v) => v.id !== id);
+  return { ...sh, views: views.length ? views : undefined };
 }
 
 export function renameSheet(sheets: Sheet[], id: string, name: string): Sheet[] {

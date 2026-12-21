@@ -1,8 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Sheets: **Custom views** (View ▸ Custom views) save the hidden rows and columns, the filter, the frozen panes and the grid / formula switches of a sheet under a name, and bring them back with one click. Cell contents are never part of a view.
 - Sheets: **sort and filter by colour** (like Excel). Custom sort has a "Sort on" choice (values / cell colour / font colour): pick a colour from the ones used in the column and put its rows on top or at the bottom; the rest keep their order and further sort keys still apply. The drop-down of a filtered column has "Filter by colour" to show only the rows with one fill or font colour (or none). Colours typed into cells count; colours made by conditional formatting do not.
-- Sheets: **3-D references** like Excel: `=SUM(Jan:Dec!B2)` or `=SUM(Jan:Dec!B2:B9)` use the same cell or block of every sheet from the first to the last (in tab order), for SUM, AVERAGE, COUNT, MAX, MIN and the like; `'Jan:Dec'!B2` also works, either end may come first, and a missing end sheet gives #REF!. Renaming an end sheet updates the formula. Not yet: inserting or deleting rows in the sheets of a span does not rewrite the reference, and import/export of such formulas to or from Excel files is untested.
+- Sheets: **3-D references** like Excel: `=SUM(Jan:Dec!B2)` or `=SUM(Jan:Dec!B2:B9)` use the same cell or block of every sheet from the first to the last (in tab order), for SUM, AVERAGE, COUNT, MAX, MIN and the like; `'Jan:Dec'!B2` also works, either end may come first, and a missing end sheet gives #REF!. Renaming an end sheet updates the formula. Not yet: inserting or deleting rows in the sheets of a span does not rewrite the reference. They survive export to and import from Excel files (checked with our own reader only).
 
 
 ## 0.5.0 (2026-12-20)

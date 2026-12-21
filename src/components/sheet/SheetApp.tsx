@@ -92,7 +92,7 @@ import { expandStructured, growTables, renameTableRefs, tableMap, makeTable, tab
 import type { SheetTable } from '../../core/tables';
 import { TableDialog } from './pasteLinkDialogs';
 import { convertToRange } from '../../core/tables';
-import { repRowsOf } from '../../core/sheet';
+import { repRowsOf, saveView, applyView, deleteView } from '../../core/sheet';
 import { FormatCellsDialog } from './formatDialog';
 import { SpecialDialog, ShapeDialog, MultiShapeBar, GoalSeekDialog, SolverDialog, LinkDialog, PageSetupDialog, PasteSpecialDialog, SubtotalDialog, DataTableDialog, ScenarioDialog, ConsolidateDialog, CompareDialog, ErrorCheckDialog, EvaluateDialog } from './pasteLinkDialogs';
 import { applySubtotal, hasSubtotals, removeSubtotals } from '../../core/subtotal';
@@ -111,7 +111,7 @@ import type { SpecialKind } from '../../core/gotoSpecial';
 import { evalSteps, findIssues, fixIssue, issueLabel } from '../../core/audit';
 import { applyScenario, dataTableEdits, scenarioSummary } from '../../core/whatif';
 import { keyOf } from '../../core/keys';
-import { DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
+import { ViewsDialog, DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
 import { buildLayout, nextVisible } from './layout';
 import { ShareDialog } from './shareDialog';
 import { useCollab } from '../../store/collab';
@@ -278,7 +278,7 @@ export function SheetApp() {
     const rl = roles(buildGraph(sheets));
     return (r: number, c: number) => rl.role({ s: si, r, c });
   }, [showRoles, sheets, si]);
-  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
+  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'views' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
   const [selChart, setSelChart] = useState<string | null>(null);
   const [chartExtra, setChartExtra] = useState<string[]>([]);
   const [find, setFind] = useState<null | { replace: boolean; status: string }>(null);
@@ -1635,6 +1635,9 @@ export function SheetApp() {
       case 'dedupeDialog':
         setDlg({ kind: 'dedupe' });
         break;
+      case 'views':
+        setDlg({ kind: 'views' });
+        break;
       case 'pivot': {
         const { rect } = regionForData();
         if (rect.r2 <= rect.r1 || rect.c2 <= rect.c1) toast('info', s('Select a data range with a header row and at least two columns.', 'یک محدودهٔ داده با ردیف سرستون و دست‌کم دو ستون انتخاب کنید.'));
@@ -1644,7 +1647,7 @@ export function SheetApp() {
       default:
         break;
     }
-    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
+    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'views', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
   };
 
   // ---- keyboard
@@ -2307,6 +2310,16 @@ export function SheetApp() {
           />
         );
       }
+      case 'views':
+        return (
+          <ViewsDialog
+            sh={sh}
+            onClose={close}
+            onSave={(name) => commitSheet((x) => saveView(x, name, uid('vw')))}
+            onShow={(id) => { commitSheet((x) => applyView(x, id)); close(); }}
+            onDelete={(id) => commitSheet((x) => deleteView(x, id))}
+          />
+        );
       case 'split':
         return (
           <SplitDialog

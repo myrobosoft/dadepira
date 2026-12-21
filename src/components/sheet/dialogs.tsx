@@ -330,6 +330,34 @@ export function DedupeDialog({ sh, wb, si, rect, header, onApply, onClose }: { s
   );
 }
 
+// ------------------------------------------------------------ custom views
+
+export function ViewsDialog({ sh, onSave, onShow, onDelete, onClose }: { sh: Sheet; onSave: (name: string) => void; onShow: (id: string) => void; onDelete: (id: string) => void; onClose: () => void }) {
+  const s = useSx();
+  const [name, setName] = useState('');
+  const views = sh.views ?? [];
+  const sameName = views.some((v) => v.name.toLowerCase() === name.trim().toLowerCase());
+  return (
+    <Modal title={s('Custom views', 'نماهای سفارشی')} onClose={onClose} narrow footer={<button className="btn" data-testid="sx-views-close" onClick={onClose}>{s('Close', 'بستن')}</button>}>
+      <p className="muted">{s('A view remembers the hidden rows and columns, the filter, the frozen panes and the grid / formula switches of this sheet. It never changes cell contents.', 'نما، ردیف و ستون‌های پنهان، فیلتر، ثابت‌سازی و کلیدهای خطوط شبکه / فرمول‌های همین برگه را به خاطر می‌سپارد. محتوای سلول‌ها را هرگز تغییر نمی‌دهد.')}</p>
+      <div className="sx-fn-list" data-testid="sx-views-list">
+        {!views.length && <div className="muted">{s('No saved views yet.', 'هنوز نمایی ذخیره نشده است.')}</div>}
+        {views.map((v) => (
+          <div key={v.id} className="row" style={{ gap: 6, alignItems: 'center' }}>
+            <span style={{ flex: 1 }}>{v.name}</span>
+            <button className="btn sm" data-testid="sx-view-show" onClick={() => onShow(v.id)}>{s('Show', 'نمایش')}</button>
+            <button className="btn sm" data-testid="sx-view-del" onClick={() => onDelete(v.id)}>{s('Delete', 'حذف')}</button>
+          </div>
+        ))}
+      </div>
+      <div className="row" style={{ gap: 6, marginTop: 10 }}>
+        <input className="input" data-testid="sx-view-name" style={{ flex: 1 }} value={name} placeholder={s('Name of the current view', 'نام نمای فعلی')} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim()) { onSave(name); setName(''); } }} />
+        <button className="btn primary" data-testid="sx-view-save" disabled={!name.trim()} onClick={() => { onSave(name); setName(''); }}>{sameName ? s('Replace', 'جایگزین') : s('Save', 'ذخیره')}</button>
+      </div>
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------- text to columns
 
 export function SplitDialog({ onApply, onClose }: { onApply: (d: string | RegExp) => void; onClose: () => void }) {

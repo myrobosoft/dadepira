@@ -644,6 +644,9 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big icon="rtl" label={s('Right-to-left', 'راست‌به‌چپ')} active={api.rtl} onClick={() => a('view', 'rtl')} />
               <Btn big text={<span className="sx-digits">۱۲۳</span>} label={s('Persian digits', 'ارقام فارسی')} active={api.faDigits} onClick={() => a('view', 'digits')} />
             </Group>
+            <Group label={s('Views', 'نماها')}>
+              <Btn big text={<span>👁</span>} label={s('Custom views', 'نماهای سفارشی')} onClick={() => a('views')} />
+            </Group>
             <Group label={s('Zoom', 'بزرگ‌نمایی')}>
               <Btn big icon="zoomin" label={s('Zoom in', 'بزرگ‌تر')} onClick={() => a('zoom', 10)} />
               <Btn big icon="zoomout" label={s('Zoom out', 'کوچک‌تر')} onClick={() => a('zoom', -10)} />
