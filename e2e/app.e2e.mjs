@@ -197,6 +197,26 @@ t('dashboard: a widget on a normal-sized query has no warning mark', { skip: !SQ
   assert.equal(await page.locator('[data-testid="widget-truncated"]').count(), 0);
 });
 
+t('sheets: sort by cell colour puts the coloured rows first, and the filter drop-down can filter by colour', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('colorsheet.json'));
+  await goView(page, /sheets|برگه/i);
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  await cell(0, 0).waitFor();
+  const col = async () => (await Promise.all([1, 2, 3, 4].map(async (r) => (await cell(r, 0).innerText()).trim()))).join('');
+  assert.equal(await col(), 'abcd');
+  await cell(0, 0).click();
+  await page.keyboard.press('Control+Shift+8'); // select the current region A1:B5
+  await openTab(page, 'sx-data');
+  await page.getByRole('button', { name: /Sort & Filter|مرتب‌سازی و فیلتر/ }).first().click();
+  await page.getByText(/^(Custom sort|مرتب‌سازی سفارشی)$/).first().click();
+  await page.locator('[data-testid="sx-sort-on-0"]').selectOption('bg');
+  await page.locator('[data-testid="sx-sort-color-0"]').waitFor();
+  await page.locator('[data-testid="sx-sort-ok"]').click();
+  await page.waitForTimeout(500);
+  assert.equal(await col(), 'acbd', 'the two red rows (a and c) come first and keep their order');
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);

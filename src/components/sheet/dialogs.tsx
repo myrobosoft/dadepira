@@ -6,7 +6,7 @@ import { udfNames } from '../../core/udf';
 import { buildCall, paramsOf } from '../../core/formulaArgs';
 import type { FnDoc } from '../../core/formulaDocs';
 import { docOf } from '../../core/formulaDocs';
-import { isValidName } from '../../core/sheet';
+import { distinctColors, isValidName } from '../../core/sheet';
 import { formatCustom } from '../../core/numcode';
 import type { FindOpts, Sheet, SortKey, Workbook } from '../../core/sheet';
 import { columnLabel } from '../../core/sheetOps';
@@ -44,16 +44,14 @@ function Foot({ onClose, onOk, okLabel, okDisabled, okId }: { onClose: () => voi
 export function SortDialog({ sh, wb, si, rect, header, onApply, onClose }: { sh: Sheet; wb: Workbook; si: number; rect: Rect; header: boolean; onApply: (keys: SortKey[], header: boolean) => void; onClose: () => void }) {
   const s = useSx();
   const [hasHeader, setHasHeader] = useState(header);
-  const [keys, setKeys] = useState<{ col: number; asc: boolean; on: boolean }[]>([
-    { col: rect.c1, asc: true, on: true },
-    { col: rect.c1, asc: true, on: false },
-    { col: rect.c1, asc: true, on: false },
-  ]);
+  type Key = { col: number; asc: boolean; on: boolean; by: 'value' | 'bg' | 'fg'; color: string; onTop: boolean };
+  const blank = (): Key => ({ col: rect.c1, asc: true, on: false, by: 'value', color: '', onTop: true });
+  const [keys, setKeys] = useState<Key[]>([{ ...blank(), on: true }, blank(), blank()]);
   const cols: number[] = [];
   for (let c = rect.c1; c <= rect.c2; c++) cols.push(c);
   const set = (i: number, p: Partial<(typeof keys)[number]>) => setKeys((k) => k.map((x, j) => (j === i ? { ...x, ...p } : x)));
   return (
-    <Modal title={s('Sort', 'مرتب‌سازی')} onClose={onClose} narrow footer={<Foot onClose={onClose} onOk={() => onApply(keys.filter((k) => k.on).map((k) => ({ col: k.col, asc: k.asc })), hasHeader)} okId="sx-sort-ok" />}>
+    <Modal title={s('Sort', 'مرتب‌سازی')} onClose={onClose} narrow footer={<Foot onClose={onClose} onOk={() => onApply(keys.filter((k) => k.on).map((k) => (k.by === 'value' ? { col: k.col, asc: k.asc } : { col: k.col, asc: true, by: k.by, color: k.color, onTop: k.onTop })), hasHeader)} okId="sx-sort-ok" />}>
       <label className="sx-check">
         <input type="checkbox" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} /> {s('My data has headers', 'ردیف اول عنوان است')}
       </label>
@@ -64,10 +62,28 @@ export function SortDialog({ sh, wb, si, rect, header, onApply, onClose }: { sh:
           <select className="input" value={k.col} onChange={(e) => set(i, { col: +e.target.value, on: true })} data-testid={`sx-sort-col-${i}`}>
             {cols.map((c) => <option key={c} value={c}>{columnLabel(sh, wb, si, c, hasHeader ? rect.r1 : null)}</option>)}
           </select>
-          <select className="input" value={k.asc ? 'a' : 'd'} onChange={(e) => set(i, { asc: e.target.value === 'a' })} data-testid={`sx-sort-dir-${i}`}>
-            <option value="a">{s('A → Z (smallest first)', 'صعودی')}</option>
-            <option value="d">{s('Z → A (largest first)', 'نزولی')}</option>
+          <select className="input" value={k.by} onChange={(e) => { const by = e.target.value as Key['by']; set(i, { by, color: by === 'value' ? '' : (distinctColors(sh, k.col, by, hasHeader ? rect.r1 + 1 : rect.r1, rect.r2)[0]?.color ?? ''), on: true }); }} data-testid={`sx-sort-on-${i}`} aria-label={s('Sort on', 'مرتب‌سازی بر پایهٔ')}>
+            <option value="value">{s('Values', 'مقدار')}</option>
+            <option value="bg">{s('Cell colour', 'رنگ خانه')}</option>
+            <option value="fg">{s('Font colour', 'رنگ قلم')}</option>
           </select>
+          {k.by === 'value' ? (
+            <select className="input" value={k.asc ? 'a' : 'd'} onChange={(e) => set(i, { asc: e.target.value === 'a' })} data-testid={`sx-sort-dir-${i}`}>
+              <option value="a">{s('A → Z (smallest first)', 'صعودی')}</option>
+              <option value="d">{s('Z → A (largest first)', 'نزولی')}</option>
+            </select>
+          ) : (
+            <>
+              <i className="sx-swatch" style={{ background: k.color || 'transparent' }} aria-hidden="true" />
+              <select className="input" value={k.color} onChange={(e) => set(i, { color: e.target.value })} data-testid={`sx-sort-color-${i}`} aria-label={s('Colour', 'رنگ')}>
+                {distinctColors(sh, k.col, k.by, hasHeader ? rect.r1 + 1 : rect.r1, rect.r2).map((c) => <option key={c.color} value={c.color}>{c.color === '' ? s('(no colour)', '(بدون رنگ)') : c.color} · {c.count}</option>)}
+              </select>
+              <select className="input" value={k.onTop ? 't' : 'b'} onChange={(e) => set(i, { onTop: e.target.value === 't' })} data-testid={`sx-sort-pos-${i}`}>
+                <option value="t">{s('On top', 'بالا')}</option>
+                <option value="b">{s('At bottom', 'پایین')}</option>
+              </select>
+            </>
+          )}
         </div>
       ))}
     </Modal>
@@ -367,11 +383,12 @@ export function SaveTableDialog({ defaultName, existing, onSave, onClose }: { de
 
 // ----------------------------------------------------------- filter panel
 
-export function FilterPanel({ x, y, values, hidden, linked, linkOk, onApply, onSort, onClose }: { x: number; y: number; values: { value: string; count: number }[]; hidden: string[]; linked: string; linkOk: (ref: string) => boolean; onApply: (hidden: string[], linked: string) => void; onSort: (asc: boolean) => void; onClose: () => void }) {
+export function FilterPanel({ x, y, values, hidden, linked, linkOk, colors, colorSel, onApply, onSort, onClose }: { x: number; y: number; values: { value: string; count: number }[]; hidden: string[]; linked: string; linkOk: (ref: string) => boolean; colors: { by: 'bg' | 'fg'; color: string; count: number }[]; colorSel: string; onApply: (hidden: string[], linked: string, color: string) => void; onSort: (asc: boolean) => void; onClose: () => void }) {
   const s = useSx();
   const [off, setOff] = useState<Set<string>>(new Set(hidden));
   const [q, setQ] = useState('');
   const [link, setLink] = useState(linked);
+  const [col, setCol] = useState(colorSel);
   const ref = useRef<HTMLDivElement>(null);
   const shown = q ? values.filter((v) => v.value.toLowerCase().includes(q.toLowerCase())) : values;
   useEffect(() => {
@@ -397,6 +414,18 @@ export function FilterPanel({ x, y, values, hidden, linked, linkOk, onApply, onS
         <input className="input sm" dir="ltr" placeholder="Sheet2!A1  |  Sheet2!A1:A5" value={link} onChange={(e) => setLink(e.target.value)} data-testid="sx-filter-link" aria-invalid={link.trim() !== '' && !linkOk(link)} />
         {link.trim() !== '' && !linkOk(link) && <span className="muted" role="alert">{s('Not a valid cell', 'سلول معتبر نیست')}</span>}
       </label>
+      {colors.length > 1 && (
+        <>
+          <hr />
+          <label className="sx-fl-link">
+            <span className="muted">{s('Filter by colour', 'فیلتر بر اساس رنگ')}</span>
+            <select className="input sm" value={col} onChange={(e) => setCol(e.target.value)} data-testid="sx-filter-color">
+              <option value="">{s('(all colours)', '(همهٔ رنگ‌ها)')}</option>
+              {colors.map((c) => <option key={c.by + c.color} value={`${c.by}:${c.color}`}>{c.by === 'bg' ? s('Cell', 'خانه') : s('Font', 'قلم')} · {c.color === '' ? s('(no colour)', '(بدون رنگ)') : c.color} · {c.count}</option>)}
+            </select>
+          </label>
+        </>
+      )}
       <hr />
       <input className="input sm" placeholder={s('Search…', 'جست‌وجو…')} value={q} onChange={(e) => setQ(e.target.value)} />
       <label className="sx-check sx-fl-row">
@@ -413,7 +442,7 @@ export function FilterPanel({ x, y, values, hidden, linked, linkOk, onApply, onS
       </div>
       <div className="sx-float-actions">
         <button className="btn sm" onClick={onClose}>{s('Cancel', 'انصراف')}</button>
-        <button className="btn sm primary" data-testid="sx-filter-ok" disabled={link.trim() !== '' && !linkOk(link)} onClick={() => { onApply(Array.from(off), link.trim()); onClose(); }}>{s('OK', 'تأیید')}</button>
+        <button className="btn sm primary" data-testid="sx-filter-ok" disabled={link.trim() !== '' && !linkOk(link)} onClick={() => { onApply(Array.from(off), link.trim(), col); onClose(); }}>{s('OK', 'تأیید')}</button>
       </div>
     </div>
   );

@@ -669,7 +669,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     const peer = p.peerAt?.(r, c);
     if (peer) { st.outline = `2px solid ${peer.color}`; st.outlineOffset = -2; }
     const filt = sh.filter && r === sh.filter.row && c >= sh.filter.c1 && c <= sh.filter.c2;
-    const filtActive = filt && ((sh.filter!.hidden[c]?.length ?? 0) > 0 || !!sh.filter!.linked?.[c]);
+    const filtActive = filt && ((sh.filter!.hidden[c]?.length ?? 0) > 0 || !!sh.filter!.linked?.[c] || !!sh.filter!.colors?.[c]);
     return (
       <div key={`${r},${c}`} className={cls} style={st} data-r={r} data-c={c} title={peer?.name} data-peer={peer ? peer.name : undefined}>
         {cs?.bar && <span className="sx-bar" style={{ width: `${cs.bar.pct}%`, background: cs.bar.color }} />}

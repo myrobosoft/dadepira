@@ -103,6 +103,8 @@ export interface SheetFilter {
   hidden: Record<number, string[]>;
   /** column -> cell the column is filtered by ("Sheet2!A1" or "A1"); the cell's content is a COUNTIF-style criterion (text, 5, ">5", "A*"); an empty cell shows everything */
   linked?: Record<number, string>;
+  /** column -> show only the rows whose cell has this fill (`bg`) or font colour (`fg`); "" = cells without a colour */
+  colors?: Record<number, { by: 'bg' | 'fg'; color: string }>;
 }
 
 export interface Sheet {
@@ -1375,6 +1377,24 @@ export function autoFill(sh: Sheet, src: Rect, dst: Rect, copy = false): Sheet {
 export interface SortKey {
   col: number;
   asc: boolean;
+  /** sort on the cell's fill or font colour instead of its value: the rows with `color` go first (or last, `onTop` false); the rest keep their order */
+  by?: 'bg' | 'fg';
+  color?: string;
+  onTop?: boolean;
+}
+
+const norm = (c: string | undefined) => (c ?? '').trim().toLowerCase();
+/** The fill / font colour typed into a cell (conditional formatting is not included); "" when there is none. */
+export const cellColor = (sh: Sheet, r: number, c: number, by: 'bg' | 'fg'): string => norm(sh.fmt[fmtKey(r, c)]?.[by]);
+
+/** The colours used in a column (below the header row), with how many cells use each; "" = no colour. */
+export function distinctColors(sh: Sheet, col: number, by: 'bg' | 'fg', fromRow: number, toRow: number): { color: string; count: number }[] {
+  const m = new Map<string, number>();
+  for (let r = fromRow; r <= toRow; r++) {
+    const k = cellColor(sh, r, col, by);
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return [...m].map(([color, count]) => ({ color, count })).sort((a, b) => (a.color === '' ? 1 : b.color === '' ? -1 : b.count - a.count));
 }
 
 /** Sorts the rows of `rc` by the keys (absolute columns). Rows move with their formats. */
@@ -1390,6 +1410,13 @@ export function sortRange(sh: Sheet, wb: Workbook, si: number, rc: Rect, keys: S
   const val = (r: number, c: number): Val => wb.get(si, r, c);
   const cmp = (a: number, b: number) => {
     for (const k of keys) {
+      if (k.by) {
+        const want = norm(k.color);
+        const ma = cellColor(sh, a, k.col, k.by) === want;
+        const mb = cellColor(sh, b, k.col, k.by) === want;
+        if (ma !== mb) return ma === (k.onTop !== false) ? -1 : 1;
+        continue;
+      }
       const x = val(a, k.col);
       const y = val(b, k.col);
       const bx = x === null || x === '';
@@ -1613,6 +1640,9 @@ export function isFilteredOut(sh: Sheet, wb: Workbook, si: number, r: number): b
   for (const [cs, hidden] of Object.entries(f.hidden)) {
     if (!hidden.length) continue;
     if (hidden.includes(wb.text(si, r, +cs))) return true;
+  }
+  if (f.colors) {
+    for (const [cs, k] of Object.entries(f.colors)) if (cellColor(sh, r, +cs, k.by) !== norm(k.color)) return true;
   }
   if (f.linked) {
     for (const [cs, ref] of Object.entries(f.linked)) {

@@ -20,6 +20,7 @@ import {
   Workbook,
   autoFill,
   clearRange,
+  distinctColors,
   distinctValues,
   parseLinkRange,
   ensureExtent,
@@ -2799,8 +2800,10 @@ export function SheetApp() {
           hidden={fpHidden}
           linked={sh.filter.linked?.[fp.c] ?? ''}
           linkOk={(ref) => parseLinkRange(wb, si, ref) !== null}
+          colors={(['bg', 'fg'] as const).flatMap((by) => distinctColors(sh, fp.c, by, sh.filter!.row + 1, Math.max(sh.filter!.row, usedBounds(sh).rows - 1)).map((c) => ({ by, ...c })))}
+          colorSel={sh.filter.colors?.[fp.c] ? `${sh.filter.colors[fp.c].by}:${sh.filter.colors[fp.c].color}` : ''}
           onClose={() => setFilterPanel(null)}
-          onApply={(hidden, linked) => commitSheet((x) => {
+          onApply={(hidden, linked, color) => commitSheet((x) => {
             if (!x.filter) return x;
             const h = { ...x.filter.hidden };
             if (hidden.length) h[fp.c] = hidden;
@@ -2808,7 +2811,9 @@ export function SheetApp() {
             const l = { ...x.filter.linked };
             if (linked) l[fp.c] = linked;
             else delete l[fp.c];
-            return { ...x, filter: { ...x.filter, hidden: h, linked: Object.keys(l).length ? l : undefined } };
+            const cl = { ...x.filter.colors };
+            if (color) { const i = color.indexOf(':'); cl[fp.c] = { by: color.slice(0, i) as 'bg' | 'fg', color: color.slice(i + 1) }; } else delete cl[fp.c];
+            return { ...x, filter: { ...x.filter, hidden: h, linked: Object.keys(l).length ? l : undefined, colors: Object.keys(cl).length ? cl : undefined } };
           })}
           onSort={(asc) => {
             const f = sh.filter!;
