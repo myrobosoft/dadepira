@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Sheets: **IMAGE(url, [alt])** shows a picture in the cell. A web address needs “Internet functions” turned on in About (off by default, so nothing is fetched without your say-so; while off the cell shows the alt text); an embedded `data:image/png|jpeg|gif|webp` address needs no network. SVG is refused. Not saved as a picture in Excel files.
+- Sheets: **Data ▸ From the web** imports a CSV table from a web address into a new sheet. A normal Google Sheets link is turned into its CSV export link; for private-looking files use “Publish to the web ▸ CSV”. Like the Internet functions it is off until you turn them on (the dialog has a button for it), and it only downloads when you press Import.
 
 ## 0.6.0 (2026-12-21)
 - Sheets: **Custom views** (View ▸ Custom views) save the hidden rows and columns, the filter, the frozen panes and the grid / formula switches of a sheet under a name, and bring them back with one click. Cell contents are never part of a view.

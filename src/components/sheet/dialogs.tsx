@@ -387,6 +387,35 @@ export function QuickAnalysisDialog({ onPick, onClose }: { onPick: (p: QuickPick
   );
 }
 
+// -------------------------------------------------------------- web CSV
+
+export function WebCsvDialog({ online, onTurnOn, onImport, onClose }: { online: boolean; onTurnOn: () => void; onImport: (url: string) => Promise<string | null>; onClose: () => void }) {
+  const s = useSx();
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    setBusy(true);
+    setErr('');
+    const e = await onImport(url);
+    setBusy(false);
+    if (e) setErr(e);
+  };
+  return (
+    <Modal title={s('Import from a web address', 'ورود از نشانی وب')} onClose={onClose} narrow footer={<Foot onClose={onClose} onOk={go} okDisabled={!online || busy || !url.trim()} okId="sx-webcsv-ok" okLabel={busy ? s('Loading…', 'در حال دریافت…') : s('Import', 'وارد کن')} />}>
+      <p className="muted">{s('Downloads a CSV table from a web address into a new sheet. For Google Sheets use File ▸ Share ▸ Publish to the web ▸ CSV and paste that link (a normal link works only if the file is shared with “anyone with the link” and your browser allows it).', 'جدول CSV را از یک نشانی وب در یک برگهٔ تازه می‌آورد. برای Google Sheets از «File ▸ Share ▸ Publish to the web ▸ CSV» پیوند بگیرید و اینجا بگذارید (پیوند معمولی فقط وقتی کار می‌کند که فایل برای «هر کسی که پیوند را دارد» باز باشد و مرورگر اجازه بدهد).')}</p>
+      {!online && (
+        <div className="sx-fn-list" data-testid="sx-webcsv-off">
+          <div>{s('Internet functions are off, so nothing is downloaded.', 'توابع اینترنتی خاموش است، پس چیزی دریافت نمی‌شود.')}</div>
+          <button className="btn sm" data-testid="sx-webcsv-on" onClick={onTurnOn}>{s('Turn on Internet functions', 'روشن کردن توابع اینترنتی')}</button>
+        </div>
+      )}
+      <input className="input" data-testid="sx-webcsv-url" dir="ltr" style={{ width: '100%', marginTop: 8 }} value={url} placeholder="https://…" onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && online && url.trim() && !busy) void go(); }} />
+      {err && <div className="err" data-testid="sx-webcsv-err" style={{ marginTop: 6 }}>{err}</div>}
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------- text to columns
 
 export function SplitDialog({ onApply, onClose }: { onApply: (d: string | RegExp) => void; onClose: () => void }) {

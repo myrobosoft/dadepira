@@ -7,6 +7,7 @@ import { FUNCS, FUNCTION_GROUPS, validateFormula, shiftFormula } from '../../cor
 import { openCall, paramsOf, parseCall } from '../../core/formulaArgs';
 import { docOf } from '../../core/formulaDocs';
 import { csvSafe, downloadBytes, downloadText, safeFileName } from '../../core/exporters';
+import { fetchWebText, onlineOn, setOnline, webCsvUrl } from '../../core/online';
 import { uid, uniqueName } from '../../core/ids';
 import { FunctionsDialog } from '../FunctionsDialog';
 import { onUdfChange, udfTrusted } from '../../core/udf';
@@ -112,7 +113,7 @@ import type { SpecialKind } from '../../core/gotoSpecial';
 import { evalSteps, findIssues, fixIssue, issueLabel } from '../../core/audit';
 import { applyScenario, dataTableEdits, scenarioSummary } from '../../core/whatif';
 import { keyOf } from '../../core/keys';
-import { QuickAnalysisDialog, ViewsDialog, DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
+import { QuickAnalysisDialog, ViewsDialog, WebCsvDialog, DedupeDialog, FilterPanel, FindPanel, FunctionArgsDialog, FunctionDialog, NamesDialog, type RefSink, NoteDialog, NumFmtDialog, PivotDialog, OpenTableDialog, SaveTableDialog, ShortcutsDialog, SizeDialog, SortDialog, SplitDialog } from './dialogs';
 import { buildLayout, nextVisible } from './layout';
 import { ShareDialog } from './shareDialog';
 import { useCollab } from '../../store/collab';
@@ -279,7 +280,7 @@ export function SheetApp() {
     const rl = roles(buildGraph(sheets));
     return (r: number, c: number) => rl.role({ s: si, r, c });
   }, [showRoles, sheets, si]);
-  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'views' | 'quick' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
+  const [dlg, setDlg] = useState<null | { kind: 'sort' | 'webcsv' | 'views' | 'quick' | 'size' | 'dedupe' | 'split' | 'fn' | 'open' | 'save' | 'keys' | 'cf' | 'dv' | 'chart' | 'note' | 'names' | 'numfmt' | 'pivot' | 'udf' | 'fnargs' | 'formatCells' | 'pasteSpecial' | 'link' | 'goalSeek' | 'solver' | 'pageSetup' | 'table' | 'subtotal' | 'errorCheck' | 'evalFormula' | 'consolidate' | 'compare' | 'rangeCmp' | 'dataTable' | 'scenarios' | 'special' | 'shape' | 'history' | 'protect' | 'depmap' | 'share'; arg?: string; args?: string[]; origin?: string; at?: { r: number; c: number } }>(null);
   const [selChart, setSelChart] = useState<string | null>(null);
   const [chartExtra, setChartExtra] = useState<string[]>([]);
   const [find, setFind] = useState<null | { replace: boolean; status: string }>(null);
@@ -1449,6 +1450,9 @@ export function SheetApp() {
       case 'importCsv':
         fileRef.current?.click();
         break;
+      case 'importUrl':
+        setDlg({ kind: 'webcsv' });
+        break;
       case 'openTable':
         setDlg({ kind: 'open' });
         break;
@@ -1651,7 +1655,7 @@ export function SheetApp() {
       default:
         break;
     }
-    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'views', 'quick', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
+    if (!['formatCells', 'pasteSpecial', 'link', 'goalSeek', 'solver', 'pageSetup', 'table', 'subtotal', 'errorCheck', 'special', 'shape', 'evalFormula', 'consolidate', 'compare', 'rangeCmp', 'dataTable', 'scenarios', 'functionDialog', 'sizeDialog', 'noteDialog', 'note', 'names', 'numfmt', 'pivot', 'functionsJs', 'sortDialog', 'importUrl', 'views', 'quick', 'find', 'importCsv', 'openTable', 'saveTable', 'splitDialog', 'dedupeDialog', 'keys', 'cfDialog', 'dvDialog', 'chartDialog'].includes(name)) requestAnimationFrame(() => !S.current.edit && grid.current?.focus());
   };
 
   // ---- keyboard
@@ -2351,6 +2355,33 @@ export function SheetApp() {
                 act('asTable');
               } else {
                 act('sparkline', p.id);
+              }
+            }}
+          />
+        );
+      case 'webcsv':
+        return (
+          <WebCsvDialog
+            online={onlineOn()}
+            onClose={close}
+            onTurnOn={() => { setOnline(true); setDlg({ kind: 'webcsv' }); }}
+            onImport={async (raw) => {
+              const url = webCsvUrl(raw);
+              if (!url) return s('Enter an address that starts with https://', 'نشانی‌ای وارد کنید که با https:// شروع شود');
+              try {
+                const text = await fetchWebText(url);
+                if (/^\s*<(!doctype|html)/i.test(text)) return s('The address returned a web page, not a CSV table (for Google Sheets, publish the sheet to the web as CSV).', 'نشانی یک صفحهٔ وب برگرداند، نه جدول CSV (برای Google Sheets، برگه را به‌صورت CSV در وب منتشر کنید).');
+                const delim = detectDelimiter(text);
+                const names = getState().sheets.map((x) => x.name);
+                const name = uniqueName('Web', names);
+                const ns = sheetFromCsv(uid('sh'), name, text, (t) => parseCsv(t, delim), lang === 'fa');
+                commit((all) => [...all, ns]);
+                setActiveSheet(ns.id);
+                close();
+                toast('success', s('Imported from the web', 'از وب وارد شد'));
+                return null;
+              } catch (err) {
+                return s('Could not download it. The address may be wrong, not shared, or blocked by the browser (CORS).', 'دریافت نشد. نشانی ممکن است اشتباه باشد، برای همگان باز نباشد، یا مرورگر آن را ببندد (CORS).') + ' (' + (err instanceof Error ? err.message : String(err)) + ')';
               }
             }}
           />
