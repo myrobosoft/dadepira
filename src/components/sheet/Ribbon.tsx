@@ -636,6 +636,7 @@ export function Ribbon({ api }: { api: RibbonApi }) {
           <>
             <Group label={s('Window', 'پنجره')}>
               <Drop big icon="freeze" label={s('Freeze panes', 'ثابت‌سازی')} items={freezeItems} active={api.freezeOn} />
+              <Btn big text={<span>👁</span>} label={s('Custom views', 'نماهای سفارشی')} onClick={() => a('views')} />
             </Group>
             <Group label={s('Show', 'نمایش')}>
               <Btn big icon="grid" label={s('Gridlines', 'خطوط شبکه')} active={api.showGrid} onClick={() => a('view', 'grid')} />
@@ -643,9 +644,6 @@ export function Ribbon({ api }: { api: RibbonApi }) {
               <Btn big text={<span>🎨</span>} label={s('Cell roles', 'نقش سلول‌ها')} active={api.showRoles} onClick={() => a('view', 'roles')} />
               <Btn big icon="rtl" label={s('Right-to-left', 'راست‌به‌چپ')} active={api.rtl} onClick={() => a('view', 'rtl')} />
               <Btn big text={<span className="sx-digits">۱۲۳</span>} label={s('Persian digits', 'ارقام فارسی')} active={api.faDigits} onClick={() => a('view', 'digits')} />
-            </Group>
-            <Group label={s('Views', 'نماها')}>
-              <Btn big text={<span>👁</span>} label={s('Custom views', 'نماهای سفارشی')} onClick={() => a('views')} />
             </Group>
             <Group label={s('Zoom', 'بزرگ‌نمایی')}>
               <Btn big icon="zoomin" label={s('Zoom in', 'بزرگ‌تر')} onClick={() => a('zoom', 10)} />

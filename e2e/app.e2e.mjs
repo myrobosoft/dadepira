@@ -531,9 +531,11 @@ t('sheets: the sheet tabs live in the one shared ribbon (no second tab strip)', 
   for (const id of ['sx-home', 'sx-insert', 'sx-formulas', 'sx-data', 'sx-view', 'file']) assert.equal(await page.locator(`[data-testid="rb-tab-${id}"]`).count(), 1, id);
   // a sheet tab shows sheet buttons, a global tab shows the project buttons
   await page.locator('[data-testid="rb-tab-sx-view"]').click();
-  await page.getByText(/Gridlines|خطوط شبکه/).first().waitFor();
+  // (groups that do not fit the width fold into one button, so look for the group itself, not for a button inside it)
+  const zoomGroup = page.getByRole('group', { name: /^(Zoom|بزرگ‌نمایی)$/ });
+  await zoomGroup.waitFor();
   await page.locator('[data-testid="rb-tab-file"]').click();
-  assert.equal(await page.getByText(/Gridlines|خطوط شبکه/).count(), 0);
+  assert.equal(await zoomGroup.count(), 0);
 });
 
 t('reports: the editor tabs live in the one shared ribbon and its menus still work', async (page) => {
