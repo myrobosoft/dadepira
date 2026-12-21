@@ -274,6 +274,22 @@ t('sheets: Quick analysis (Ctrl+Q) adds a chart, a total and a data-bar rule to 
   assert.equal((await cell(5, 1).innerText()).trim(), '10', 'the sum of 1+2+3+4 appears under the numbers');
 });
 
+t('sheets: Data ▸ From the web asks before turning the internet on, then imports a CSV address into a new sheet', async (page) => {
+  await page.route('https://example.com/data.csv', (route) => route.fulfill({ status: 200, contentType: 'text/csv', headers: { 'access-control-allow-origin': '*' }, body: 'name,n\nx,1\ny,2\n' }));
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  await openTab(page, 'sx-data');
+  await page.getByRole('button', { name: /From the web|از وب/ }).first().click();
+  await page.locator('[data-testid="sx-webcsv-off"]').waitFor();
+  await page.locator('[data-testid="sx-webcsv-url"]').fill('https://example.com/data.csv');
+  assert.equal(await page.locator('[data-testid="sx-webcsv-ok"]').isDisabled(), true, 'nothing can be imported while the internet is off');
+  await page.locator('[data-testid="sx-webcsv-on"]').click();
+  await page.locator('[data-testid="sx-webcsv-url"]').fill('https://example.com/data.csv');
+  await page.locator('[data-testid="sx-webcsv-ok"]').click();
+  await page.locator('.sx-cell[data-r="1"][data-c="0"]').filter({ hasText: 'x' }).waitFor();
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);

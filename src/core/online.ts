@@ -36,6 +36,28 @@ let fetchFn: OnlineFetch = defaultFetch;
 /** tests only */
 export const setOnlineFetch = (f: OnlineFetch | null): void => { fetchFn = f ?? defaultFetch; cache.clear(); };
 
+/**
+ * The address to download a table from: a normal Google Sheets link (…/spreadsheets/d/ID/edit#gid=N) becomes its CSV export address,
+ * every other https address is used as it is (for example a sheet "published to the web" as CSV). null when it is not an http(s) address.
+ */
+export function webCsvUrl(input: string): string | null {
+  const t = input.trim();
+  if (!/^https?:\/\//i.test(t)) return null;
+  const m = /^https?:\/\/docs\.google\.com\/spreadsheets\/d\/(?!e\/)([A-Za-z0-9_-]+)\/(?:edit|view|htmlview|copy)?([^\s]*)$/i.exec(t);
+  if (m) {
+    const gid = /[?#&]gid=(\d+)/.exec(m[2]);
+    return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${gid ? '&gid=' + gid[1] : ''}`;
+  }
+  return t;
+}
+
+/** Downloads text for an explicit user action (an import). Refuses while Internet functions are off. */
+export async function fetchWebText(url: string): Promise<string> {
+  if (!/^https?:\/\//i.test(url)) throw new Error('bad address');
+  if (!onlineOn()) throw new Error('offline');
+  return fetchFn(url);
+}
+
 interface Entry { at: number; state: 'pending' | 'ok' | 'err'; text: string }
 const cache = new Map<string, Entry>();
 const TTL = 10 * 60 * 1000;

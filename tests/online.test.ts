@@ -79,3 +79,22 @@ test('BAHTTEXT spells amounts in Thai', () => {
   assert.equal(bahtText(1), 'หนึ่งบาทถ้วน');
   assert.equal(val('=INFO("recalc")'), 'Automatic');
 });
+
+test('web CSV address: Google Sheets links become export links, other https addresses stay, others are refused', async () => {
+  const { webCsvUrl, fetchWebText } = await import('../src/core/online');
+  assert.equal(webCsvUrl('https://docs.google.com/spreadsheets/d/AbC_123-x/edit#gid=456'), 'https://docs.google.com/spreadsheets/d/AbC_123-x/export?format=csv&gid=456');
+  assert.equal(webCsvUrl('https://docs.google.com/spreadsheets/d/AbC_123-x/edit?usp=sharing'), 'https://docs.google.com/spreadsheets/d/AbC_123-x/export?format=csv');
+  const pub = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ/pub?output=csv';
+  assert.equal(webCsvUrl(pub), pub);
+  assert.equal(webCsvUrl('  https://example.com/a.csv '), 'https://example.com/a.csv');
+  assert.equal(webCsvUrl('file:///etc/passwd'), null);
+  assert.equal(webCsvUrl('javascript:alert(1)'), null);
+  forceOnline(false);
+  await assert.rejects(() => fetchWebText('https://example.com/a.csv'), /offline/);
+  forceOnline(true);
+  setOnlineFetch(async (u) => `a,b\n${u},2`);
+  assert.equal(await fetchWebText('https://example.com/a.csv'), 'a,b\nhttps://example.com/a.csv,2');
+  await assert.rejects(() => fetchWebText('ftp://x'), /bad address/);
+  setOnlineFetch(null);
+  forceOnline(null);
+});
