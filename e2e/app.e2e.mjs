@@ -274,6 +274,15 @@ t('sheets: Quick analysis (Ctrl+Q) adds a chart, a total and a data-bar rule to 
   assert.equal((await cell(5, 1).innerText()).trim(), '10', 'the sum of 1+2+3+4 appears under the numbers');
 });
 
+t('sheets: IMAGE shows an embedded picture, and a web picture shows its alt text while Internet functions are off', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('imagesheet.json'));
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-img"]').first().waitFor();
+  assert.equal(await page.locator('[data-testid="sx-img"]').count(), 1, 'only the embedded picture is drawn');
+  assert.equal((await page.locator('.sx-cell[data-r="2"][data-c="0"]').innerText()).trim(), 'Logo');
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);

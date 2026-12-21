@@ -666,6 +666,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
     const isLink = raw !== '' && raw[0] === '=' && !sh.showFormulas && linkOf(raw) !== null;
     if (isLink) { st.color = '#0563c1'; st.textDecoration = 'underline'; }
     const spark = raw !== '' && raw[0] === '=' && !sh.showFormulas && /^=\s*SPARKLINE\s*\(/i.test(raw) ? wb.sparkAt(si, r, c) : undefined;
+    const isImage = raw !== '' && raw[0] === '=' && !sh.showFormulas && /^=\s*IMAGE\s*\(/i.test(raw) && /^(https?:\/\/|data:image\/)/i.test(text);
     const peer = p.peerAt?.(r, c);
     if (peer) { st.outline = `2px solid ${peer.color}`; st.outlineOffset = -2; }
     const filt = sh.filter && r === sh.filter.row && c >= sh.filter.c1 && c <= sh.filter.c2;
@@ -674,7 +675,7 @@ export const SheetGrid = forwardRef<GridHandle, Props>(function SheetGrid(p, ref
       <div key={`${r},${c}`} className={cls} style={st} data-r={r} data-c={c} title={peer?.name} data-peer={peer ? peer.name : undefined}>
         {cs?.bar && <span className="sx-bar" style={{ width: `${cs.bar.pct}%`, background: cs.bar.color }} />}
         {cs?.icon && <span className="sx-icon" style={{ color: cs.icon.color }} aria-hidden data-testid="sx-icon">{cs.icon.glyph}</span>}
-        {spark ? <Spark info={spark} w={w - 8} h={h - 6} /> : text !== '' && !cs?.icon?.only && <span className="sx-txt" dir="auto">{text}</span>}
+        {spark ? <Spark info={spark} w={w - 8} h={h - 6} /> : isImage ? <img className="sx-img" data-testid="sx-img" src={text} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : text !== '' && !cs?.icon?.only && <span className="sx-txt" dir="auto">{text}</span>}
         {sh.notes?.[fmtKey(r, c)] !== undefined && <span className="sx-note" title={sh.notes[fmtKey(r, c)]} data-testid="sx-note" />}
         {p.hasDropdown && !p.edit && r === sel.active.r && c === sel.active.c && p.hasDropdown(r, c) && (
           <button type="button" className="sx-dd" data-nosel data-testid="sx-dropdown" aria-label="list" onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); p.onDropdown?.(r, c, b.left, b.bottom); }}>

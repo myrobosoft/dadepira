@@ -79,3 +79,16 @@ test('BAHTTEXT spells amounts in Thai', () => {
   assert.equal(bahtText(1), 'หนึ่งบาทถ้วน');
   assert.equal(val('=INFO("recalc")'), 'Automatic');
 });
+
+test('IMAGE: web pictures need Internet functions (alt text shows when off); embedded pictures and bad addresses', () => {
+  forceOnline(null);
+  assert.equal(String(val('=IMAGE("https://example.com/a.png")')), '#OFFLINE!');
+  assert.equal(val('=IMAGE("https://example.com/a.png","Logo")'), 'Logo');
+  const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+  assert.equal(val(`=IMAGE("${dataUrl}")`), dataUrl, 'an embedded picture needs no network');
+  assert.equal(String(val('=IMAGE("javascript:alert(1)")')), '#VALUE!');
+  assert.equal(String(val('=IMAGE("data:image/svg+xml;base64,AAAA")')), '#VALUE!', 'svg is not accepted');
+  forceOnline(true);
+  assert.equal(val('=IMAGE("https://example.com/a.png","Logo")'), 'https://example.com/a.png');
+  forceOnline(null);
+});

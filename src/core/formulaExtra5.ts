@@ -2,7 +2,8 @@
 // EUROCONVERT, INFO and BAHTTEXT. Registered after formulaExtra4.
 import type { Res, Val } from './formula';
 import type { H } from './formulaExtra';
-import { onlineText } from './online';
+import { onlineOn, onlineText } from './online';
+import { XlError } from './a1';
 
 type Reg = Record<string, [number, number, (a: Res[], env: never) => Res]>;
 
@@ -74,6 +75,15 @@ export function installExtra5(F: Reg, h: H): void {
   const opt = (a: Res[], i: number, d: number) => (a.length > i && scalar(a[i]) !== null ? toNum(scalar(a[i])) : d);
 
   def('WEBSERVICE', 1, 1, (a) => { const t = onlineText(toStr(scalar(a[0])).trim()); if (t.length > 32767) throw E.value(); return t; });
+  // IMAGE(url, [alt]): a picture in the cell. The value is the address (the grid draws the picture); with Internet functions off, a web
+  // address shows the alt text (or #OFFLINE!), so nothing is ever fetched without the user's say-so. Embedded pictures (data:image/...) need no network.
+  def('IMAGE', 1, 2, (a) => {
+    const u = toStr(scalar(a[0])).trim();
+    if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(u)) return u;
+    if (!/^https?:\/\//i.test(u)) throw E.value();
+    if (!onlineOn()) { if (a.length > 1 && scalar(a[1]) !== null) return toStr(scalar(a[1])); throw new XlError('#OFFLINE!'); }
+    return u;
+  });
   def('FILTERXML', 2, 2, (a) => {
     const xml = toStr(scalar(a[0])), xp = toStr(scalar(a[1]));
     if (typeof DOMParser === 'undefined') throw E.value();
