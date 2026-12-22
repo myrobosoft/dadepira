@@ -3,7 +3,7 @@ import { useSx } from './sheet/sxText';
 import { Modal } from './ui';
 import { setTableDesign, toast } from '../store/actions';
 import { useStore } from '../store/store';
-import { auditTable, describeError, normalizeDesign, patternOf } from '../core/tableDesign';
+import { auditTable, describeError, normalizeDesign, PATTERN_PRESETS, patternOf, presetOf } from '../core/tableDesign';
 import type { ColumnSpec } from '../core/tableDesign';
 import type { Table } from '../core/types';
 
@@ -77,6 +77,11 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
               <input className="input" type="number" placeholder={s('Min length', 'حداقل طول')} data-testid="design-minlen" value={sp.minLen ?? ''} onChange={(e) => set({ minLen: num(e.target.value) })} />
               <input className="input" type="number" placeholder={s('Max length', 'حداکثر طول')} data-testid="design-maxlen" value={sp.maxLen ?? ''} onChange={(e) => set({ maxLen: num(e.target.value) })} />
             </div>
+            <div className="field"><label className="label">{s('Ready-made format', 'قالب آماده')}</label>
+              <select className="input" data-testid="design-preset" value={presetOf(sp.pattern)?.id ?? ''} onChange={(e) => { const x = PATTERN_PRESETS.find((q) => q.id === e.target.value); if (x) set({ pattern: x.pattern, message: sp.message || s(x.msgEn, x.msgFa) }); else set({ pattern: undefined }); }}>
+                <option value="">{s('— none / write my own below —', '— هیچ / خودم در پایین می‌نویسم —')}</option>
+                {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
+              </select></div>
             <div className="field"><label className="label">{s('Pattern (regular expression, whole text)', 'الگو (عبارت منظم، کل متن)')}</label>
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Table design: **ready-made formats** (like Access input masks) for text columns: email, Iranian mobile number, national ID, postal code, phone, web address, IPv4, digits only, letters only. Pick one and the pattern and a friendly message are filled in; you can still edit them.
 - Queries: new **Duplicates / unmatched** wizard (Access-style): find duplicate rows by one or more columns (with the number of copies) or rows with no match in another table (customers without orders). It writes ordinary SQL that stays editable.
 
 ## 0.6.0 (2026-12-21)

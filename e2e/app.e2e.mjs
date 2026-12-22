@@ -339,6 +339,20 @@ t('project check is clean for a healthy project', { skip: !SQL && 'E2E_SQL=0' },
   assert.equal(await page.locator('[data-testid="health"] [data-testid="check-ok"]').count(), 1);
 });
 
+t('table design: a ready-made format fills the pattern and the message', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-design"]').click();
+  await page.locator('[data-testid="design-col-1"]').click();
+  await page.locator('[data-testid="design-preset"]').selectOption('mobile-ir');
+  assert.equal(await page.locator('[data-testid="design-pattern"]').inputValue(), '09\\d{9}');
+  assert.match(await page.locator('[data-testid="design-message"]').inputValue(), /09121234567/);
+  await page.locator('[data-testid="design-preset"]').selectOption('');
+  assert.equal(await page.locator('[data-testid="design-pattern"]').inputValue(), '');
+});
+
 t('ribbon: every page has its tabs, one tab at a time, and it can be folded', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('health.json'));

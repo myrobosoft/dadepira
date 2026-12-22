@@ -45,6 +45,23 @@ const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase()
 
 export const hasDesign = (t: Table): boolean => !!t.pk?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
 
+/** Ready-made patterns for the table design dialog (the "input mask" of Access): pick one instead of writing a regular expression. */
+export interface PatternPreset { id: string; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
+export const PATTERN_PRESETS: PatternPreset[] = [
+  { id: 'email', en: 'Email address', fa: 'نشانی ایمیل', pattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', msgEn: 'Enter a valid email address, like name@example.com.', msgFa: 'یک نشانی ایمیل معتبر وارد کنید، مثل name@example.com.', example: 'name@example.com' },
+  { id: 'mobile-ir', en: 'Iranian mobile number', fa: 'شمارهٔ موبایل ایران', pattern: '09\\d{9}', msgEn: 'Mobile numbers look like 09121234567.', msgFa: 'شمارهٔ موبایل مثل 09121234567 است.', example: '09121234567' },
+  { id: 'national-id', en: 'Iranian national ID (10 digits)', fa: 'کد ملی (۱۰ رقم)', pattern: '\\d{10}', msgEn: 'A national ID has exactly 10 digits.', msgFa: 'کد ملی دقیقاً ۱۰ رقم است.', example: '0012345678' },
+  { id: 'postal-ir', en: 'Iranian postal code (10 digits)', fa: 'کد پستی (۱۰ رقم)', pattern: '\\d{10}', msgEn: 'A postal code has exactly 10 digits.', msgFa: 'کد پستی دقیقاً ۱۰ رقم است.', example: '1234567890' },
+  { id: 'phone', en: 'Phone number (digits, + - space)', fa: 'شمارهٔ تلفن (رقم، + - فاصله)', pattern: '\\+?[0-9][0-9\\- ]{4,18}[0-9]', msgEn: 'Use digits, and + - or spaces between them.', msgFa: 'رقم بنویسید؛ + - یا فاصله بین آن‌ها مجاز است.', example: '+98 21 1234 5678' },
+  { id: 'url', en: 'Web address', fa: 'نشانی وب', pattern: 'https?://[^\\s/$.?#][^\\s]*', msgEn: 'A web address starts with http:// or https://.', msgFa: 'نشانی وب با http:// یا https:// شروع می‌شود.', example: 'https://example.com' },
+  { id: 'ipv4', en: 'IPv4 address', fa: 'نشانی IPv4', pattern: '(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)', msgEn: 'Four numbers 0–255 separated by dots.', msgFa: 'چهار عدد ۰ تا ۲۵۵ با نقطه جدا شده.', example: '192.168.1.10' },
+  { id: 'digits', en: 'Digits only', fa: 'فقط رقم', pattern: '\\d+', msgEn: 'Digits only, please.', msgFa: 'فقط رقم وارد کنید.', example: '12345' },
+  { id: 'letters', en: 'Letters and spaces only', fa: 'فقط حروف و فاصله', pattern: '[A-Za-z\\u0600-\\u06FF ]+', msgEn: 'Letters and spaces only.', msgFa: 'فقط حروف و فاصله.', example: 'Ali Reza' },
+];
+
+/** The preset whose pattern is the one given (to show it as selected). */
+export const presetOf = (pattern: string | undefined): PatternPreset | undefined => PATTERN_PRESETS.find((x) => x.pattern === pattern);
+
 /** The text of the pattern that a user typed, or null when it is not a valid expression. */
 export function patternOf(src: string): RegExp | null {
   try { return new RegExp(`^(?:${src})$`); } catch { return null; }
