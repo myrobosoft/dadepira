@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Analysis: **Poisson regression** for counts (tick “The outcome is a count”): rate ratios with 95% intervals, deviance and pseudo-R², an overdispersion check that scales the standard errors (quasi-Poisson) when the counts vary more than a Poisson model allows. **Multinomial logistic regression** is chosen automatically for an outcome with three or more categories and numeric predictors: odds ratios of each category against the first, accuracy compared with always guessing the commonest category. The model code (`src/core/statsModels.ts`, also logistic with a number of trials and rate models with an exposure offset) is checked against scikit-learn: coefficients, standard errors, deviance and log-likelihood agree to 6 digits. Not yet: negative-binomial, ordinal and mixed models.
+
 ## 0.6.0 (2026-12-21)
 - Sheets: **IMAGE(url, [alt])** shows a picture in the cell. A web address needs “Internet functions” turned on in About (off by default, so nothing is fetched without your say-so; while off the cell shows the alt text); an embedded `data:image/png|jpeg|gif|webp` address needs no network. SVG is refused. Not saved as a picture in Excel files.
 - Sheets: **Data ▸ From the web** imports a CSV table from a web address into a new sheet. A normal Google Sheets link is turned into its CSV export link; for private-looking files use “Publish to the web ▸ CSV”. Like the Internet functions it is off until you turn them on (the dialog has a button for it), and it only downloads when you press Import.

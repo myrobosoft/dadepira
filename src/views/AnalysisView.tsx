@@ -55,6 +55,7 @@ export function AnalysisView() {
   const [rep, setRep] = useState<string[]>([]);
   const [time, setTime] = useState('');
   const [event, setEvent] = useState('');
+  const [counts, setCounts] = useState(false);
   const [alpha, setAlpha] = useState(0.05);
   const [mode, setMode] = useState<Mode>('auto');
   const [run, setRun] = useState<Run | null>(null);
@@ -65,7 +66,7 @@ export function AnalysisView() {
   const sess = useRef<Session | null>(null);
   const L = lang === 'fa' ? 'fa' : 'en';
 
-  const spec = (): Spec => ({ outcome: outcome || undefined, predictors: preds, repeated: rep, time: time || undefined, event: event || undefined, alpha, lang: L });
+  const spec = (): Spec => ({ outcome: outcome || undefined, predictors: preds, repeated: rep, time: time || undefined, event: event || undefined, counts: counts || undefined, alpha, lang: L });
   const suggestions = useMemo(() => suggestSpecs(vars, L), [vars, L]);
 
   const apply = (sp: Spec) => {
@@ -74,6 +75,7 @@ export function AnalysisView() {
     setRep(sp.repeated);
     setTime(sp.time ?? '');
     setEvent(sp.event ?? '');
+    setCounts(!!sp.counts);
   };
 
   const reduce = (r: Run, ev: AdvisorEvent): Run => {
@@ -200,6 +202,11 @@ export function AnalysisView() {
         <label>{s('Outcome (what to explain)', 'پاسخ (آنچه توضیح داده می‌شود)')}
           <select data-testid="an-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}><option value="">{s('— none (explore) —', '— هیچ (کاوش) —')}</option>{colOpts}</select>
         </label>
+        {outcome && vars.find((v) => v.name === outcome)?.kind === 'num' && (
+          <label className="an-check" title={s('For outcomes that are counts (0, 1, 2, …): visits, defects, events. Uses Poisson regression.', 'برای پاسخ‌هایی که شمارش‌اند (۰، ۱، ۲، …): مراجعه، خرابی، رویداد. رگرسیون پواسون به‌کار می‌رود.')}>
+            <input type="checkbox" data-testid="an-counts" checked={counts} onChange={(e) => setCounts(e.target.checked)} /> {s('The outcome is a count (Poisson regression)', 'پاسخ یک شمارش است (رگرسیون پواسون)')}
+          </label>
+        )}
         <label>{s('Explained by (hold Ctrl for several)', 'توضیح‌دهنده‌ها (چندتا با Ctrl)')}{multi(preds, setPreds, 'an-preds')}</label>
         <label>{s('Repeated measures: 2+ columns on the same subjects', 'اندازه‌گیری مکرر: ۲ ستون یا بیشتر از همان آزمودنی‌ها')}{multi(rep, setRep, 'an-rep')}</label>
         <div className="an-row">

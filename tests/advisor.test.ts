@@ -120,3 +120,32 @@ test('step-by-step generator and suggestions; too-small data is reported, not th
   const s = suggestSpecs(tableVars(mk(['a', 'b', 'c'], ['real', 'real', 'text'], rows)), 'fa');
   assert.ok(s.length >= 2);
 });
+
+test('counts: an opted-in Poisson outcome gets the Poisson plan; overdispersed counts are flagged, non-counts are refused', () => {
+  const n = 120;
+  const x = Array.from({ length: n }, (_, i) => (i % 12) / 4);
+  let seed = 5;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const pois = (lam: number): number => { const L0 = Math.exp(-lam); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L0); return k - 1; };
+  const y = x.map((v) => pois(Math.exp(0.2 + 0.6 * v)));
+  const t = mk(['dose', 'events'], ['real', 'integer'], x.map((v, i) => [v, y[i]]));
+  const r = analyze(t, { outcome: 'events', predictors: ['dose'], repeated: [], counts: true, lang: 'en' });
+  assert.equal(r.design, 'poisson');
+  assert.notEqual(r.verdict, 'cannot');
+  assert.match(r.headline, /predictor/);
+  const bad = analyze(mk(['dose', 'events'], ['real', 'real'], x.map((v, i) => [v, i % 2 ? y[i] + 0.5 : y[i]])), { outcome: 'events', predictors: ['dose'], repeated: [], counts: true, lang: 'en' });
+  assert.equal(bad.verdict, 'cannot');
+});
+
+test('a three-category outcome with numeric predictors gets the multinomial plan', () => {
+  const n = 150;
+  let seed = 9;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const a = Array.from({ length: n }, () => rnd() * 4 - 2);
+  const cls = a.map((v) => { const u = rnd(); return v + (u - 0.5) > 0.6 ? 'high' : v + (u - 0.5) < -0.6 ? 'low' : 'mid'; });
+  const t = mk(['score', 'level'], ['real', 'text'], a.map((v, i) => [v, cls[i]]));
+  const r = analyze(t, { outcome: 'level', predictors: ['score'], repeated: [], lang: 'en' });
+  assert.equal(r.design, 'multinomial');
+  assert.notEqual(r.verdict, 'cannot');
+  assert.match(r.headline, /tell the categories apart|predictor/);
+});
