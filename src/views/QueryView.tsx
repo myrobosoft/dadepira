@@ -13,6 +13,7 @@ import { SqlHelp } from '../components/SqlHelp';
 import { engine } from '../core/appEngine';
 import { bindParams, paramNames } from '../core/queryParams';
 import { CrosstabWizard } from '../components/CrosstabWizard';
+import { QueryWizards } from '../components/QueryWizards';
 import { ActionPlanPanel } from '../components/ActionPlanPanel';
 import { classifyAction, planAction } from '../core/actionQuery';
 import type { ActionPlan } from '../core/actionQuery';
@@ -130,6 +131,7 @@ function Workspace({ q }: { q: QueryDef }) {
   const [run, setRun] = useState<RunState>({ status: 'idle' });
   const [helpOpen, setHelpOpen] = useState(false);
   const [xtOpen, setXtOpen] = useState(false);
+  const [qwOpen, setQwOpen] = useState(false);
   const sqlHandle = useRef<{ insert: (text: string) => void } | null>(null);
   const seq = useRef(0);
 
@@ -298,6 +300,7 @@ function Workspace({ q }: { q: QueryDef }) {
         </RibbonGroup>
         <RibbonGroup label={fa ? 'ابزار' : 'Tools'}>
           <RibbonBtn glyph="▦" label={fa ? 'متقاطع…' : 'Crosstab…'} data-testid="sql-crosstab" onClick={() => setXtOpen(true)} />
+          <RibbonBtn glyph="⧉" label={fa ? 'تکراری / بدون جفت…' : 'Duplicates / unmatched…'} data-testid="sql-wizards" onClick={() => setQwOpen(true)} />
           <RibbonBtn glyph="ƒ" label={fa ? 'راهنمای توابع' : 'Functions'} data-testid="sql-help" onClick={() => setHelpOpen(true)} />
         </RibbonGroup>
       </RibbonTab>
@@ -323,6 +326,7 @@ function Workspace({ q }: { q: QueryDef }) {
             </div>
           )}
           <SqlEditor value={sql} onChange={onEditSql} onRun={() => void execute(sql)} placeholder={t('q.sqlPlaceholder')} handle={sqlHandle} />
+          {qwOpen && <QueryWizards onClose={() => setQwOpen(false)} onInsert={(x) => updateQuery(q.id, (y) => ({ ...y, manualSql: x }))} />}
           {xtOpen && <CrosstabWizard onClose={() => setXtOpen(false)} onInsert={(x) => updateQuery(q.id, (y) => ({ ...y, manualSql: x }))} />}
           {helpOpen && <SqlHelp onClose={() => setHelpOpen(false)} onInsert={(x) => { if (!manual) { updateQuery(q.id, (y) => ({ ...y, manualSql: sql + (sql.endsWith('\n') || sql === '' ? '' : ' ') + x })); } else sqlHandle.current?.insert(x); }} />}
         </div>

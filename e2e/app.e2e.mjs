@@ -612,7 +612,7 @@ t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, too
   await openProject(page, fixture('dashboard.json'));
   await goView(page, /^\s*(queries|کوئری|پرس)/i);
   await openTab(page, 'q-home');
-  for (const id of ['q-new', 'q-dup', 'q-del', 'q-run', 'q-copy', 'sql-crosstab', 'sql-help']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
+  for (const id of ['q-new', 'q-dup', 'q-del', 'q-run', 'q-copy', 'sql-crosstab', 'sql-wizards', 'sql-help']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
   const count = () => page.locator('[data-testid="q-select"] option').count();
   const before = await count();
   await page.locator('[data-testid="q-new"]').click();
@@ -624,6 +624,24 @@ t('queries: the Query and Output tabs hold the buttons (new, duplicate, run, too
   assert.equal(await btn.count(), 1, 'result export is on the Output tab');
   if (!SQL) assert.equal(await btn.isDisabled(), true, 'no engine, nothing to export');
   else await page.waitForFunction(() => document.querySelector('[data-testid="result-csv"]')?.disabled === false, null, { timeout: 15000 });
+});
+
+t('queries: the duplicates / unmatched wizard writes editable SQL into the query', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access.json'));
+  await goView(page, /^\s*(queries|کوئری|پرس)/i);
+  await openTab(page, 'q-home');
+  await page.locator('[data-testid="sql-wizards"]').click();
+  await page.locator('[data-testid="qw-keys"]').selectOption(['name']);
+  assert.match(await page.locator('[data-testid="qw-sql"]').innerText(), /HAVING COUNT\(\*\) > 1/);
+  await page.locator('[data-testid="qw-kind"]').selectOption('unm');
+  await page.locator('[data-testid="qw-table"]').selectOption('customers');
+  await page.locator('[data-testid="qw-col"]').selectOption('id');
+  await page.locator('[data-testid="qw-other"]').selectOption('orders');
+  await page.locator('[data-testid="qw-ocol"]').selectOption('cust');
+  assert.match(await page.locator('[data-testid="qw-sql"]').innerText(), /NOT EXISTS/);
+  await page.locator('[data-testid="qw-insert"]').click();
+  await page.waitForFunction(() => /NOT EXISTS/.test(document.querySelector('.sql-panel')?.textContent ?? ''), null, { timeout: 10000 });
 });
 
 t('relationships: detect, zoom and find are in the ribbon', async (page) => {
