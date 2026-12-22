@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { chi2Sf, glmFit, multinomialFit, normalP2 } from '../src/core/statsModels';
+import { chi2Sf, glmFit, multinomialFit, normalP2, ordinalFit } from '../src/core/statsModels';
 
 const ref = JSON.parse(readFileSync(new URL('./fixtures/statsModels.json', import.meta.url), 'utf8'));
 function good<T extends object>(r: T | { error: string }): T { if ('error' in r) throw new Error(r.error); return r; }
@@ -66,4 +66,15 @@ test('bad input gives an error, not a crash', () => {
   // the same column twice: singular
   const X = Array.from({ length: 20 }, (_, i) => [i, i]);
   assert.ok('error' in glmFit(X, X.map((_, i) => i % 5), { family: 'poisson' }));
+});
+
+test('ordinal (proportional-odds) logistic regression equals an independent scipy optimisation', () => {
+  const o = JSON.parse(readFileSync(new URL('./fixtures/ordinal.json', import.meta.url), 'utf8'));
+  const r = good(ordinalFit(o.X, o.y, ['0', '1', '2', '3'], ['x1', 'x2']));
+  assert.ok(r.converged);
+  r.thresholds.forEach((t, k) => { close(t.est, o.th[k], 1e-4, 'theta' + k); close(t.se, o.se[k], 2e-3, 'se theta' + k); });
+  r.coefs.forEach((c, j) => { close(c.est, o.b[j], 1e-4, 'b' + j); close(c.se, o.se[3 + j], 2e-3, 'se b' + j); });
+  close(r.logLik, o.ll, 1e-6, 'logLik');
+  assert.ok(r.coefs[0].ratio > 1 && r.coefs[1].ratio < 1);
+  assert.ok('error' in ordinalFit(o.X, o.y, ['0', '1'], ['x1', 'x2']));
 });

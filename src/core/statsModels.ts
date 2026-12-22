@@ -290,3 +290,118 @@ export function multinomialFit(X: Matrix, labels: string[], opts: { names?: stri
   const acc = pr.filter((r, i) => r.indexOf(Math.max(...r)) === yi[i]).length / n;
   return { classes, blocks, n, logLik: ll, nullLogLik, aic: -2 * ll + 2 * q, pseudoR2: 1 - ll / nullLogLik, iterations: it, converged, probs: pr, accuracy: acc };
 }
+
+// ---------------------------------------------------------------- ordinal (proportional-odds) logistic regression
+
+export interface OrdinalResult {
+  /** categories from lowest to highest */
+  levels: string[];
+  /** slope coefficients (a positive one pushes towards the higher categories); ratio = odds ratio */
+  coefs: Coef[];
+  /** K-1 cut-points */
+  thresholds: { name: string; est: number; se: number }[];
+  n: number;
+  logLik: number;
+  nullLogLik: number;
+  aic: number;
+  pseudoR2: number;
+  iterations: number;
+  converged: boolean;
+}
+
+const sig = (z: number): number => 1 / (1 + Math.exp(-z));
+
+/**
+ * Proportional-odds model: P(y ≤ k) = logistic(θ_k − xβ). Newton's method on the log-likelihood (analytic gradient, Hessian from
+ * differences of the gradient). `ordered` lists the categories from lowest to highest.
+ */
+export function ordinalFit(X: Matrix, labels: string[], ordered: string[], names?: string[], maxIter = 100): OrdinalResult | { error: string } {
+  const n = labels.length;
+  const K = ordered.length;
+  if (K < 3) return { error: 'needs at least three ordered categories' };
+  const p = X[0]?.length ?? 0;
+  if (p < 1) return { error: 'no predictor' };
+  const yi = labels.map((l) => ordered.indexOf(l));
+  if (yi.some((v) => v < 0)) return { error: 'unknown category' };
+  if (n <= p + K - 1) return { error: 'too few rows' };
+  if (new Set(yi).size < K) return { error: 'a category has no rows' };
+  const q = K - 1 + p;
+  const eta = (b: number[]): number[] => X.map((r) => r.reduce((s, v, j) => s + v * b[K - 1 + j], 0));
+  const cuts = (b: number[], i: number, e: number[]): [number, number] => {
+    const c = yi[i];
+    return [c === 0 ? 0 : sig(b[c - 1] - e[i]), c === K - 1 ? 1 : sig(b[c] - e[i])];
+  };
+  const llOf = (b: number[]): number => {
+    for (let k = 1; k < K - 1; k++) if (!(b[k] > b[k - 1])) return -Infinity;
+    const e = eta(b);
+    let s = 0;
+    for (let i = 0; i < n; i++) { const [lo, hi] = cuts(b, i, e); s += Math.log(Math.max(hi - lo, 1e-300)); }
+    return s;
+  };
+  const grad = (b: number[]): number[] => {
+    const e = eta(b);
+    const g = new Array(q).fill(0);
+    for (let i = 0; i < n; i++) {
+      const c = yi[i];
+      const [lo, hi] = cuts(b, i, e);
+      const pr = Math.max(hi - lo, 1e-300);
+      const fHi = c === K - 1 ? 0 : hi * (1 - hi);
+      const fLo = c === 0 ? 0 : lo * (1 - lo);
+      if (c < K - 1) g[c] += fHi / pr;
+      if (c > 0) g[c - 1] -= fLo / pr;
+      for (let j = 0; j < p; j++) g[K - 1 + j] -= X[i][j] * (fHi - fLo) / pr;
+    }
+    return g;
+  };
+  const hess = (b: number[]): Matrix => {
+    const H: Matrix = Array.from({ length: q }, () => new Array(q).fill(0));
+    for (let a = 0; a < q; a++) {
+      const h = 1e-5 * Math.max(1, Math.abs(b[a]));
+      const bp = [...b]; bp[a] += h;
+      const bm = [...b]; bm[a] -= h;
+      const gp = grad(bp), gm = grad(bm);
+      for (let c = 0; c < q; c++) H[c][a] = (gp[c] - gm[c]) / (2 * h);
+    }
+    return H.map((r, i) => r.map((v, j) => (v + H[j][i]) / 2));
+  };
+  // start: thresholds from the cumulative shares, slopes 0
+  const share = ordered.map((_, k) => yi.filter((v) => v <= k).length / n);
+  let b = [...share.slice(0, K - 1).map((s) => Math.log(s / (1 - s))), ...new Array(p).fill(0)];
+  for (let k = 1; k < K - 1; k++) if (b[k] <= b[k - 1]) b[k] = b[k - 1] + 0.1;
+  let ll = llOf(b);
+  let converged = false;
+  let it = 0;
+  let info: Matrix | null = null;
+  for (it = 1; it <= maxIter; it++) {
+    const g = grad(b);
+    const H = hess(b);
+    const inv = invert(H.map((r) => r.map((v) => -v)));
+    if (!inv) return { error: 'singular (a predictor may separate the categories perfectly)' };
+    info = inv;
+    const step = inv.map((row) => row.reduce((s, v, j) => s + v * g[j], 0));
+    let t = 1;
+    let nb = b.map((v, j) => v + step[j]);
+    let nll = llOf(nb);
+    while (!(nll >= ll - 1e-12) && t > 1e-6) { t /= 2; nb = b.map((v, j) => v + t * step[j]); nll = llOf(nb); }
+    const done = Math.abs(nll - ll) < 1e-11 && Math.max(...step.map(Math.abs)) * t < 1e-7;
+    b = nb; ll = nll;
+    if (done) { converged = true; break; }
+  }
+  const cov = invert(hess(b).map((r) => r.map((v) => -v))) ?? info;
+  if (!cov) return { error: 'singular' };
+  const counts = ordered.map((_, k) => yi.filter((v) => v === k).length);
+  const nullLogLik = counts.reduce((s, c) => s + c * Math.log(c / n), 0);
+  const nm = names ?? X[0].map((_, j) => `x${j + 1}`);
+  const coefs: Coef[] = nm.map((name, j) => {
+    const idx = K - 1 + j;
+    const est = b[idx];
+    const se = Math.sqrt(Math.max(cov[idx][idx], 0));
+    const z = est / se;
+    return { name, est, se, z, p: normalP2(z), ratio: Math.exp(est), lo: Math.exp(est - 1.959963984540054 * se), hi: Math.exp(est + 1.959963984540054 * se) };
+  });
+  return {
+    levels: ordered, coefs,
+    thresholds: ordered.slice(0, K - 1).map((l, k) => ({ name: `${l}|${ordered[k + 1]}`, est: b[k], se: Math.sqrt(Math.max(cov[k][k], 0)) })),
+    n, logLik: ll, nullLogLik, aic: -2 * ll + 2 * q, pseudoR2: 1 - ll / nullLogLik, iterations: it, converged,
+  };
+}

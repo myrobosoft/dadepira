@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Analysis: **ordinal logistic regression** (proportional odds) for ordered outcomes such as rating scales or low/medium/high (tick “The categories are ordered”): the order is taken from the numbers or from a recognised scale, one odds ratio per predictor with 95% interval, likelihood-ratio test and pseudo-R². Checked against an independent optimisation (coefficients, standard errors and log-likelihood agree).
 - Analysis: **Poisson regression** for counts (tick “The outcome is a count”): rate ratios with 95% intervals, deviance and pseudo-R², an overdispersion check that scales the standard errors (quasi-Poisson) when the counts vary more than a Poisson model allows. **Multinomial logistic regression** is chosen automatically for an outcome with three or more categories and numeric predictors: odds ratios of each category against the first, accuracy compared with always guessing the commonest category. The model code (`src/core/statsModels.ts`, also logistic with a number of trials and rate models with an exposure offset) is checked against scikit-learn: coefficients, standard errors, deviance and log-likelihood agree to 6 digits. Not yet: negative-binomial, ordinal and mixed models.
 
 ## 0.6.0 (2026-12-21)

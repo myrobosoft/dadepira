@@ -56,6 +56,7 @@ export function AnalysisView() {
   const [time, setTime] = useState('');
   const [event, setEvent] = useState('');
   const [counts, setCounts] = useState(false);
+  const [ordinal, setOrdinal] = useState(false);
   const [alpha, setAlpha] = useState(0.05);
   const [mode, setMode] = useState<Mode>('auto');
   const [run, setRun] = useState<Run | null>(null);
@@ -66,7 +67,7 @@ export function AnalysisView() {
   const sess = useRef<Session | null>(null);
   const L = lang === 'fa' ? 'fa' : 'en';
 
-  const spec = (): Spec => ({ outcome: outcome || undefined, predictors: preds, repeated: rep, time: time || undefined, event: event || undefined, counts: counts || undefined, alpha, lang: L });
+  const spec = (): Spec => ({ outcome: outcome || undefined, predictors: preds, repeated: rep, time: time || undefined, event: event || undefined, counts: counts || undefined, ordinal: ordinal || undefined, alpha, lang: L });
   const suggestions = useMemo(() => suggestSpecs(vars, L), [vars, L]);
 
   const apply = (sp: Spec) => {
@@ -76,6 +77,7 @@ export function AnalysisView() {
     setTime(sp.time ?? '');
     setEvent(sp.event ?? '');
     setCounts(!!sp.counts);
+    setOrdinal(!!sp.ordinal);
   };
 
   const reduce = (r: Run, ev: AdvisorEvent): Run => {
@@ -205,6 +207,11 @@ export function AnalysisView() {
         {outcome && vars.find((v) => v.name === outcome)?.kind === 'num' && (
           <label className="an-check" title={s('For outcomes that are counts (0, 1, 2, …): visits, defects, events. Uses Poisson regression.', 'برای پاسخ‌هایی که شمارش‌اند (۰، ۱، ۲، …): مراجعه، خرابی، رویداد. رگرسیون پواسون به‌کار می‌رود.')}>
             <input type="checkbox" data-testid="an-counts" checked={counts} onChange={(e) => setCounts(e.target.checked)} /> {s('The outcome is a count (Poisson regression)', 'پاسخ یک شمارش است (رگرسیون پواسون)')}
+          </label>
+        )}
+        {outcome && ['num', 'cat'].includes(vars.find((v) => v.name === outcome)?.kind ?? '') && (
+          <label className="an-check" title={s('For outcomes with ordered categories (1–5 ratings, low/medium/high). The order is used, not just the labels.', 'برای پاسخ‌هایی با رسته‌های مرتب (امتیاز ۱ تا ۵، کم/متوسط/زیاد). ترتیب در نظر گرفته می‌شود، نه فقط برچسب‌ها.')}>
+            <input type="checkbox" data-testid="an-ordinal" checked={ordinal} onChange={(e) => setOrdinal(e.target.checked)} /> {s('The categories are ordered (e.g. a rating scale)', 'رسته‌ها مرتب‌اند (مثلاً مقیاس رتبه‌ای)')}
           </label>
         )}
         <label>{s('Explained by (hold Ctrl for several)', 'توضیح‌دهنده‌ها (چندتا با Ctrl)')}{multi(preds, setPreds, 'an-preds')}</label>

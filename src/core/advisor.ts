@@ -7,7 +7,8 @@
 // The core is a generator: each `yield` is one event (plan / step finished / roadmap revised), so the screen can
 // either drain it (automatic) or advance it one step at a time (guided).
 import { S, T, P } from '../vendor/analystCore';
-import { glmFit, multinomialFit, normalP2 } from './statsModels';
+import { chi2Sf, glmFit, multinomialFit, normalP2, ordinalFit } from './statsModels';
+import { matchPreset } from './survey';
 import type { Table } from './types';
 import type { ChartData } from './anChart';
 
@@ -24,6 +25,8 @@ export interface Spec {
   event?: string;
   /** the outcome is a count (0, 1, 2, …): fit a Poisson regression */
   counts?: boolean;
+  /** the outcome categories are ordered (Likert scale, low/medium/high): proportional-odds regression */
+  ordinal?: boolean;
   alpha?: number;
   lang?: 'fa' | 'en';
 }
@@ -110,6 +113,7 @@ export function chooseDesign(spec: Spec, vars: Map<string, AVar>, L: Ctx['L']): 
   if (spec.repeated.length >= 3) return { id: 'repeated', label: L('Repeated measures', 'اندازه‌گیری مکرر'), why: L('Three or more numeric columns on the same subjects.', 'سه ستون عددی یا بیشتر از همان آزمودنی‌ها.') };
   if (!y) return { id: 'explore', label: L('Exploration (structure, correlations, clusters)', 'کاوش (ساختار، همبستگی، خوشه‌ها)'), why: L('No outcome was chosen, so the advisor looks for structure in the data.', 'متغیر پاسخ انتخاب نشده؛ مشاور ساختار داده را می‌کاود.') };
   if (xs.length === 0) return { id: 'explore', label: L('Exploration', 'کاوش'), why: L('An outcome without explanatory variables: describe it first.', 'پاسخ بدون متغیر توضیحی: ابتدا توصیف.') };
+  if (spec.ordinal && (y.kind === 'cat' || y.kind === 'num') && xs.some((v) => v.kind === 'num') && ordinalLevels(y).length >= 3 && ordinalLevels(y).length <= 12) return { id: 'ordinal', label: L('Ordinal logistic regression', 'رگرسیون لجستیک ترتیبی'), why: L('The outcome has ordered categories (like a rating scale): the model respects the order.', 'پاسخ رسته‌های مرتب دارد (مثل مقیاس رتبه‌ای): مدل ترتیب را در نظر می‌گیرد.') };
   if (spec.counts && y.kind === 'num') return { id: 'poisson', label: L('Poisson regression (counts)', 'رگرسیون پواسون (شمارش)'), why: L('The outcome is a count: a Poisson model keeps predictions non-negative and uses the right spread.', 'پاسخ یک شمارش است: مدل پواسون پیش‌بینی را نامنفی نگه می‌دارد و پراکندگی درست را به‌کار می‌برد.') };
   if (y.kind === 'cat' && new Set(y.values.filter((v) => v !== null)).size >= 3 && xs.some((v) => v.kind === 'num')) return { id: 'multinomial', label: L('Multinomial logistic regression', 'رگرسیون لجستیک چندکلاسه'), why: L('An outcome with three or more categories and numeric predictors.', 'پاسخ با سه رستهٔ یا بیشتر و پیش‌بین‌های عددی.') };
   if (y.kind === 'bin' && xs.length >= 1 && (xs.some((v) => v.kind === 'num') || xs.length > 1)) return { id: 'logistic', label: L('Logistic regression', 'رگرسیون لجستیک'), why: L('A two-level outcome with several or numeric predictors.', 'پاسخ دوحالته با پیش‌بین‌های عددی یا چندتا.') };
@@ -148,7 +152,7 @@ export function* analyzeSteps(table: Table, spec0: Spec): Generator<AdvisorEvent
   const spec: Spec = { ...spec0, predictors: spec0.predictors.filter((n) => n !== spec0.outcome) };
   const ctx: Ctx = { L, alpha: spec.alpha ?? 0.05, vars, spec, state: {}, notes: [] };
   const design = chooseDesign(spec, vars, L);
-  const BUILD: Record<string, (c: Ctx) => StepDef[]> = { groups: groupsPlan, relation: relationPlan, regression: regressionPlan, logistic: logisticPlan, poisson: poissonPlan, multinomial: multinomialPlan, contingency: contingencyPlan, paired: pairedPlan, repeated: repeatedPlan, survival: survivalPlan, explore: explorePlan };
+  const BUILD: Record<string, (c: Ctx) => StepDef[]> = { ordinal: ordinalPlan, groups: groupsPlan, relation: relationPlan, regression: regressionPlan, logistic: logisticPlan, poisson: poissonPlan, multinomial: multinomialPlan, contingency: contingencyPlan, paired: pairedPlan, repeated: repeatedPlan, survival: survivalPlan, explore: explorePlan };
 
   const views: StepView[] = [];
   const executed: StepView[] = [];
@@ -846,6 +850,62 @@ function multinomialPlan(c: Ctx): StepDef[] {
       c.state.final = {
         headline: sig.size ? L(`${sig.size} predictor(s) help to tell the categories apart (accuracy ${fm(m.accuracy, 2)} vs ${fm(c.state.mnBase as number, 2)} by guessing the commonest).`, `${sig.size} پیش‌بین به تشخیص رسته‌ها کمک می‌کنند (درستی ${fm(m.accuracy, 2)} در برابر ${fm(c.state.mnBase as number, 2)} با حدس رستهٔ رایج).`) : L('No predictor clearly tells the categories apart.', 'هیچ پیش‌بینی رسته‌ها را به‌روشنی از هم جدا نمی‌کند.'),
         bullets: [sig.size ? L(`Significant in at least one comparison: ${[...sig].join(', ')}.`, `دست‌کم در یک مقایسه معنادار: ${[...sig].join('، ')}.`) : L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.')],
+      };
+      return { status: 'ok', summary: c.state.final.headline };
+    },
+  };
+  return [fit, check, finish];
+}
+
+/** The outcome's distinct values from lowest to highest: numbers by value, known scales (low/medium/high…) by their order, else alphabetically. */
+function ordinalLevels(y: AVar): string[] {
+  const u = [...new Set(y.values.filter((v) => v !== null).map((v) => level(v)))];
+  if (u.length && u.every((v) => v.trim() !== '' && Number.isFinite(Number(v)))) return u.sort((a, b) => Number(a) - Number(b));
+  const m = matchPreset(u);
+  if (m) return u.sort((a, b) => (m.scores[a] ?? m.scores[a.trim()] ?? 0) - (m.scores[b] ?? m.scores[b.trim()] ?? 0));
+  return u.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+// ------------------------------------------------------------------ 4c. ordered categories (ordinal)
+
+function ordinalPlan(c: Ctx): StepDef[] {
+  const { L, alpha } = c;
+  const fit: StepDef = {
+    id: 'fit', title: L('Fit the ordinal model', 'برازش مدل ترتیبی'), why: L('One odds ratio per predictor: how much the odds of a higher category change.', 'برای هر پیش‌بین یک نسبت شانس: شانس رستهٔ بالاتر چقدر تغییر می‌کند.'),
+    run: () => {
+      const yv = cv(c, c.spec.outcome);
+      const idx = complete(c, [c.spec.outcome!, ...c.spec.predictors]);
+      const order = ordinalLevels(yv);
+      const labels = idx.map((i) => level(yv.values[i]));
+      const cols = designMatrix(c, c.spec.predictors, idx).filter((k) => k.name !== '(Intercept)');
+      if (!cols.length) return { status: 'fail', summary: L('No usable predictor.', 'پیش‌بین قابل‌استفاده‌ای نیست.'), stop: true };
+      const m = ordinalFit(labels.map((_, i) => cols.map((k) => k.v[i])), labels, order, cols.map((k) => k.name));
+      if ('error' in m) return { status: 'fail', summary: L(`The model could not be fitted (${m.error}).`, `مدل برازش نشد (${m.error}).`), stop: true };
+      c.state.ord = m;
+      const tbl: Out = { head: [L('Term', 'جمله'), 'OR', '95% CI', 'p'], rows: m.coefs.map((k) => [k.name, fm(k.ratio, 2), `[${fm(k.lo, 2)}, ${fm(k.hi, 2)}]`, fp(k.p)]) };
+      return { status: m.converged ? 'ok' : 'warn', summary: L(`${m.n} rows; order used: ${order.join(' < ')}.`, `${m.n} ردیف؛ ترتیب به‌کاررفته: ${order.join(' < ')}.`), tables: [tbl] };
+    },
+  };
+  const check: StepDef = {
+    id: 'check', title: L('Model quality', 'کیفیت مدل'), why: L('Compares the model with one that ignores all predictors.', 'مدل را با مدلی که همهٔ پیش‌بین‌ها را نادیده می‌گیرد مقایسه می‌کند.'),
+    run: () => {
+      const m = c.state.ord;
+      const lr = 2 * (m.logLik - m.nullLogLik);
+      const df = m.coefs.length;
+      const pv = chi2Sf(lr, df);
+      const tbl: Out = { head: [L('Check', 'بررسی'), L('Value', 'مقدار'), ''], rows: [[L('Likelihood-ratio χ²', 'χ² نسبت درست‌نمایی'), fm(lr, 2), `p ${fp(pv)}`], [L('McFadden pseudo-R²', 'شبه‌R² مک‌فادن'), fm(m.pseudoR2, 2), ''], ['AIC', fm(m.aic, 1), '']] };
+      return { status: pv < alpha ? 'ok' : 'warn', summary: pv < alpha ? L('The predictors together explain the ordering better than chance.', 'پیش‌بین‌ها روی هم ترتیب را بهتر از شانس توضیح می‌دهند.') : L('The predictors together do not clearly explain the ordering.', 'پیش‌بین‌ها روی هم ترتیب را به‌روشنی توضیح نمی‌دهند.'), tables: [tbl] };
+    },
+  };
+  const finish: StepDef = {
+    id: 'summary', title: L('Summary', 'جمع‌بندی'), why: L('Which predictors push the answer up or down.', 'کدام پیش‌بین‌ها پاسخ را بالا یا پایین می‌برند.'),
+    run: () => {
+      const m = c.state.ord;
+      const sig = m.coefs.filter((k: { p: number }) => k.p < alpha) as { name: string; ratio: number }[];
+      c.state.disagree = false;
+      c.state.final = {
+        headline: sig.length ? L(`${sig.length} predictor(s) shift the outcome up or down.`, `${sig.length} پیش‌بین پاسخ را بالا یا پایین می‌برند.`) : L('No predictor clearly shifts the outcome.', 'هیچ پیش‌بینی پاسخ را به‌روشنی جابه‌جا نمی‌کند.'),
+        bullets: sig.length ? sig.map((k) => k.ratio > 1 ? L(`Higher ${k.name} → higher categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های بالاتر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`) : L(`Higher ${k.name} → lower categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های پایین‌تر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`)) : [L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.')],
       };
       return { status: 'ok', summary: c.state.final.headline };
     },

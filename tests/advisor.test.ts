@@ -149,3 +149,17 @@ test('a three-category outcome with numeric predictors gets the multinomial plan
   assert.notEqual(r.verdict, 'cannot');
   assert.match(r.headline, /tell the categories apart|predictor/);
 });
+
+test('ordered categories: the ordinal option orders low < medium < high and fits a proportional-odds model', () => {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const x = Array.from({ length: 150 }, () => rnd() * 6);
+  const lv = x.map((v) => { const l = 0.8 * v - 2.4 + (rnd() + rnd() + rnd() - 1.5) * 2; return l < -0.8 ? 'low' : l < 0.9 ? 'medium' : 'high'; });
+  const t = mk(['hours', 'level'], ['real', 'text'], x.map((v, i) => [v, lv[i]]));
+  const r = analyze(t, { outcome: 'level', predictors: ['hours'], repeated: [], ordinal: true, lang: 'en' });
+  assert.equal(r.design, 'ordinal');
+  assert.notEqual(r.verdict, 'cannot');
+  assert.match(JSON.stringify(r), /low < medium < high/);
+  assert.match(r.headline, /predictor/);
+  assert.equal(analyze(t, { outcome: 'level', predictors: ['hours'], repeated: [], lang: 'en' }).design, 'multinomial');
+});
