@@ -1,3 +1,4 @@
+import { ruleProblem } from '../core/designRule';
 import { useMemo, useState } from 'react';
 import { useSx } from './sheet/sxText';
 import { Modal } from './ui';
@@ -31,7 +32,8 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
     return normalizeDesign(t);
   }, [table, pk, specs]);
   const issues = useMemo(() => auditTable(draft, tables.map((x) => (x.name === table.name ? draft : x))), [draft, tables, table.name]);
-  const badPattern = Object.values(specs).some((x) => x.pattern && !patternOf(x.pattern));
+  const badPattern = Object.values(specs).some((x) => x.pattern && !patternOf(x.pattern)) || table.columns.some((c, i) => !!specs[c.name]?.rule?.trim() && !!ruleProblem(draft, i, specs[c.name]!.rule!));
+  const ruleErr = sp.rule?.trim() ? ruleProblem(draft, sel, sp.rule) : null;
   const otherTables = tables.filter((x) => x.name !== table.name || true);
   const lookupCols = tables.find((x) => x.name === sp.lookup?.table)?.columns ?? [];
 
@@ -87,6 +89,9 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>
           </>}
+          <div className="field"><label className="label">{s('Validation rule (an expression; may use other columns, e.g. [End] >= [Start], >0, AND([Age]>=0,[Age]<=120))', 'قانون اعتبارسنجی (یک عبارت؛ می‌تواند ستون‌های دیگر را ببیند، مثل [پایان] >= [شروع] یا ‎>0‎ یا AND([سن]>=0,[سن]<=120))')}</label>
+            <input className="input" dir="auto" data-testid="design-rule" value={sp.rule ?? ''} onChange={(e) => set({ rule: e.target.value })} />
+            {ruleErr && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('The rule cannot be used', 'قانون قابل استفاده نیست')}: {ruleErr}</div>}</div>
           <div className="field"><label className="label">{s('Allowed values (one per line)', 'مقادیر مجاز (هر خط یکی)')}</label>
             <textarea className="input" rows={3} dir="auto" data-testid="design-list" value={(sp.list ?? []).join('\n')} onChange={(e) => { const l = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean); set({ list: l.length ? l : undefined }); }} /></div>
           <div className="row" style={{ gap: 8 }}>
