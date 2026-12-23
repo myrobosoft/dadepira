@@ -2,6 +2,7 @@
 // lookup into another table. The design lives on the columns (Column.spec) and on the table (Table.pk), so it is saved with
 // the project, follows renames and travels with shared projects.
 import { serialFromUtc, serialToJalali } from './numfmt';
+import { isIranNationalId } from './idCheck';
 import { coerce } from './typeDetect';
 import type { Cell, Column, Table } from './types';
 
@@ -16,6 +17,8 @@ export interface ColumnSpec {
   max?: number;
   minLen?: number;
   maxLen?: number;
+  /** Built-in check beyond the pattern (there is no worldwide national ID: one named rule per country). */
+  check?: 'ir-national-id';
   /** Regular expression the whole text must match. */
   pattern?: string;
   /** Allowed values (one per entry). */
@@ -33,12 +36,12 @@ export interface ColumnSpec {
 }
 
 export type DesignCode =
-  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'pk' | 'pkEmpty';
+  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'pk' | 'pkEmpty';
 export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string; /** a limit of a column marked "only warn" */ soft?: boolean }
 
 /** The problems that refuse a value (the "only warn" ones are left out). */
 export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !x.soft);
-const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list'];
+const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
 const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
@@ -46,11 +49,11 @@ const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase()
 export const hasDesign = (t: Table): boolean => !!t.pk?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
 
 /** Ready-made patterns for the table design dialog (the "input mask" of Access): pick one instead of writing a regular expression. */
-export interface PatternPreset { id: string; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
+export interface PatternPreset { id: string; check?: 'ir-national-id'; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
 export const PATTERN_PRESETS: PatternPreset[] = [
   { id: 'email', en: 'Email address', fa: 'نشانی ایمیل', pattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', msgEn: 'Enter a valid email address, like name@example.com.', msgFa: 'یک نشانی ایمیل معتبر وارد کنید، مثل name@example.com.', example: 'name@example.com' },
   { id: 'mobile-ir', en: 'Iranian mobile number', fa: 'شمارهٔ موبایل ایران', pattern: '09\\d{9}', msgEn: 'Mobile numbers look like 09121234567.', msgFa: 'شمارهٔ موبایل مثل 09121234567 است.', example: '09121234567' },
-  { id: 'national-id', en: 'Iranian national ID (10 digits)', fa: 'کد ملی (۱۰ رقم)', pattern: '\\d{10}', msgEn: 'A national ID has exactly 10 digits.', msgFa: 'کد ملی دقیقاً ۱۰ رقم است.', example: '0012345678' },
+  { id: 'national-id', check: 'ir-national-id', en: 'Iranian national ID (with check digit)', fa: 'کد ملی ایران (با رقم کنترل)', pattern: '\\d{10}', msgEn: 'Enter a valid Iranian national ID: 10 digits with a correct check digit.', msgFa: 'یک کد ملی معتبر ایران وارد کنید: ۱۰ رقم با رقم کنترل درست.', example: '0499370899' },
   { id: 'postal-ir', en: 'Iranian postal code (10 digits)', fa: 'کد پستی (۱۰ رقم)', pattern: '\\d{10}', msgEn: 'A postal code has exactly 10 digits.', msgFa: 'کد پستی دقیقاً ۱۰ رقم است.', example: '1234567890' },
   { id: 'phone', en: 'Phone number (digits, + - space)', fa: 'شمارهٔ تلفن (رقم، + - فاصله)', pattern: '\\+?[0-9][0-9\\- ]{4,18}[0-9]', msgEn: 'Use digits, and + - or spaces between them.', msgFa: 'رقم بنویسید؛ + - یا فاصله بین آن‌ها مجاز است.', example: '+98 21 1234 5678' },
   { id: 'url', en: 'Web address', fa: 'نشانی وب', pattern: 'https?://[^\\s/$.?#][^\\s]*', msgEn: 'A web address starts with http:// or https://.', msgFa: 'نشانی وب با http:// یا https:// شروع می‌شود.', example: 'https://example.com' },
@@ -59,8 +62,8 @@ export const PATTERN_PRESETS: PatternPreset[] = [
   { id: 'letters', en: 'Letters and spaces only', fa: 'فقط حروف و فاصله', pattern: '[A-Za-z\\u0600-\\u06FF ]+', msgEn: 'Letters and spaces only.', msgFa: 'فقط حروف و فاصله.', example: 'Ali Reza' },
 ];
 
-/** The preset whose pattern is the one given (to show it as selected). */
-export const presetOf = (pattern: string | undefined): PatternPreset | undefined => PATTERN_PRESETS.find((x) => x.pattern === pattern);
+/** The preset matching the pattern (and built-in check) of a column, to show it as selected. */
+export const presetOf = (pattern: string | undefined, check?: string): PatternPreset | undefined => PATTERN_PRESETS.find((x) => x.pattern === pattern && (x.check ?? '') === (check ?? ''));
 
 /** The text of the pattern that a user typed, or null when it is not a valid expression. */
 export function patternOf(src: string): RegExp | null {
@@ -131,6 +134,7 @@ export function checkValue(t: Table, col: number, value: Cell, row: number | nul
   if (s.minLen !== undefined && txt.length < s.minLen) err('minLen', s.minLen);
   if (s.maxLen !== undefined && txt.length > s.maxLen) err('maxLen', s.maxLen);
   if (s.pattern) { const re = patternOf(s.pattern); if (re && !re.test(txt)) err('pattern', s.pattern); }
+  if (s.check === 'ir-national-id' && !isIranNationalId(typeof value === 'number' ? String(Math.trunc(value)).padStart(10, '0') : txt)) err('check', s.check);
   if (s.list?.length && !s.list.some((x) => key(x) === key(value))) err('list', s.list.join(', '));
   if (s.lookup) {
     const lt = tables.find((x) => x.name === s.lookup!.table);
@@ -185,6 +189,7 @@ export function describeError(t: Table, e: DesignError, fa: boolean): string {
     case 'maxLen': return L(`"${n}" allows at most ${e.arg} characters.`, `«${n}» حداکثر ${e.arg} نویسه می‌پذیرد.`);
     case 'pattern': return L(`"${n}" does not match the required pattern ${e.arg}.`, `«${n}» با الگوی لازم ${e.arg} نمی‌خواند.`);
     case 'list': return L(`"${n}" must be one of: ${e.arg}.`, `«${n}» باید یکی از این‌ها باشد: ${e.arg}.`);
+    case 'check': return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
     case 'lookup': return L(`"${n}" must exist in ${e.arg}.`, `«${n}» باید در ${e.arg} وجود داشته باشد.`);
     case 'pk': return L(`The primary key (${t.pk?.join(', ')}) already exists in another row.`, `کلید اصلی (${t.pk?.join('، ')}) در سطر دیگری هست.`);
     case 'pkEmpty': return L(`"${n}" is part of the primary key and cannot be empty.`, `«${n}» جزو کلید اصلی است و نباید خالی باشد.`);

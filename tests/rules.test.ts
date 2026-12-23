@@ -108,3 +108,14 @@ test('validation: list (typed and range), numbers, length, custom, blanks', () =
   assert.equal(dvAt([base], 3, 5)?.id, 'd');
   assert.equal(dvAt([base], 3, 4), undefined);
 });
+
+test('validation: a custom formula is relative to the first cell of the range (Excel behaviour)', () => {
+  const sh = sheetWith([[1, 'x'], [2, 'y'], [3, 'z']]);
+  const wb = new Workbook([sh]);
+  const host = { range: () => [], evalAt: (f: string, r: number, c: number) => wb.evalAt(0, f, r, c) };
+  // rule for B1:B3: the cell to the left must be odd. The formula is written for B1 and shifts down with the cell.
+  const rule: DvRule = { id: 'c', rect: rect(0, 1, 2, 1), kind: 'custom', op: 'between', a: '=ISODD(A1)', b: '', list: '', blank: true, alert: 'stop', msg: '' };
+  assert.equal(validateInput(rule, 'q', host, 0, 1), null, 'B1: A1 = 1 is odd');
+  assert.notEqual(validateInput(rule, 'q', host, 1, 1), null, 'B2: A2 = 2 is even');
+  assert.equal(validateInput(rule, 'q', host, 2, 1), null, 'B3: A3 = 3 is odd');
+});

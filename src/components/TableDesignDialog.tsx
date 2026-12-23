@@ -78,10 +78,11 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
               <input className="input" type="number" placeholder={s('Max length', 'حداکثر طول')} data-testid="design-maxlen" value={sp.maxLen ?? ''} onChange={(e) => set({ maxLen: num(e.target.value) })} />
             </div>
             <div className="field"><label className="label">{s('Ready-made format', 'قالب آماده')}</label>
-              <select className="input" data-testid="design-preset" value={presetOf(sp.pattern)?.id ?? ''} onChange={(e) => { const x = PATTERN_PRESETS.find((q) => q.id === e.target.value); if (x) set({ pattern: x.pattern, message: sp.message || s(x.msgEn, x.msgFa) }); else set({ pattern: undefined }); }}>
+              <select className="input" data-testid="design-preset" value={presetOf(sp.pattern, sp.check)?.id ?? ''} onChange={(e) => { const x = PATTERN_PRESETS.find((q) => q.id === e.target.value); if (x) set({ pattern: x.pattern, check: x.check, message: sp.message || s(x.msgEn, x.msgFa) }); else set({ pattern: undefined, check: undefined }); }}>
                 <option value="">{s('— none / write my own below —', '— هیچ / خودم در پایین می‌نویسم —')}</option>
                 {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
               </select></div>
+            {chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
             <div className="field"><label className="label">{s('Pattern (regular expression, whole text)', 'الگو (عبارت منظم، کل متن)')}</label>
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>

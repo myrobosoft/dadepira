@@ -239,8 +239,10 @@ export function SheetApp() {
     return makeCf(sh.cf, { get: (r, c) => wb.get(si, r, c), evalAt: (f, r, c) => wb.evalAt(si, f, r, c) }, u.rows, u.cols);
   }, [sh, wb, si]);
   /** list sources and custom rules read the workbook as it is now */
-  const dvHost = () => {
+  const dvHost = (pending?: { r: number; c: number; raw: string }) => {
     const st = S.current;
+    // a custom rule must see the value being typed (as in Excel), so it is evaluated on a copy of the workbook that already holds it
+    const evalWb = pending ? new Workbook(st.sheets.map((x) => (x.id === st.sh.id ? setCells(x, [pending]) : x))) : st.wb;
     return {
       range: (name: string | null, rc: Rect) => {
         const i = name === null ? st.si : st.wb.sheets.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -249,7 +251,7 @@ export function SheetApp() {
         for (let r = rc.r1; r <= Math.min(rc.r2, rc.r1 + 5000); r++) for (let c = rc.c1; c <= rc.c2; c++) out.push(st.wb.get(i, r, c));
         return out;
       },
-      evalAt: (f: string, r: number, c: number) => st.wb.evalAt(st.si, f, r, c),
+      evalAt: (f: string, r: number, c: number) => evalWb.evalAt(st.si, f, r, c),
     };
   };
 
@@ -507,7 +509,7 @@ export function SheetApp() {
       }
       const rule = dvAt(st.sh.dv, ed.r, ed.c);
       if (rule && !(text.length > 1 && text[0] === '=') && text !== getEditRaw(st.sh, ed.r, ed.c)) {
-        const bad = validateInput(rule, text.trim(), dvHost(), ed.r, ed.c);
+        const bad = validateInput(rule, text.trim(), dvHost(rule.kind === 'custom' ? { r: ed.r, c: ed.c, raw: text } : undefined), ed.r, ed.c);
         if (bad) {
           if (rule.alert === 'stop') {
             toast('error', `${s('Not allowed', 'مجاز نیست')}: ${bad}`);

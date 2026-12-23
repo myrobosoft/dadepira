@@ -1,5 +1,6 @@
 // Fourth batch: functions that talk to the internet (WEBSERVICE, FILTERXML, TRANSLATE, STOCKHISTORY), plus DETECTLANGUAGE,
 // EUROCONVERT, INFO and BAHTTEXT. Registered after formulaExtra4.
+import { isIranNationalId } from './idCheck';
 import type { Res, Val } from './formula';
 import type { H } from './formulaExtra';
 import { onlineOn, onlineText } from './online';
@@ -83,6 +84,14 @@ export function installExtra5(F: Reg, h: H): void {
     if (!/^https?:\/\//i.test(u)) throw E.value();
     if (!onlineOn()) { if (a.length > 1 && scalar(a[1]) !== null) return toStr(scalar(a[1])); throw new XlError('#OFFLINE!'); }
     return u;
+  });
+  // IRNATIONALID(code): TRUE when the text is a valid Iranian national ID (10 digits, check digit correct). Persian digits are accepted.
+  // A number loses leading zeros, so for IDs that start with 0 keep the column as text (or use the zero-padded text).
+  def('IRNATIONALID', 1, 1, (a) => {
+    const v = scalar(a[0]);
+    if (v === null || v === '') return false;
+    if (typeof v === 'number') return isIranNationalId(String(Math.trunc(v)).padStart(10, '0'));
+    return isIranNationalId(toStr(v));
   });
   def('FILTERXML', 2, 2, (a) => {
     const xml = toStr(scalar(a[0])), xp = toStr(scalar(a[1]));

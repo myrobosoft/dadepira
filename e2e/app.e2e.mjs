@@ -283,6 +283,37 @@ t('sheets: IMAGE shows an embedded picture, and a web picture shows its alt text
   assert.equal((await page.locator('.sx-cell[data-r="2"][data-c="0"]').innerText()).trim(), 'Logo');
 });
 
+t('sheets: Data validation has a ready-made Iranian national ID check that refuses a wrong ID', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /sheets|برگه/i);
+  await page.locator('[data-testid="sx-empty-new"]').click();
+  const cell = (r, c) => page.locator(`.sx-cell[data-r="${r}"][data-c="${c}"]`);
+  await cell(0, 0).waitFor();
+  await cell(0, 0).click();
+  await openTab(page, 'sx-data');
+  const dvBtn = page.getByRole('button', { name: /Data validation|اعتبارسنجی/ }).first();
+  if (!(await dvBtn.isVisible().catch(() => false))) await page.getByRole('button', { name: /^(Data tools|ابزار داده)/ }).first().click();
+  await dvBtn.click();
+  await page.locator('[data-testid="dv-kind"]').selectOption('custom');
+  await page.locator('[data-testid="dv-preset"]').selectOption('ir-id');
+  assert.match(await page.locator('[data-testid="dv-a"]').inputValue(), /IRNATIONALID\(A1\)/);
+  await page.locator('[data-testid="dv-ok"]').click();
+  await cell(0, 0).click();
+  await page.keyboard.type('0499370898');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('textarea.sx-editor').count(), 1, 'a wrong check digit is refused: the editor stays open');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('textarea.sx-editor').count(), 0);
+  assert.equal((await cell(0, 0).innerText()).trim(), '', 'nothing was stored');
+  await cell(0, 0).click();
+  await page.keyboard.type('0499370899');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  assert.match((await cell(0, 0).innerText()).trim(), /0499370899|499370899/);
+});
+
 t('sheets: Data ▸ From the web asks before turning the internet on, then imports a CSV address into a new sheet', async (page) => {
   await page.route('https://example.com/data.csv', (route) => route.fulfill({ status: 200, contentType: 'text/csv', headers: { 'access-control-allow-origin': '*' }, body: 'name,n\nx,1\ny,2\n' }));
   await openApp(page, app.url);

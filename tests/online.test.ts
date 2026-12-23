@@ -111,3 +111,12 @@ test('web CSV address: Google Sheets links become export links, other https addr
   setOnlineFetch(null);
   forceOnline(null);
 });
+
+test('IRNATIONALID: valid Iranian national IDs only; a number gets its leading zero back; empty is FALSE', () => {
+  assert.equal(val('=IRNATIONALID("0499370899")'), true);
+  assert.equal(val('=IRNATIONALID(499370899)'), true);
+  assert.equal(val('=IRNATIONALID("۰۴۹۹۳۷۰۸۹۹")'), true);
+  assert.equal(val('=IRNATIONALID("0499370898")'), false);
+  assert.equal(val('=IRNATIONALID("1111111111")'), false);
+  assert.equal(val('=IRNATIONALID("")'), false);
+});

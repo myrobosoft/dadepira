@@ -430,7 +430,7 @@ export function validateInput(rule: DvRule, raw: string, host: DvHost, r: number
     }
     case 'custom': {
       if (!rule.a.trim()) return null;
-      const x = host.evalAt(rule.a, r, c);
+      const x = host.evalAt(shiftFormula(rule.a.trim().startsWith('=') ? rule.a.trim() : '=' + rule.a.trim(), r - rule.rect.r1, c - rule.rect.c1), r, c);
       return x === true || (typeof x === 'number' && x !== 0) ? null : fail || 'Not allowed';
     }
     default: {

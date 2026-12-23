@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { parseRangeText } from '../../core/a1';
+import { cellName, parseRangeText } from '../../core/a1';
 import type { Rect } from '../../core/a1';
 import { uid } from '../../core/ids';
 import { CF_OPS, DV_KINDS, DV_OPS, ICON_SETS, defaultIconThresholds, describeCf, iconSetOf, rectLabel } from '../../core/sheetRules';
@@ -322,6 +322,14 @@ const OP_LABEL: Record<DvOp, [string, string]> = {
   le: ['less or equal', 'کوچک‌تر یا مساوی'],
 };
 
+/** Ready-made custom rules. `at` is the first cell of the range (the formula is relative to it). There is no worldwide national ID: each country gets its own named rule. */
+const DV_PRESETS: { id: string; en: string; fa: string; msgEn: string; msgFa: string; formula: (at: string) => string }[] = [
+  { id: 'ir-id', en: 'Iranian national ID (check digit)', fa: 'کد ملی ایران (با رقم کنترل)', msgEn: 'Enter a valid Iranian national ID.', msgFa: 'یک کد ملی معتبر ایران وارد کنید.', formula: (c) => `=IRNATIONALID(${c})` },
+  { id: 'ir-mobile', en: 'Iranian mobile number (09…)', fa: 'موبایل ایران (09…)', msgEn: 'Mobile numbers look like 09121234567.', msgFa: 'شمارهٔ موبایل مثل 09121234567 است.', formula: (c) => `=AND(LEN(${c})=11,LEFT(${c},2)="09",ISNUMBER(VALUE(${c})))` },
+  { id: 'email', en: 'Email address', fa: 'نشانی ایمیل', msgEn: 'Enter a valid email address.', msgFa: 'یک نشانی ایمیل معتبر وارد کنید.', formula: (c) => `=AND(ISNUMBER(FIND("@",${c})),ISNUMBER(FIND(".",${c},FIND("@",${c}))),ISERROR(FIND(" ",${c})),FIND("@",${c})>1)` },
+  { id: 'unique', en: 'No duplicates in the range', fa: 'بدون تکرار در محدوده', msgEn: 'This value is already used.', msgFa: 'این مقدار قبلاً استفاده شده است.', formula: (c) => `=COUNTIF($${c.replace(/[0-9]+/, '')}:$${c.replace(/[0-9]+/, '')},${c})=1` },
+];
+
 export function DvDialog({ rules, sel, rows, cols, onClose, onApply }: { rules: DvRule[]; sel: Rect; rows: number; cols: number; onClose: () => void; onApply: (r: DvRule[]) => void }) {
   const s = useSx();
   const existing = rules.find((r) => r.rect.r1 <= sel.r1 && r.rect.r2 >= sel.r2 && r.rect.c1 <= sel.c1 && r.rect.c2 >= sel.c2);
@@ -382,6 +390,14 @@ export function DvDialog({ rules, sel, rows, cols, onClose, onApply }: { rules: 
               </div>
             </div>
           </>
+        )}
+        {kind === 'custom' && (
+          <label className="field wide"><span className="label">{s('Ready-made check (fills the formula and message below)', 'بررسی آماده (فرمول و پیام را پر می‌کند)')}</span>
+            <select className="select" data-testid="dv-preset" value="" onChange={(e) => { const x = DV_PRESETS.find((q) => q.id === e.target.value); if (!x) return; const first = parseRangeText(range.trim(), rows, cols) ?? sel; setA(x.formula(cellName(first.r1, first.c1))); if (!msg.trim()) setMsg(s(x.msgEn, x.msgFa)); }}>
+              <option value="">{s('— choose —', '— انتخاب —')}</option>
+              {DV_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)}</option>)}
+            </select>
+          </label>
         )}
         {kind === 'custom' && (
           <label className="field wide"><span className="label">{s('Formula that must be TRUE (relative to the first cell), e.g. =COUNTIF($A:$A,A2)=1', 'فرمولی که باید TRUE شود (نسبت به اولین سلول)، مثل =COUNTIF($A:$A,A2)=1')}</span>
