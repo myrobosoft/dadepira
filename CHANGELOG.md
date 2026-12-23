@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+- 
+
+## 0.7.0 (2026-12-23)
 - Fix (Sheets): a **custom Data validation formula** now sees the value being typed (it used to look at the old cell content) and its relative references shift down the range, like Excel.
 - **Iranian national ID (کد ملی) with its check digit**: new sheet function `IRNATIONALID(code)`, a “Check digit” option in table design (the ready-made format is now “Iranian national ID”), and ready-made checks in the sheet’s Data validation (national ID, mobile, email, no duplicates). Persian digits are accepted. Note: there is no worldwide national-ID format; other countries will each get their own named rule.
 - Table design: **ready-made formats** (like Access input masks) for text columns: email, Iranian mobile number, national ID, postal code, phone, web address, IPv4, digits only, letters only. Pick one and the pattern and a friendly message are filled in; you can still edit them.
