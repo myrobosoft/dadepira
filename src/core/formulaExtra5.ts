@@ -1,6 +1,6 @@
 // Fourth batch: functions that talk to the internet (WEBSERVICE, FILTERXML, TRANSLATE, STOCKHISTORY), plus DETECTLANGUAGE,
 // EUROCONVERT, INFO and BAHTTEXT. Registered after formulaExtra4.
-import { isIranNationalId } from './idCheck';
+import { checkId, isIranNationalId } from './idCheck';
 import type { Res, Val } from './formula';
 import type { H } from './formulaExtra';
 import { onlineOn, onlineText } from './online';
@@ -93,6 +93,13 @@ export function installExtra5(F: Reg, h: H): void {
     if (typeof v === 'number') return isIranNationalId(String(Math.trunc(v)).padStart(10, '0'));
     return isIranNationalId(toStr(v));
   });
+  // TRKIMLIK(code) / USSSN(code): the same kind of check for the Turkish ID number and the US Social Security number.
+  for (const [name, code] of [['TRKIMLIK', 'tr-kimlik'], ['USSSN', 'us-ssn']] as const) {
+    def(name, 1, 1, (a) => {
+      const v = scalar(a[0]);
+      return v === null || v === '' ? false : checkId(code, typeof v === 'number' ? v : toStr(v));
+    });
+  }
   def('FILTERXML', 2, 2, (a) => {
     const xml = toStr(scalar(a[0])), xp = toStr(scalar(a[1]));
     if (typeof DOMParser === 'undefined') throw E.value();

@@ -84,7 +84,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
                 <option value="">{s('— none / write my own below —', '— هیچ / خودم در پایین می‌نویسم —')}</option>
                 {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
               </select></div>
-            {chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
+            {(!sp.check || sp.check === 'ir-national-id') && chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
             <div className="field"><label className="label">{s('Pattern (regular expression, whole text)', 'الگو (عبارت منظم، کل متن)')}</label>
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>

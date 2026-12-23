@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isIranNationalId } from '../src/core/idCheck';
+import { isIranNationalId, isTurkeyKimlik, isUsSsn } from '../src/core/idCheck';
 import { PATTERN_PRESETS, checkValue, patternOf, presetOf } from '../src/core/tableDesign';
 import type { Table } from '../src/core/types';
 
 const GOOD: Record<string, string[]> = {
-  email: ['name@example.com', 'a.b+c@mail.co.ir'], 'mobile-ir': ['09121234567'], 'national-id': ['0499370899'], 'postal-ir': ['1234567890'],
+  email: ['name@example.com', 'a.b+c@mail.co.ir'], 'mobile-ir': ['09121234567'], 'national-id': ['0499370899'], 'tr-kimlik': ['10000000146'], 'us-ssn': ['123-45-6789', '123456789'], 'postal-ir': ['1234567890'],
   phone: ['+98 21 1234 5678', '021-12345678', '09121234567'], url: ['https://example.com', 'http://a.b/c?d=1'], ipv4: ['192.168.1.10', '0.0.0.0', '255.255.255.255'],
   digits: ['0', '12345'], letters: ['Ali Reza', 'علی رضا'],
 };
 const BAD: Record<string, string[]> = {
-  email: ['name@', 'a b@c.com', 'x@y'], 'mobile-ir': ['9121234567', '0912123456', '091212345678'], 'national-id': ['123456789', '12345678901', '00123456ab'], 'postal-ir': ['12345'],
+  email: ['name@', 'a b@c.com', 'x@y'], 'mobile-ir': ['9121234567', '0912123456', '091212345678'], 'tr-kimlik': ['01000000146', '1000000014'], 'us-ssn': ['12-345-6789', '123-45-678'], 'national-id': ['123456789', '12345678901', '00123456ab'], 'postal-ir': ['12345'],
   phone: ['abc', '1'], url: ['example.com', 'ftp://x.y'], ipv4: ['256.1.1.1', '1.2.3', '1.2.3.4.5'], digits: ['12a', ''], letters: ['Ali1', ''],
 };
 
@@ -67,4 +67,28 @@ test('table design: the national-ID check refuses wrong IDs, accepts right ones 
   const n: Table = { name: 'p', columns: [{ name: 'id', type: 'integer', spec: { check: 'ir-national-id' } }], rows: [] };
   assert.equal(checkValue(n, 0, 499370899, null).length, 0, 'integer column: leading zero restored');
   assert.equal(checkValue(n, 0, 499370898, null)[0].code, 'check');
+});
+
+test('Turkish ID number: check digits, first digit, Persian digits', () => {
+  assert.ok(isTurkeyKimlik('10000000146'));
+  assert.ok(isTurkeyKimlik('۱۰۰۰۰۰۰۰۱۴۶'));
+  assert.ok(!isTurkeyKimlik('10000000147'), 'wrong last digit');
+  assert.ok(!isTurkeyKimlik('10000000156'), 'wrong tenth digit');
+  assert.ok(!isTurkeyKimlik('01000000146'), 'starts with 0');
+  assert.ok(!isTurkeyKimlik('1000000014'), 'too short');
+});
+
+test('US SSN: structure rules, with or without dashes', () => {
+  for (const ok of ['123-45-6789', '123456789', '001-01-0001', '899-99-9999']) assert.ok(isUsSsn(ok), ok);
+  for (const bad of ['000-12-3456', '666-12-3456', '900-12-3456', '987-65-4321', '123-00-4567', '123-45-0000', '12345678', '123-456-789']) assert.ok(!isUsSsn(bad), bad);
+});
+
+test('table design: the Turkish and US checks work, a number gets its leading zeros back', () => {
+  const mk = (check: 'tr-kimlik' | 'us-ssn'): Table => ({ id: 't', name: 'T', columns: [{ name: 'ID', type: 'text', spec: { check } }], rows: [] } as unknown as Table);
+  const errs = (check: 'tr-kimlik' | 'us-ssn', v: string | number) => checkValue(mk(check), 0, v, null, [], [], null).filter((e) => e.code === 'check').length;
+  assert.equal(errs('tr-kimlik', '10000000146'), 0);
+  assert.equal(errs('tr-kimlik', '10000000147'), 1);
+  assert.equal(errs('us-ssn', '123-45-6789'), 0);
+  assert.equal(errs('us-ssn', 1234567), 0, 'a number gets its zeros back: 001234567 = 001-23-4567');
+  assert.equal(errs('us-ssn', 0), 1, 'zero is 000000000');
 });
