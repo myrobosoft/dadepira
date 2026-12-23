@@ -405,3 +405,98 @@ export function ordinalFit(X: Matrix, labels: string[], ordered: string[], names
     n, logLik: ll, nullLogLik, aic: -2 * ll + 2 * q, pseudoR2: 1 - ll / nullLogLik, iterations: it, converged,
   };
 }
+
+// ---------------------------------------------------------------- negative-binomial regression (overdispersed counts)
+
+export interface NbResult {
+  coefs: Coef[];
+  /** size parameter θ: variance = μ + μ²/θ. Large θ means "like Poisson". */
+  theta: number;
+  n: number;
+  logLik: number;
+  /** AIC counts θ as a parameter */
+  aic: number;
+  /** log-likelihood and AIC of the plain Poisson model on the same data, to compare */
+  poissonLogLik: number;
+  poissonAic: number;
+  /** the data is not more spread than Poisson: θ ran to its upper limit */
+  poissonLike: boolean;
+  iterations: number;
+  converged: boolean;
+}
+
+const nbLogLik = (y: number[], mu: number[], th: number): number => {
+  let s = 0;
+  for (let i = 0; i < y.length; i++) {
+    s += lgamma(y[i] + th) - lgamma(th) - lgamma(y[i] + 1) + th * Math.log(th / (th + mu[i])) + (y[i] > 0 ? y[i] * Math.log(mu[i] / (th + mu[i])) : 0);
+  }
+  return s;
+};
+
+/** Negative-binomial (NB2, log link) by alternating IRLS for the coefficients and a 1-D search for θ; standard errors with θ fixed (as R's glm.nb). */
+export function nbFit(X: Matrix, y: number[], o: { names?: string[]; maxIter?: number } = {}): NbResult | { error: string } {
+  const n = y.length;
+  if (n === 0 || X.length !== n) return { error: 'empty' };
+  if (y.some((v) => v < 0 || !Number.isInteger(v) || !Number.isFinite(v))) return { error: 'counts must be whole numbers, zero or more' };
+  const A = X.map((r) => [1, ...r]);
+  const p = A[0].length;
+  if (n <= p) return { error: 'too few rows' };
+  const pois = glmFit(X, y, { family: 'poisson', names: o.names });
+  if ('error' in pois) return { error: pois.error };
+  const LO = Math.log(1e-3), HI = Math.log(1e6);
+  let mu = pois.fitted.map((v) => Math.max(v, 1e-8));
+  let beta = pois.coefs.map((c) => c.est);
+  let th = 1;
+  const bestTheta = (m: number[]): number => {
+    let a = LO, b = HI;
+    const g = (1 + Math.sqrt(5)) / 2;
+    let c = b - (b - a) / g, d = a + (b - a) / g;
+    let fc = nbLogLik(y, m, Math.exp(c)), fd = nbLogLik(y, m, Math.exp(d));
+    for (let i = 0; i < 90; i++) {
+      if (fc > fd) { b = d; d = c; fd = fc; c = b - (b - a) / g; fc = nbLogLik(y, m, Math.exp(c)); }
+      else { a = c; c = d; fc = fd; d = a + (b - a) / g; fd = nbLogLik(y, m, Math.exp(d)); }
+    }
+    const t = Math.exp((a + b) / 2);
+    // the likelihood may still rise at the upper limit: then the counts are Poisson-like
+    return nbLogLik(y, m, Math.exp(HI)) >= nbLogLik(y, m, t) - 1e-9 ? Math.exp(HI) : t;
+  };
+  th = bestTheta(mu);
+  let ll = nbLogLik(y, mu, th);
+  const maxIter = o.maxIter ?? 100;
+  let converged = false;
+  let it = 0;
+  let cov: Matrix | null = null;
+  for (it = 1; it <= maxIter; it++) {
+    const eta = A.map((r) => r.reduce((s, v, j) => s + v * beta[j], 0));
+    const w = mu.map((m) => m / (1 + m / th));
+    const z = eta.map((e, i) => e + (y[i] - mu[i]) / mu[i]);
+    const XtWX: Matrix = Array.from({ length: p }, () => new Array(p).fill(0));
+    const XtWz: number[] = new Array(p).fill(0);
+    for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) { XtWz[a] += A[i][a] * w[i] * z[i]; for (let b = a; b < p; b++) XtWX[a][b] += A[i][a] * w[i] * A[i][b]; }
+    for (let a = 0; a < p; a++) for (let b = 0; b < a; b++) XtWX[a][b] = XtWX[b][a];
+    const inv = invert(XtWX);
+    if (!inv) return { error: 'singular' };
+    cov = inv;
+    beta = inv.map((row) => row.reduce((s, v, j) => s + v * XtWz[j], 0));
+    mu = A.map((r) => Math.max(Math.exp(Math.min(r.reduce((s, v, j) => s + v * beta[j], 0), 700)), 1e-8));
+    th = bestTheta(mu);
+    const nll = nbLogLik(y, mu, th);
+    if (!Number.isFinite(nll)) return { error: 'diverged' };
+    const done = Math.abs(nll - ll) < 1e-10 * (Math.abs(nll) + 1);
+    ll = nll;
+    if (done) { converged = true; break; }
+  }
+  // covariance at the final estimates (θ fixed)
+  const wF = mu.map((m) => m / (1 + m / th));
+  const info: Matrix = Array.from({ length: p }, () => new Array(p).fill(0));
+  for (let i = 0; i < n; i++) for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) info[a][b] += A[i][a] * wF[i] * A[i][b];
+  cov = invert(info) ?? cov;
+  if (!cov) return { error: 'singular' };
+  const nm = ['(Intercept)', ...(o.names ?? X[0].map((_, j) => `x${j + 1}`))];
+  const coefs: Coef[] = beta.map((est, j) => {
+    const se = Math.sqrt(Math.max(cov![j][j], 0));
+    const zz = est / se;
+    return { name: nm[j], est, se, z: zz, p: normalP2(zz), ratio: Math.exp(est), lo: Math.exp(est - 1.959963984540054 * se), hi: Math.exp(est + 1.959963984540054 * se) };
+  });
+  return { coefs, theta: th, n, logLik: ll, aic: -2 * ll + 2 * (p + 1), poissonLogLik: pois.logLik, poissonAic: pois.aic, poissonLike: th >= Math.exp(HI) * 0.999, iterations: it, converged };
+}

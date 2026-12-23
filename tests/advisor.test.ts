@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, analyzeSteps, suggestSpecs, tableVars } from '../src/core/advisor';
@@ -162,4 +163,21 @@ test('ordered categories: the ordinal option orders low < medium < high and fits
   assert.match(JSON.stringify(r), /low < medium < high/);
   assert.match(r.headline, /predictor/);
   assert.equal(analyze(t, { outcome: 'level', predictors: ['hours'], repeated: [], lang: 'en' }).design, 'multinomial');
+});
+
+test('very spread counts: the Poisson plan adds a negative-binomial step and uses it when it fits clearly better; Poisson-like counts skip it', () => {
+  const o = JSON.parse(readFileSync(new URL('./fixtures/nbinom.json', import.meta.url), 'utf8'));
+  const t = mk(['a', 'b', 'events'], ['real', 'real', 'integer'], o.X.map((r: number[], i: number) => [r[0], r[1], o.y[i]]));
+  const r = analyze(t, { outcome: 'events', predictors: ['a', 'b'], repeated: [], counts: true, lang: 'en' });
+  assert.equal(r.design, 'poisson');
+  const txt = JSON.stringify(r);
+  assert.match(txt, /Negative-binomial model/);
+  assert.match(txt, /Fits clearly better than Poisson/);
+  assert.match(r.headline, /predictor/);
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const pois = (lam: number): number => { const L0 = Math.exp(-lam); let k = 0, p = 1; do { k++; p *= rnd(); } while (p > L0); return k - 1; };
+  const x = Array.from({ length: 150 }, (_, i) => (i % 15) / 5);
+  const plain = analyze(mk(['dose', 'events'], ['real', 'integer'], x.map((v) => [v, pois(Math.exp(0.2 + 0.5 * v))])), { outcome: 'events', predictors: ['dose'], repeated: [], counts: true, lang: 'en' });
+  assert.match(JSON.stringify(plain), /Not needed: the counts are not more spread/);
 });

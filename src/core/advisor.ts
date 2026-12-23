@@ -7,7 +7,7 @@
 // The core is a generator: each `yield` is one event (plan / step finished / roadmap revised), so the screen can
 // either drain it (automatic) or advance it one step at a time (guided).
 import { S, T, P } from '../vendor/analystCore';
-import { chi2Sf, glmFit, multinomialFit, normalP2, ordinalFit } from './statsModels';
+import { chi2Sf, glmFit, multinomialFit, nbFit, normalP2, ordinalFit } from './statsModels';
 import { matchPreset } from './survey';
 import type { Table } from './types';
 import type { ChartData } from './anChart';
@@ -791,12 +791,37 @@ function poissonPlan(c: Ctx): StepDef[] {
       return out;
     },
   };
+  const nbStep: StepDef = {
+    id: 'nb', title: L('Negative-binomial model (for very spread counts)', 'مدل دوجمله‌ای منفی (برای شمارش‌های بسیار پراکنده)'), why: L('A model made for counts that vary more than Poisson allows. If it fits clearly better (lower AIC), its rate ratios and p-values are used.', 'مدلی برای شمارش‌هایی که بیش از حد پواسون پراکنده‌اند. اگر به‌روشنی بهتر برازش شود (AIC کمتر)، نسبت‌های نرخ و p همین مدل به کار می‌رود.'),
+    run: () => {
+      const m = c.state.glm;
+      c.state.nb = undefined;
+      if (m.dispersion <= 1.5) return { status: 'ok', summary: L('Not needed: the counts are not more spread than a Poisson model allows.', 'لازم نیست: شمارش‌ها بیش از حد مدل پواسون پراکنده نیستند.') };
+      const cols = c.state.gcols as { name: string; v: number[] }[];
+      const yv = cv(c, c.spec.outcome);
+      const idx = complete(c, [c.spec.outcome!, ...c.spec.predictors]);
+      const y = idx.map((i) => yv.values[i] as number);
+      const nb = nbFit(y.map((_, i) => cols.map((k) => k.v[i])), y, { names: cols.map((k) => k.name) });
+      if ('error' in nb) return { status: 'warn', summary: L(`The negative-binomial model could not be fitted (${nb.error}); the scaled Poisson result is kept.`, `مدل دوجمله‌ای منفی برازش نشد (${nb.error})؛ نتیجهٔ پواسونِ مقیاس‌شده می‌ماند.`) };
+      const better = nb.aic < nb.poissonAic - 2;
+      if (better) c.state.nb = nb;
+      const tbl: Out = { head: [L('Term', 'جمله'), L('Rate ratio', 'نسبت نرخ'), '95% CI', 'p'], rows: nb.coefs.slice(1).map((k) => [k.name, fm(k.ratio, 2), `[${fm(k.lo, 2)}, ${fm(k.hi, 2)}]`, fp(k.p)]) };
+      return {
+        status: nb.converged && better ? 'ok' : 'warn',
+        summary: better
+          ? L(`Fits clearly better than Poisson (AIC ${fm(nb.aic, 1)} vs ${fm(nb.poissonAic, 1)}); θ = ${fm(nb.theta, 2)} (smaller = more spread). These rate ratios are used.`, `به‌روشنی بهتر از پواسون برازش می‌شود (AIC ${fm(nb.aic, 1)} در برابر ${fm(nb.poissonAic, 1)})؛ θ = ${fm(nb.theta, 2)} (کوچک‌تر = پراکنده‌تر). همین نسبت‌های نرخ به کار می‌روند.`)
+          : L(`Not clearly better than Poisson (AIC ${fm(nb.aic, 1)} vs ${fm(nb.poissonAic, 1)}); the scaled Poisson result is kept.`, `به‌روشنی بهتر از پواسون نیست (AIC ${fm(nb.aic, 1)} در برابر ${fm(nb.poissonAic, 1)})؛ نتیجهٔ پواسونِ مقیاس‌شده می‌ماند.`),
+        tables: [tbl],
+      };
+    },
+  };
   const finish: StepDef = {
     id: 'summary', title: L('Summary', 'جمع‌بندی'), why: L('The predictors that change the expected count.', 'پیش‌بین‌هایی که شمارش مورد انتظار را تغییر می‌دهند.'),
     run: () => {
       const m = c.state.glm;
-      const k = (c.state.scale as number) || 1;
-      const sig = m.coefs.slice(1).map((q: { name: string; ratio: number; est: number; se: number }) => ({ q, p: normalP2(q.est / (q.se * k)) })).filter((r: { p: number }) => r.p < alpha);
+      const nb = c.state.nb as { coefs: typeof m.coefs } | undefined;
+      const k = nb ? 1 : (c.state.scale as number) || 1;
+      const sig = (nb ?? m).coefs.slice(1).map((q: { name: string; ratio: number; est: number; se: number }) => ({ q, p: normalP2(q.est / (q.se * k)) })).filter((r: { p: number }) => r.p < alpha);
       c.state.disagree = false;
       c.state.final = {
         headline: sig.length ? L(`${sig.length} predictor(s) change the expected count.`, `${sig.length} پیش‌بین شمارش مورد انتظار را تغییر می‌دهند.`) : L('No predictor changes the expected count clearly.', 'هیچ پیش‌بینی شمارش مورد انتظار را به‌روشنی تغییر نمی‌دهد.'),
@@ -805,7 +830,7 @@ function poissonPlan(c: Ctx): StepDef[] {
       return { status: 'ok', summary: c.state.final.headline };
     },
   };
-  return [fit, spread, finish];
+  return [fit, spread, nbStep, finish];
 }
 
 function multinomialPlan(c: Ctx): StepDef[] {

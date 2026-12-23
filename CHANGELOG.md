@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Analysis: **negative-binomial regression** for counts that vary much more than Poisson allows. In the Poisson plan a new step fits it when the dispersion is above 1.5; if it is clearly better (AIC lower by more than 2) its rate ratios and p-values are used (θ is shown; smaller means more spread), otherwise the scaled Poisson result stays. Checked against an independent maximum-likelihood fit (coefficients, standard errors, θ and log-likelihood agree).
 - Table design: **validation rule as an expression** (like Access's “Validation Rule”). It can look at the other columns of the same row: `[End] >= [Start]`, `AND([Age]>=0,[Age]<=120)`, or just `>0` for the column itself. Works for typed cells, pasted rows, entry forms and the project check; “only warn” applies to it too; renaming a column updates the rules that mention it. A rule that cannot be understood is shown in red in the dialog and never blocks data.
 
 ## 0.7.0 (2026-12-23)
