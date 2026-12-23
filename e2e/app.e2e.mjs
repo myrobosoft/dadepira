@@ -330,6 +330,34 @@ t('sheets: Data ▸ From the web asks before turning the internet on, then impor
   await page.locator('.sx-cell[data-r="1"][data-c="0"]').filter({ hasText: 'x' }).waitFor();
 });
 
+t('analysis: ticking "the outcome is a count" runs a Poisson regression and says which predictors change the count', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('counts.json'));
+  await goView(page, /^\s*(analysis|تحلیل)/i);
+  await page.locator('[data-testid="an-outcome"]').selectOption('events');
+  await page.locator('[data-testid="an-preds"]').selectOption(['dose']);
+  await page.locator('[data-testid="an-counts"]').check();
+  await page.locator('[data-testid="an-mode-auto"]').click().catch(() => {});
+  await page.locator('[data-testid="an-run"]').click();
+  await page.locator('[data-testid="an-headline"]').waitFor({ timeout: 30000 });
+  assert.match(await page.locator('[data-testid="an-headline"]').innerText(), /predictor|پیش‌بین/);
+  assert.match(await page.locator('[data-testid="an-road"]').innerText(), /Poisson|پواسون/);
+});
+
+t('analysis: ticking "the categories are ordered" runs an ordinal regression', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('ratings.json'));
+  await goView(page, /^\s*(analysis|تحلیل)/i);
+  await page.locator('[data-testid="an-outcome"]').selectOption('level');
+  await page.locator('[data-testid="an-preds"]').selectOption(['hours']);
+  await page.locator('[data-testid="an-ordinal"]').check();
+  await page.locator('[data-testid="an-mode-auto"]').click().catch(() => {});
+  await page.locator('[data-testid="an-run"]').click();
+  await page.locator('[data-testid="an-headline"]').waitFor({ timeout: 30000 });
+  assert.match(await page.locator('[data-testid="an-headline"]').innerText(), /predictor|پیش‌بین/);
+  assert.match(await page.locator('[data-testid="an-road"]').innerText(), /ordinal|ترتیبی/i);
+});
+
 t('first-visit tip: shows once per page, can be dismissed, and can be switched off for good', async (page) => {
   await page.addInitScript(() => { if (!sessionStorage.getItem('tip-init')) { sessionStorage.setItem('tip-init', '1'); localStorage.removeItem('dd-tips'); } localStorage.setItem('dd-tips-test', '1'); });
   await openApp(page, app.url);
