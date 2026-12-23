@@ -3,6 +3,7 @@
 // the project, follows renames and travels with shared projects.
 import { serialFromUtc, serialToJalali } from './numfmt';
 import { isIranNationalId } from './idCheck';
+import { ruleHolds } from './designRule';
 import { coerce } from './typeDetect';
 import type { Cell, Column, Table } from './types';
 
@@ -19,6 +20,8 @@ export interface ColumnSpec {
   maxLen?: number;
   /** Built-in check beyond the pattern (there is no worldwide national ID: one named rule per country). */
   check?: 'ir-national-id';
+  /** Validation rule as an expression that may use the other columns of the row: `[End] >= [Start]`, `>0`, `AND([Age]>=0,[Age]<=120)`. */
+  rule?: string;
   /** Regular expression the whole text must match. */
   pattern?: string;
   /** Allowed values (one per entry). */
@@ -36,12 +39,12 @@ export interface ColumnSpec {
 }
 
 export type DesignCode =
-  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'pk' | 'pkEmpty';
+  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'rule' | 'pk' | 'pkEmpty';
 export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string; /** a limit of a column marked "only warn" */ soft?: boolean }
 
 /** The problems that refuse a value (the "only warn" ones are left out). */
 export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !x.soft);
-const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check'];
+const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'rule'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
 const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
@@ -115,7 +118,7 @@ export function fillRow(t: Table, cells: Cell[], now = new Date(), extra: Cell[]
  * Problems with putting `value` into column `col` of row `row` (row = null for a new row).
  * `others` = the rows that count for uniqueness (default: the table's rows).
  */
-export function checkValue(t: Table, col: number, value: Cell, row: number | null, tables: Table[] = [], others: Cell[][] = t.rows, skip: number | null = row): DesignError[] {
+export function checkValue(t: Table, col: number, value: Cell, row: number | null, tables: Table[] = [], others: Cell[][] = t.rows, skip: number | null = row, cells?: Cell[]): DesignError[] {
   const c = t.columns[col], s = c.spec;
   const out: DesignError[] = [];
   const err = (code: DesignCode, arg?: string | number) => out.push({ code, col, arg, custom: s?.message, ...(s?.soft && SOFT_CODES.includes(code) ? { soft: true } : {}) });
@@ -135,6 +138,10 @@ export function checkValue(t: Table, col: number, value: Cell, row: number | nul
   if (s.maxLen !== undefined && txt.length > s.maxLen) err('maxLen', s.maxLen);
   if (s.pattern) { const re = patternOf(s.pattern); if (re && !re.test(txt)) err('pattern', s.pattern); }
   if (s.check === 'ir-national-id' && !isIranNationalId(typeof value === 'number' ? String(Math.trunc(value)).padStart(10, '0') : txt)) err('check', s.check);
+  if (s.rule?.trim()) {
+    const full = cells ?? (row !== null && others[row] ? others[row] : undefined);
+    if (full) { const now = full.slice(); now[col] = value; if (!ruleHolds(t, col, s.rule, now)) err('rule', s.rule.trim()); }
+  }
   if (s.list?.length && !s.list.some((x) => key(x) === key(value))) err('list', s.list.join(', '));
   if (s.lookup) {
     const lt = tables.find((x) => x.name === s.lookup!.table);
@@ -155,7 +162,7 @@ function dupPk(t: Table, col: number, value: Cell, others: Cell[][], skip: numbe
 /** All problems of one whole row (cell rules plus a composite primary key). */
 export function checkRow(t: Table, cells: Cell[], row: number | null, tables: Table[] = [], others: Cell[][] = t.rows): DesignError[] {
   const out: DesignError[] = [];
-  t.columns.forEach((_c, i) => out.push(...checkValue(t, i, cells[i] ?? null, row, tables, others, row)));
+  t.columns.forEach((_c, i) => out.push(...checkValue(t, i, cells[i] ?? null, row, tables, others, row, cells)));
   if ((t.pk?.length ?? 0) > 1) {
     const idx = t.pk!.map((n) => t.columns.findIndex((c) => c.name === n));
     if (idx.every((i) => i >= 0)) {
@@ -190,6 +197,7 @@ export function describeError(t: Table, e: DesignError, fa: boolean): string {
     case 'pattern': return L(`"${n}" does not match the required pattern ${e.arg}.`, `«${n}» با الگوی لازم ${e.arg} نمی‌خواند.`);
     case 'list': return L(`"${n}" must be one of: ${e.arg}.`, `«${n}» باید یکی از این‌ها باشد: ${e.arg}.`);
     case 'check': return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
+    case 'rule': return L(`"${n}" breaks the rule: ${e.arg}`, `«${n}» قانون را نقض می‌کند: ${e.arg}`);
     case 'lookup': return L(`"${n}" must exist in ${e.arg}.`, `«${n}» باید در ${e.arg} وجود داشته باشد.`);
     case 'pk': return L(`The primary key (${t.pk?.join(', ')}) already exists in another row.`, `کلید اصلی (${t.pk?.join('، ')}) در سطر دیگری هست.`);
     case 'pkEmpty': return L(`"${n}" is part of the primary key and cannot be empty.`, `«${n}» جزو کلید اصلی است و نباید خالی باشد.`);
@@ -201,9 +209,14 @@ export function renameColumnInDesign(tables: Table[], table: string, from: strin
   return tables.map((t) => {
     let changed = false;
     const columns = t.columns.map((c) => {
-      const lk = c.spec?.lookup;
-      if (lk && lk.table === table && lk.column === from) { changed = true; return { ...c, spec: { ...c.spec, lookup: { ...lk, column: to } } }; }
-      return c;
+      let spec = c.spec;
+      const lk = spec?.lookup;
+      if (lk && lk.table === table && lk.column === from) { changed = true; spec = { ...spec, lookup: { ...lk, column: to } }; }
+      if (t.name === table && spec?.rule) {
+        const rule = spec.rule.replace(/\[([^\]]+)\]/g, (m, n: string) => (n.trim().toLowerCase() === from.trim().toLowerCase() ? `[${to}]` : m));
+        if (rule !== spec.rule) { changed = true; spec = { ...spec, rule }; }
+      }
+      return spec === c.spec ? c : { ...c, spec };
     });
     const pk = t.name === table && t.pk?.includes(from) ? t.pk.map((n) => (n === from ? to : n)) : t.pk;
     if (pk !== t.pk) changed = true;
