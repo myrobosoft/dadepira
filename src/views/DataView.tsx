@@ -6,7 +6,7 @@ import { findBudgetTables } from '../core/budgetActual';
 import { loadCf, scaleColor, scaleRanges, toneFor } from '../core/condFormat';
 import type { DataCf } from '../core/condFormat';
 import { SqlExportDialog } from '../components/SqlExportDialog';
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
 import { downloadText, safeFileName, toCsv, toJson } from '../core/exporters';
 import { displayCell } from '../core/typeDetect';
@@ -53,6 +53,7 @@ import { rowMatches } from '../core/dataTools';
 import type { ColFilter } from '../core/dataTools';
 import { useSx } from '../components/sheet/sxText';
 import { formatMask, maskExample } from '../core/inputMask';
+import { subLinks, subRows, type Sub } from '../core/subdata';
 import { redoData, undoData, useUndoDepth } from '../store/undo';
 
 const ACCEPT = '.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.xlsx,.xlsm,.xltx,.xltm,.db,.sqlite,.sqlite3,.db3,.json,.ndjson,.jsonl,text/csv,application/json';
@@ -268,6 +269,10 @@ function Datasheet({ table }: { table: Table }) {
   const [goto, setGoto] = useState<number | null>(null);
   const [verOpen, setVerOpen] = useState(false);
   const allTables = useStore((s) => s.tables);
+  const allRelations = useStore((s) => s.relations);
+  const subs = useMemo(() => subLinks(allTables, allRelations, table), [allTables, allRelations, table]);
+  const [subOpen, setSubOpen] = useState<Set<number>>(new Set());
+  useEffect(() => { setSubOpen(new Set()); }, [table.name]);
   const [piOpen, setPiOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
   const [ckOpen, setCkOpen] = useState(false);
@@ -530,9 +535,12 @@ function Datasheet({ table }: { table: Table }) {
           </thead>
           <tbody>
             {slice.map((ri) => (
+              <Fragment key={ri}>
               <SheetRow
-                key={ri}
                 table={table}
+                subs={subs.length}
+                subOpen={subOpen.has(ri)}
+                onSub={() => setSubOpen((p) => { const n = new Set(p); if (n.has(ri)) n.delete(ri); else n.add(ri); return n; })}
                 cf={cfView}
                 ri={ri}
                 editingCol={editing && editing.row === ri ? editing.col : -1}
@@ -541,6 +549,12 @@ function Datasheet({ table }: { table: Table }) {
                 checked={picked.has(ri)}
                 onCheck={(on) => setPicked((p) => { const n = new Set(p); if (on) n.add(ri); else n.delete(ri); return n; })}
               />
+              {subOpen.has(ri) && (
+                <tr className="subrow" data-testid="sub-panel">
+                  <td colSpan={table.columns.length + 2}><SubPanel parent={table} row={ri} subs={subs} /></td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -580,7 +594,14 @@ const SheetRow = memo(function SheetRow({
   onCommit,
   checked,
   onCheck,
+  subs = 0,
+  subOpen = false,
+  onSub,
 }: {
+  /** number of child tables (relations); the row gets a button that opens them underneath */
+  subs?: number;
+  subOpen?: boolean;
+  onSub?: () => void;
   checked: boolean;
   onCheck: (on: boolean) => void;
   cf?: { rules: DataCf['rules']; ranges: ReturnType<typeof scaleRanges> };
@@ -597,6 +618,9 @@ const SheetRow = memo(function SheetRow({
     <tr data-ri={ri}>
       <td className="rownum">
         <input type="checkbox" className="rowck" aria-label={t('sheet.deleteRow')} data-testid="row-check" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
+        {subs > 0 && (
+          <button className="btn ghost icon-only sm" data-testid="sub-toggle" aria-expanded={subOpen} title={t('sheet.related')} aria-label={t('sheet.related')} onClick={onSub}>{subOpen ? '▾' : '▸'}</button>
+        )}
         <span className="rn">{ri + 1}</span>
         <button
           className="btn ghost danger icon-only sm rm"
@@ -682,6 +706,40 @@ const SheetRow = memo(function SheetRow({
     </tr>
   );
 });
+
+/** The related rows of the child tables, under one row (read-only; "Open table" goes to the child table to edit). */
+function SubPanel({ parent, row, subs }: { parent: Table; row: number; subs: Sub[] }) {
+  const t = useT();
+  const fmtN = useFmt();
+  return (
+    <div className="subpanel" style={{ padding: '6px 12px 10px 28px', display: 'grid', gap: 10 }}>
+      {subs.map((sb, i) => {
+        const { rows, total } = subRows(parent, row, sb);
+        const cols = sb.child.columns.slice(0, 8);
+        return (
+          <div key={i} data-testid="sub-child">
+            <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 4 }}>
+              <strong dir="auto">{sb.child.name}</strong>
+              <span className="hint" data-testid="sub-count">{t('sheet.relatedCount', { n: fmtN(total) })}</span>
+              <button className="btn ghost sm" onClick={() => selectTable(sb.child.name)}>{t('sheet.openTable')}</button>
+            </div>
+            {total === 0 ? <div className="hint">{t('sheet.relatedNone')}</div> : (
+              <table className="sheet" style={{ width: 'auto' }}>
+                <thead><tr>{cols.map((c, ci) => <th key={ci}><span dir="auto">{c.name}</span></th>)}</tr></thead>
+                <tbody>
+                  {rows.map((ri) => (
+                    <tr key={ri}>{cols.map((c, ci) => { const v = sb.child.rows[ri][ci]; return <td key={ci}><span className={`cell${c.type === 'integer' || c.type === 'real' ? ' num' : ''}`} dir="auto">{v === null ? '' : displayCell(v, c.type)}</span></td>; })}</tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {total > rows.length && <div className="hint">{t('sheet.relatedMore', { n: fmtN(total - rows.length) })}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function CellEditor({
   initial,
