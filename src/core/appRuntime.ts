@@ -1,7 +1,8 @@
 // The code that runs INSIDE an app (plain browser JavaScript, no framework, no network).
 // It is kept as strings so an exported app is one self-contained HTML file; the DadePira designer shows
 // the very same code in an iframe (edit mode), and 'live' apps run it there too.
-// Rules for editing: no backticks and no "dollar-brace" sequences in here (these are template literals).
+// Rules for editing: no backticks and no "dollar-brace" sequences in here (these are template literals); the one deliberate
+// exception is the MASK_JS insertion at the top of APP_JS.
 
 export const APP_CSS = String.raw`
 /* ---- chart animations and effects (dashboards, slides, reports) ---- */
@@ -204,8 +205,28 @@ dd .pic,.formdoc .pic{height:auto;max-height:220px;max-width:100%}
 /*print*/@media print{.ap-header,.ap-footer,.k-search,.k-filter,.pager,.k-form,.btn{display:none!important}body{background:#fff}}
 `;
 
+
+/** The input-mask formatter (same rules as inputMask.ts formatMask), as plain ES5-style code for the app runtime. A test keeps the two in step. */
+export const MASK_JS = String.raw`
+function ddMask(mask,text){
+ var toks=[],i,ch,P='۰۱۲۳۴۵۶۷۸۹',A='٠١٢٣٤٥٦٧٨٩';
+ for(i=0;i<mask.length;i++){ch=mask.charAt(i);
+  if(ch==='\\'&&i+1<mask.length){toks.push({l:1,c:mask.charAt(++i)});continue}
+  toks.push({l:'09L?Aa&'.indexOf(ch)>=0?0:1,c:ch})}
+ var letter=new RegExp('^\\p{L}$','u'),alnum=new RegExp('^[\\p{L}0-9]$','u');
+ function fits(sl,c){if(sl==='0'||sl==='9')return /^[0-9]$/.test(c);if(sl==='L'||sl==='?')return letter.test(c);if(sl==='A'||sl==='a')return alnum.test(c);return c.length===1&&!/\s/.test(c)}
+ var out='',t=0,pending='',chars=Array.from(text),k,c,j;
+ for(k=0;k<chars.length;k++){c=chars[k];j=P.indexOf(c);if(j<0)j=A.indexOf(c);if(j>=0)c=String(j);
+  while(t<toks.length&&toks[t].l){var lit=toks[t].c;if(c===lit){pending+=lit;t++;break}pending+=lit;t++}
+  if(t>=toks.length)break;
+  if(toks[t].l)continue;
+  if(fits(toks[t].c,c)){out+=pending+c;pending='';t++}}
+ return out}
+`;
+
 export const APP_JS = String.raw`
 (function(){
+${MASK_JS}
 var C=JSON.parse(document.getElementById('dd-app-data').textContent);
 var FA=C.lang==='fa',EDIT=!!C.edit,LIVE=!!C.live,SEL='',st={},subs={},rid=0,waits={},FL={},TAB={},PG='home';
 var IMG=/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i;
@@ -524,6 +545,7 @@ R.form=function(b){var s=S(b.p.source);if(!s)return el('div','note',T.nodata);
   else if(ty==='boolean'){inp=el('input');inp.type='checkbox'}
   else if(ty==='image'){inp=el('input');inp.type='file';inp.accept='image/*';inp.className='imgin';var pv=el('img','pic');pv.style.display='none';inp.addEventListener('change',function(){var fl=inp.files&&inp.files[0];inp.dd='';pv.style.display='none';if(!fl)return;shrink(fl,function(u){inp.dd=u||'';if(u){pv.src=u;pv.style.display=''}})});f.appendChild(pv)}
   else{inp=el('input');inp.type=ty==='integer'||ty==='real'?'number':'text';if(ty==='date')inp.placeholder='YYYY-MM-DD';if(ty==='jdate')inp.placeholder=FA?'مثلاً 1405/01/31':'e.g. 1405/01/31';if(ty==='real')inp.step='any';if(ty==='integer')inp.step='1';
+   if(ty==='text'&&s.masks&&s.masks[c]){var mk=s.masks[c];inp.placeholder=mk.e;inp.dir='ltr';inp.addEventListener('input',function(){var f2=ddMask(mk.m,inp.value);if(f2!==inp.value)inp.value=f2})}
    if(ty==='integer'&&IDLIKE.test(c)){var mx=0;s.rows.forEach(function(r){if(isNum(r[i])&&r[i]>mx)mx=r[i]});inp.value=String(Math.floor(mx)+1)}
    else if(ty==='text'){var seen={},vals=[];s.rows.forEach(function(r){var v=r[i];if(v===null||v===undefined||v==='')return;v=String(v);if(!seen[v]){seen[v]=1;vals.push(v)}});if(vals.length>1&&vals.length<=40){var dl=el('datalist');dl.id='dl-'+b.id+'-'+n;vals.sort().forEach(function(v){var o=el('option');o.value=v;dl.appendChild(o)});inp.setAttribute('list',dl.id);f.appendChild(dl)}}}
   f.appendChild(inp);inp.addEventListener('input',function(){f.classList.remove('bad');pend=false});var pgn=size?Math.floor(inputs.length/size):0;(size?pageEl(pgn):wrap).appendChild(f);inputs.push([i,inp,ty,c,isReq,f,pgn])});

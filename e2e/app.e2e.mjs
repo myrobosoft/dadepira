@@ -114,6 +114,23 @@ t('live app: the entry form applies the table rules, marks the fields and shows 
   assert.equal(await f.locator('.tbl tbody tr').count(), 2, 'the valid record was added');
 });
 
+t('live app: the entry form formats the text while typing when the column has an input mask', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('app-mask.json'));
+  const nb = await page.$$('.sidebar nav button');
+  for (const n of nb) if (/^\s*(Apps|برنامه)/i.test(await n.innerText())) { await n.click(); break; }
+  await page.waitForSelector('[data-testid="ab-run"]');
+  await page.locator('[data-testid="ab-run"]').click();
+  const frm = page.frameLocator('[data-testid="app-frame"]').locator('.frm');
+  await frm.waitFor();
+  const name = frm.locator('label.fld', { hasText: 'Name' }).locator('input').first();
+  assert.equal(await name.getAttribute('placeholder'), 'AA 12', 'the example of the mask is shown');
+  await name.pressSequentially('ab12', { delay: 30 });
+  assert.equal(await name.inputValue(), 'ab 12', 'the space is put in by itself');
+  await name.fill('a1b2c3');
+  assert.equal(await name.inputValue(), 'ab 23', 'a digit where a letter goes is dropped');
+});
+
 t('live app: a long form works in steps, and "only warn" limits ask before saving', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('app-steps.json'));
@@ -410,6 +427,24 @@ t('table design: a ready-made format fills the pattern and the message', async (
   assert.match(await page.locator('[data-testid="design-message"]').inputValue(), /09121234567/);
   await page.locator('[data-testid="design-preset"]').selectOption('');
   assert.equal(await page.locator('[data-testid="design-pattern"]').inputValue(), '');
+});
+
+t('table design: a row rule is checked as you type, kept after saving, and can be reopened', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-design"]').click();
+  await page.locator('[data-testid="design-trule-add"]').click();
+  await page.locator('[data-testid="design-trule-0"]').fill('[Nope] > 1');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), true, 'an unknown column blocks saving');
+  await page.locator('[data-testid="design-trule-0"]').fill('[id] > 0');
+  await page.locator('[data-testid="design-trule-msg-0"]').fill('Id must be positive');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), false);
+  await page.locator('[data-testid="design-save"]').click();
+  await page.locator('[data-testid="data-design"]').click();
+  assert.equal(await page.locator('[data-testid="design-trule-0"]').inputValue(), '[id] > 0');
+  assert.equal(await page.locator('[data-testid="design-trule-msg-0"]').inputValue(), 'Id must be positive');
 });
 
 t('data: a row opens its related rows underneath (subdatasheet) when the table has a relation', async (page) => {

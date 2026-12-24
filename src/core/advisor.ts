@@ -7,7 +7,7 @@
 // The core is a generator: each `yield` is one event (plan / step finished / roadmap revised), so the screen can
 // either drain it (automatic) or advance it one step at a time (guided).
 import { S, T, P } from '../vendor/analystCore';
-import { chi2Sf, glmFit, multinomialFit, nbFit, normalP2, ordinalFit } from './statsModels';
+import { brantTest, chi2Sf, glmFit, multinomialFit, nbFit, normalP2, ordinalFit } from './statsModels';
 import { matchPreset } from './survey';
 import type { Table } from './types';
 import type { ChartData } from './anChart';
@@ -907,6 +907,7 @@ function ordinalPlan(c: Ctx): StepDef[] {
       const m = ordinalFit(labels.map((_, i) => cols.map((k) => k.v[i])), labels, order, cols.map((k) => k.name));
       if ('error' in m) return { status: 'fail', summary: L(`The model could not be fitted (${m.error}).`, `مدل برازش نشد (${m.error}).`), stop: true };
       c.state.ord = m;
+      c.state.ordData = { X: labels.map((_, i) => cols.map((k) => k.v[i])), labels, order, names: cols.map((k) => k.name) };
       const tbl: Out = { head: [L('Term', 'جمله'), 'OR', '95% CI', 'p'], rows: m.coefs.map((k) => [k.name, fm(k.ratio, 2), `[${fm(k.lo, 2)}, ${fm(k.hi, 2)}]`, fp(k.p)]) };
       return { status: m.converged ? 'ok' : 'warn', summary: L(`${m.n} rows; order used: ${order.join(' < ')}.`, `${m.n} ردیف؛ ترتیب به‌کاررفته: ${order.join(' < ')}.`), tables: [tbl] };
     },
@@ -922,6 +923,19 @@ function ordinalPlan(c: Ctx): StepDef[] {
       return { status: pv < alpha ? 'ok' : 'warn', summary: pv < alpha ? L('The predictors together explain the ordering better than chance.', 'پیش‌بین‌ها روی هم ترتیب را بهتر از شانس توضیح می‌دهند.') : L('The predictors together do not clearly explain the ordering.', 'پیش‌بین‌ها روی هم ترتیب را به‌روشنی توضیح نمی‌دهند.'), tables: [tbl] };
     },
   };
+  const prop: StepDef = {
+    id: 'prop', title: L('Proportional-odds check', 'بررسی فرض نسبت‌های متناسب'), why: L('The model assumes each predictor has the same odds ratio at every step up the scale. Brant test: are the separate step-by-step fits similar?', 'مدل فرض می‌کند هر پیش‌بین در هر پله از مقیاس همان نسبت شانس را دارد. آزمون Brant: آیا برازش‌های جداگانهٔ هر پله مشابه‌اند؟'),
+    run: () => {
+      const d = c.state.ordData as { X: number[][]; labels: string[]; order: string[]; names: string[] };
+      const r = brantTest(d.X, d.labels, d.order, d.names);
+      if ('error' in r) return { status: 'warn', summary: L(`The assumption could not be checked (${r.error}).`, `بررسی این فرض ممکن نشد (${r.error}).`) };
+      const tbl: Out = { head: [L('Predictor', 'پیش‌بین'), 'χ²', 'df', 'p'], rows: [[L('All together', 'همه با هم'), fm(r.omnibus.chi2, 2), String(r.omnibus.df), fp(r.omnibus.p)], ...r.vars.map((v) => [v.name, fm(v.chi2, 2), String(v.df), fp(v.p)])] };
+      if (r.omnibus.p >= alpha) return { status: 'ok', summary: L('No sign that the odds ratios differ between the steps: one odds ratio per predictor is reasonable.', 'نشانه‌ای نیست که نسبت شانس‌ها در پله‌ها فرق کنند: یک نسبت شانس برای هر پیش‌بین منطقی است.'), tables: [tbl] };
+      const bad = r.vars.filter((v) => v.p < alpha).map((v) => v.name);
+      c.notes.push(L(`Proportional odds is doubtful${bad.length ? ` for ${bad.join(', ')}` : ''}: the effect seems to differ between steps of the scale, so the single odds ratio is only an average. With many rows this test flags small differences too.`, `فرض نسبت‌های متناسب مشکوک است${bad.length ? ` (${bad.join('، ')})` : ''}: اثر در پله‌های مقیاس فرق می‌کند و نسبت شانسِ واحد فقط یک میانگین است. با ردیف‌های زیاد این آزمون تفاوت‌های کوچک را هم نشان می‌دهد.`));
+      return { status: 'warn', summary: L(`The odds ratios seem to differ between the steps${bad.length ? ` (mainly ${bad.join(', ')})` : ''}; read the single odds ratio as an average.`, `نسبت شانس‌ها در پله‌ها فرق می‌کنند${bad.length ? ` (بیشتر ${bad.join('، ')})` : ''}؛ نسبت شانس واحد را میانگین بدانید.`), tables: [tbl] };
+    },
+  };
   const finish: StepDef = {
     id: 'summary', title: L('Summary', 'جمع‌بندی'), why: L('Which predictors push the answer up or down.', 'کدام پیش‌بین‌ها پاسخ را بالا یا پایین می‌برند.'),
     run: () => {
@@ -935,7 +949,7 @@ function ordinalPlan(c: Ctx): StepDef[] {
       return { status: 'ok', summary: c.state.final.headline };
     },
   };
-  return [fit, check, finish];
+  return [fit, check, prop, finish];
 }
 
 // ------------------------------------------------------------------ 5. two categorical variables
