@@ -3,6 +3,7 @@
 // the project, follows renames and travels with shared projects.
 import { serialFromUtc, serialToJalali } from './numfmt';
 import { isIranNationalId } from './idCheck';
+import { maskComplete, maskExample } from './inputMask';
 import { ruleHolds } from './designRule';
 import { coerce } from './typeDetect';
 import type { Cell, Column, Table } from './types';
@@ -18,6 +19,8 @@ export interface ColumnSpec {
   max?: number;
   minLen?: number;
   maxLen?: number;
+  /** Input mask like Access: `(000) 000-0000`. Dashes and brackets are put in while typing; see inputMask.ts for the characters. */
+  mask?: string;
   /** Built-in check beyond the pattern (there is no worldwide national ID: one named rule per country). */
   check?: 'ir-national-id';
   /** Validation rule as an expression that may use the other columns of the row: `[End] >= [Start]`, `>0`, `AND([Age]>=0,[Age]<=120)`. */
@@ -39,12 +42,12 @@ export interface ColumnSpec {
 }
 
 export type DesignCode =
-  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'rule' | 'pk' | 'pkEmpty';
+  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'mask' | 'rule' | 'pk' | 'pkEmpty';
 export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string; /** a limit of a column marked "only warn" */ soft?: boolean }
 
 /** The problems that refuse a value (the "only warn" ones are left out). */
 export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !x.soft);
-const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'rule'];
+const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'mask', 'rule'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
 const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
@@ -137,6 +140,7 @@ export function checkValue(t: Table, col: number, value: Cell, row: number | nul
   if (s.minLen !== undefined && txt.length < s.minLen) err('minLen', s.minLen);
   if (s.maxLen !== undefined && txt.length > s.maxLen) err('maxLen', s.maxLen);
   if (s.pattern) { const re = patternOf(s.pattern); if (re && !re.test(txt)) err('pattern', s.pattern); }
+  if (s.mask && !maskComplete(s.mask, txt)) err('mask', s.mask);
   if (s.check === 'ir-national-id' && !isIranNationalId(typeof value === 'number' ? String(Math.trunc(value)).padStart(10, '0') : txt)) err('check', s.check);
   if (s.rule?.trim()) {
     const full = cells ?? (row !== null && others[row] ? others[row] : undefined);
@@ -196,6 +200,7 @@ export function describeError(t: Table, e: DesignError, fa: boolean): string {
     case 'maxLen': return L(`"${n}" allows at most ${e.arg} characters.`, `«${n}» حداکثر ${e.arg} نویسه می‌پذیرد.`);
     case 'pattern': return L(`"${n}" does not match the required pattern ${e.arg}.`, `«${n}» با الگوی لازم ${e.arg} نمی‌خواند.`);
     case 'list': return L(`"${n}" must be one of: ${e.arg}.`, `«${n}» باید یکی از این‌ها باشد: ${e.arg}.`);
+    case 'mask': return L(`"${n}" must look like ${maskExample(String(e.arg))}.`, `«${n}» باید به شکل ${maskExample(String(e.arg))} باشد.`);
     case 'check': return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
     case 'rule': return L(`"${n}" breaks the rule: ${e.arg}`, `«${n}» قانون را نقض می‌کند: ${e.arg}`);
     case 'lookup': return L(`"${n}" must exist in ${e.arg}.`, `«${n}» باید در ${e.arg} وجود داشته باشد.`);

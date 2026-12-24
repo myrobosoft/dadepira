@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Input mask in the table design (like Access): write `(000) 000-0000` or `000-00-0000` and, while you type in the table, the dashes and brackets appear by themselves, wrong characters are dropped and Persian digits become Latin. A value that does not fit the mask is refused (or only warned, if the column is set to "only warn").
 - Analysis: **negative-binomial regression** for counts that vary much more than Poisson allows. In the Poisson plan a new step fits it when the dispersion is above 1.5; if it is clearly better (AIC lower by more than 2) its rate ratios and p-values are used (θ is shown; smaller means more spread), otherwise the scaled Poisson result stays. Checked against an independent maximum-likelihood fit (coefficients, standard errors, θ and log-likelihood agree).
 - Table design: **validation rule as an expression** (like Access's “Validation Rule”). It can look at the other columns of the same row: `[End] >= [Start]`, `AND([Age]>=0,[Age]<=120)`, or just `>0` for the column itself. Works for typed cells, pasted rows, entry forms and the project check; “only warn” applies to it too; renaming a column updates the rules that mention it. A rule that cannot be understood is shown in red in the dialog and never blocks data.
 

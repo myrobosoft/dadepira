@@ -4,6 +4,7 @@ import { useSx } from './sheet/sxText';
 import { Modal } from './ui';
 import { setTableDesign, toast } from '../store/actions';
 import { useStore } from '../store/store';
+import { maskExample } from '../core/inputMask';
 import { auditTable, describeError, normalizeDesign, PATTERN_PRESETS, patternOf, presetOf } from '../core/tableDesign';
 import type { ColumnSpec } from '../core/tableDesign';
 import type { Table } from '../core/types';
@@ -85,6 +86,9 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
                 {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
               </select></div>
             {chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
+            <div className="field"><label className="label">{s('Input mask (dashes and brackets appear while typing: 0 digit, 9 optional digit, L letter, A letter or digit, \\ literal)', 'ماسک ورودی (خط تیره و پرانتز هنگام تایپ خودکار می‌آید: 0 رقم، 9 رقم اختیاری، L حرف، A حرف یا رقم، \\ نویسهٔ ثابت)')}</label>
+              <input className="input" dir="ltr" placeholder="(000) 000-0000" data-testid="design-mask" value={sp.mask ?? ''} onChange={(e) => set({ mask: e.target.value })} />
+              {sp.mask && <div className="hint">{s('Looks like', 'شکل')}: <code dir="ltr">{maskExample(sp.mask)}</code></div>}</div>
             <div className="field"><label className="label">{s('Pattern (regular expression, whole text)', 'الگو (عبارت منظم، کل متن)')}</label>
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>

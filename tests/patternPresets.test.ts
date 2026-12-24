@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isIranNationalId } from '../src/core/idCheck';
-import { PATTERN_PRESETS, checkValue, patternOf, presetOf } from '../src/core/tableDesign';
+import { PATTERN_PRESETS, checkValue, describeError, patternOf, presetOf } from '../src/core/tableDesign';
 import type { Table } from '../src/core/types';
 
 const GOOD: Record<string, string[]> = {
@@ -67,4 +67,14 @@ test('table design: the national-ID check refuses wrong IDs, accepts right ones 
   const n: Table = { name: 'p', columns: [{ name: 'id', type: 'integer', spec: { check: 'ir-national-id' } }], rows: [] };
   assert.equal(checkValue(n, 0, 499370899, null).length, 0, 'integer column: leading zero restored');
   assert.equal(checkValue(n, 0, 499370898, null)[0].code, 'check');
+});
+
+test('table design: an input mask refuses text that does not fit and says how it should look', () => {
+  const t = { id: 't', name: 'T', columns: [{ name: 'Phone', type: 'text', spec: { mask: '(000) 000-0000' } }], rows: [] } as unknown as Table;
+  const codes = (v: string) => checkValue(t, 0, v, null, [], [], null).map((e) => e.code);
+  assert.deepEqual(codes('(123) 456-7890'), []);
+  assert.deepEqual(codes('1234567890'), ['mask'], 'not in the masked form');
+  assert.deepEqual(codes('(123) 456-78'), ['mask'], 'incomplete');
+  const e = checkValue(t, 0, '12', null, [], [], null)[0];
+  assert.match(describeError(t, e, false), /\(123\) 456-7890/);
 });

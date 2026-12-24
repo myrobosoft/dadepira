@@ -52,6 +52,7 @@ import { ColumnMenu, FilterBar, FindReplaceDialog, PasteDialog, ReshapeDialog, R
 import { rowMatches } from '../core/dataTools';
 import type { ColFilter } from '../core/dataTools';
 import { useSx } from '../components/sheet/sxText';
+import { formatMask, maskExample } from '../core/inputMask';
 import { redoData, undoData, useUndoDepth } from '../store/undo';
 
 const ACCEPT = '.csv,.tsv,.txt,.dat,.xy,.xye,.chi,.jas,.asc,.prn,.xlsx,.xlsm,.xltx,.xltm,.db,.sqlite,.sqlite3,.db3,.json,.ndjson,.jsonl,text/csv,application/json';
@@ -644,6 +645,7 @@ const SheetRow = memo(function SheetRow({
               <CellEditor
                 initial={displayCell(v, c.type)}
                 numeric={c.type === 'integer' || c.type === 'real'}
+                mask={c.spec?.mask}
                 onDone={(text, move) => {
                   if (text !== null && !onCommit(ri, ci, text)) return false;
                   onEdit(move && ci + 1 < table.columns.length ? { row: ri, col: ci + 1 } : null);
@@ -684,10 +686,13 @@ const SheetRow = memo(function SheetRow({
 function CellEditor({
   initial,
   numeric,
+  mask,
   onDone,
 }: {
   initial: string;
   numeric: boolean;
+  /** Input mask of the column: the text is formatted while typing. */
+  mask?: string;
   /** text === null means cancel. Return false to keep editing (invalid value). */
   onDone: (text: string | null, moveNext: boolean) => boolean;
 }) {
@@ -714,8 +719,9 @@ function CellEditor({
       className={`cell-edit${invalid ? ' invalid' : ''}`}
       value={text}
       dir={numeric ? 'ltr' : 'auto'}
+      placeholder={mask ? maskExample(mask) : undefined}
       onChange={(e) => {
-        setText(e.target.value);
+        setText(mask ? formatMask(mask, e.target.value) : e.target.value);
         setInvalid(false);
       }}
       onBlur={() => {
