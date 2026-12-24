@@ -114,6 +114,23 @@ t('live app: the entry form applies the table rules, marks the fields and shows 
   assert.equal(await f.locator('.tbl tbody tr').count(), 2, 'the valid record was added');
 });
 
+t('live app: the entry form formats the text while typing when the column has an input mask', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('app-mask.json'));
+  const nb = await page.$$('.sidebar nav button');
+  for (const n of nb) if (/^\s*(Apps|برنامه)/i.test(await n.innerText())) { await n.click(); break; }
+  await page.waitForSelector('[data-testid="ab-run"]');
+  await page.locator('[data-testid="ab-run"]').click();
+  const frm = page.frameLocator('[data-testid="app-frame"]').locator('.frm');
+  await frm.waitFor();
+  const name = frm.locator('label.fld', { hasText: 'Name' }).locator('input').first();
+  assert.equal(await name.getAttribute('placeholder'), 'AA 12', 'the example of the mask is shown');
+  await name.pressSequentially('ab12', { delay: 30 });
+  assert.equal(await name.inputValue(), 'ab 12', 'the space is put in by itself');
+  await name.fill('a1b2c3');
+  assert.equal(await name.inputValue(), 'ab 23', 'a digit where a letter goes is dropped');
+});
+
 t('live app: a long form works in steps, and "only warn" limits ask before saving', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('app-steps.json'));

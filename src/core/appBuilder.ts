@@ -1,6 +1,7 @@
 // Turns an app (page of blocks + data sources) into the HTML that runs it: the same file is exported for
 // 'static' apps and shown in the designer iframe (edit mode) and for running 'live' apps.
 import { APP_CSS, APP_JS } from './appRuntime';
+import { maskExample } from './inputMask';
 import { BLOCK_GROUPS, BLOCK_INFO, eachBlock, hasMacro, pageEntries, usedSources } from './appPage';
 import { fillTemplate } from './forms';
 import { libraryCode } from './udf';
@@ -23,6 +24,8 @@ export interface AppData {
   look?: Record<string, [string, string][]>;
   /** Column descriptions from the table design; the entry form shows them as a hint under the field. */
   notes?: Record<string, string>;
+  /** Input masks from the table design: the entry form formats the text while typing and shows the example as a hint. */
+  masks?: Record<string, { m: string; e: string }>;
 }
 
 const NAMEISH = /(name|title|label|نام|عنوان)/i;
@@ -58,6 +61,9 @@ export function tableToData(name: string, t: Table, ctx?: { tables: Table[]; rel
   const notes: Record<string, string> = {};
   for (const c of t.columns) if (c.spec?.note?.trim()) notes[c.name] = c.spec.note.trim();
   if (Object.keys(notes).length) d.notes = notes;
+  const masks: Record<string, { m: string; e: string }> = {};
+  for (const c of t.columns) if (c.spec?.mask?.trim() && c.type === 'text') masks[c.name] = { m: c.spec.mask, e: maskExample(c.spec.mask) };
+  if (Object.keys(masks).length) d.masks = masks;
   return d;
 }
 
