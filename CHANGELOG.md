@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Project home (like the Access navigation form): Project tab ▸ "Project home" lists everything in the project — tables (with row counts), sheets, forms, queries, dashboards, reports, presentations, apps, surveys, decisions — and a click opens that item on its own page.
 - Input masks also work in the entry forms of apps: a text column with a mask in its table design formats what you type (dashes, brackets, spaces appear by themselves) and shows an example as the hint in the field.
 - Analysis: after an ordinal regression the advisor checks the proportional-odds assumption (Brant test, overall and per predictor) and warns, naming the predictors, when the odds ratio seems to differ between the steps of the scale. Checked against an independent numpy implementation.
 - Row rules in the table design (like Access "table validation rule"): rules about the whole row, written with [Column] names — e.g. `[End] >= [Start]` or `[Qty]*[Price] <= 1000` — each with its own message. Checked when a row is added or a cell is edited, in forms and apps, imports and action queries. A row is not judged while a cell the rule reads is still empty; a broken rule never blocks data; renaming a column rewrites the rules.

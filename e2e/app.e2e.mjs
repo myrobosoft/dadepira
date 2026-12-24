@@ -463,6 +463,19 @@ t('data: a row opens its related rows underneath (subdatasheet) when the table h
   assert.equal(await page.locator('[data-testid="sub-panel"]').count(), 0, 'closes again');
 });
 
+t('project home: lists the tables and queries of the project and opens one on its own page', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access-rel.json'));
+  await openTab(page, 'file');
+  await page.locator('[data-testid="home-open"]').click();
+  assert.equal(await page.locator('[data-testid="home-group-table"] [data-testid="home-item"]').count(), 2, 'customers and orders');
+  assert.equal(await page.locator('[data-testid="home-group-query"] [data-testid="home-item"]').count(), 1);
+  await page.locator('[data-testid="home-group-table"] [data-testid="home-item"]', { hasText: 'orders' }).click();
+  assert.equal(await page.locator('[data-testid="home"]').count(), 0, 'the dialog closes');
+  await page.locator('table.sheet').first().waitFor({ timeout: 10000 });
+  assert.match(await page.locator('table.sheet').first().innerText(), /oid/, 'the orders table is open on the Data page');
+});
+
 t('ribbon: every page has its tabs, one tab at a time, and it can be folded', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('health.json'));
