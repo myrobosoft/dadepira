@@ -34,7 +34,7 @@ import { chartEl, makeSlide } from '../core/slides';
 import { suggestRelations } from '../core/relations';
 import { buildMasterDetailForm } from '../core/masterDetail';
 import { hasIntegrity, orphanErrors, planDelete, planKeyChange } from '../core/integrity';
-import { admitRows, auditTable, checkRow, checkValue, describeError, dropFromDesign, fillRow, hardErrors, hasDesign, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
+import { admitRows, auditTable, checkRow, checkTableRules, checkValue, describeError, dropFromDesign, fillRow, hardErrors, hasDesign, normalizeDesign, renameColumnInDesign, renameTableInDesign, summarizeRefused, type DesignError } from '../core/tableDesign';
 import { appendPasted, cleanColumn, dedupeRows, deleteColumnIn, duplicateColumnIn, moveColumnIn, renameColumnIn, replaceIn } from '../core/dataTools';
 import type { CleanOp, FindOpts } from '../core/dataTools';
 import type { ProjectSnapshot } from '../core/storage';
@@ -249,8 +249,12 @@ function commitPlanned(next: Table[]): void {
 /** What the table design says against putting `value` into this cell (autonumbers cannot be typed over). */
 function cellProblems(t: Table, row: number, col: number, value: Cell): DesignError[] {
   if (t.columns[col].spec?.auto && t.rows[row][col] !== null) return [{ code: 'auto', col }];
-  if (!t.columns[col].spec && !t.pk?.includes(t.columns[col].name)) return [];
-  return hardErrors(checkValue(t, col, value, row, getState().tables));
+  if (!t.columns[col].spec && !t.pk?.includes(t.columns[col].name) && !t.rules?.length) return [];
+  const cell = hardErrors(checkValue(t, col, value, row, getState().tables));
+  if (!t.rules?.length) return cell;
+  const now = t.rows[row].slice();
+  now[col] = value;
+  return [...cell, ...checkTableRules(t, now, col)];
 }
 
 /** The message that explains why `text` cannot go into this cell because of the table design, or null when it can. */
@@ -767,8 +771,8 @@ export function changeColumnType(table: string, col: number, type: ColType): num
 // --------------------------------------------------------------- relations
 
 /** Saves the table design: primary key and the per-column rules. Returns the problems of the data already in the table (nothing is changed or removed). */
-export function setTableDesign(table: string, pk: string[], specs: Record<string, Column['spec'] | undefined>): number {
-  mapTable(table, (tb) => normalizeDesign({ ...tb, pk, columns: tb.columns.map((c) => { const { spec: _s, ...rest } = c; const sp = specs[c.name]; return sp ? { ...rest, spec: sp } : rest; }) }));
+export function setTableDesign(table: string, pk: string[], specs: Record<string, Column['spec'] | undefined>, rules?: Table['rules']): number {
+  mapTable(table, (tb) => normalizeDesign({ ...tb, pk, ...(rules ? { rules } : {}), columns: tb.columns.map((c) => { const { spec: _s, ...rest } = c; const sp = specs[c.name]; return sp ? { ...rest, spec: sp } : rest; }) }));
   const t = getState().tables.find((x) => x.name === table);
   return t ? auditTable(t, getState().tables).length : 0;
 }

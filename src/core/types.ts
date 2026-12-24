@@ -28,6 +28,8 @@ export interface Table {
   cf?: import('./condFormat').DataCf;
   /** Primary key: the column names whose values together identify a row (never empty, never repeated). */
   pk?: string[];
+  /** Rules about the whole row (Access "table validation rule"), written with [Column] names, e.g. [End] >= [Start]. A row that breaks one is refused with the message. */
+  rules?: { rule: string; message?: string }[];
   /** Bytes of the attachments of 'file' columns, keyed by the unique file name written in the cell (see core/attachments.ts). */
   files?: Record<string, { type: string; data: string }>;
   /** Re-runnable import: the cleaning steps stored with the table, replayed on a fresh copy of the source file (core/refresh.ts). */
