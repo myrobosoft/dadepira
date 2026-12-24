@@ -3,7 +3,8 @@
 // the project, follows renames and travels with shared projects.
 import { serialFromUtc, serialToJalali } from './numfmt';
 import { checkId, type IdCheck } from './idCheck';
-import { ruleHolds } from './designRule';
+import { maskComplete, maskExample } from './inputMask';
+import { ruleColumns, ruleHolds, tableRuleHolds } from './designRule';
 import { coerce } from './typeDetect';
 import type { Cell, Column, Table } from './types';
 
@@ -18,6 +19,8 @@ export interface ColumnSpec {
   max?: number;
   minLen?: number;
   maxLen?: number;
+  /** Input mask like Access: `(000) 000-0000`. Dashes and brackets are put in while typing; see inputMask.ts for the characters. */
+  mask?: string;
   /** Built-in check beyond the pattern (there is no worldwide national ID: one named rule per country). */
   check?: IdCheck;
   /** Validation rule as an expression that may use the other columns of the row: `[End] >= [Start]`, `>0`, `AND([Age]>=0,[Age]<=120)`. */
@@ -39,17 +42,17 @@ export interface ColumnSpec {
 }
 
 export type DesignCode =
-  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'rule' | 'pk' | 'pkEmpty';
+  | 'required' | 'unique' | 'auto' | 'min' | 'max' | 'minLen' | 'maxLen' | 'pattern' | 'list' | 'lookup' | 'check' | 'mask' | 'rule' | 'tableRule' | 'pk' | 'pkEmpty';
 export interface DesignError { code: DesignCode; col: number; arg?: string | number; custom?: string; /** a limit of a column marked "only warn" */ soft?: boolean }
 
 /** The problems that refuse a value (the "only warn" ones are left out). */
 export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !x.soft);
-const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'rule'];
+const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'mask', 'rule'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
 const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
 
-export const hasDesign = (t: Table): boolean => !!t.pk?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
+export const hasDesign = (t: Table): boolean => !!t.pk?.length || !!t.rules?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
 
 /** Ready-made patterns for the table design dialog (the "input mask" of Access): pick one instead of writing a regular expression. */
 export interface PatternPreset { id: string; check?: IdCheck; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
@@ -139,6 +142,7 @@ export function checkValue(t: Table, col: number, value: Cell, row: number | nul
   if (s.minLen !== undefined && txt.length < s.minLen) err('minLen', s.minLen);
   if (s.maxLen !== undefined && txt.length > s.maxLen) err('maxLen', s.maxLen);
   if (s.pattern) { const re = patternOf(s.pattern); if (re && !re.test(txt)) err('pattern', s.pattern); }
+  if (s.mask && !maskComplete(s.mask, txt)) err('mask', s.mask);
   if (s.check && !checkId(s.check, typeof value === 'number' ? value : txt)) err('check', s.check);
   if (s.rule?.trim()) {
     const full = cells ?? (row !== null && others[row] ? others[row] : undefined);
@@ -161,10 +165,21 @@ function dupPk(t: Table, col: number, value: Cell, others: Cell[][], skip: numbe
   return others.some((r, i) => i !== skip && !empty(r[col]) && key(r[col]) === key(value));
 }
 
+/** The table's row rules that a row breaks; with `col` only the rules that read that column (for editing one cell). */
+export function checkTableRules(t: Table, cells: Cell[], col?: number): DesignError[] {
+  const out: DesignError[] = [];
+  for (const r of t.rules ?? []) {
+    if (!r.rule.trim() || (col !== undefined && !ruleColumns(t, r.rule).includes(col))) continue;
+    if (!tableRuleHolds(t, r.rule, cells)) out.push({ code: 'tableRule', col: -1, arg: r.rule.trim(), ...(r.message?.trim() ? { custom: r.message.trim() } : {}) });
+  }
+  return out;
+}
+
 /** All problems of one whole row (cell rules plus a composite primary key). */
 export function checkRow(t: Table, cells: Cell[], row: number | null, tables: Table[] = [], others: Cell[][] = t.rows): DesignError[] {
   const out: DesignError[] = [];
   t.columns.forEach((_c, i) => out.push(...checkValue(t, i, cells[i] ?? null, row, tables, others, row, cells)));
+  out.push(...checkTableRules(t, cells));
   if ((t.pk?.length ?? 0) > 1) {
     const idx = t.pk!.map((n) => t.columns.findIndex((c) => c.name === n));
     if (idx.every((i) => i >= 0)) {
@@ -198,10 +213,12 @@ export function describeError(t: Table, e: DesignError, fa: boolean): string {
     case 'maxLen': return L(`"${n}" allows at most ${e.arg} characters.`, `«${n}» حداکثر ${e.arg} نویسه می‌پذیرد.`);
     case 'pattern': return L(`"${n}" does not match the required pattern ${e.arg}.`, `«${n}» با الگوی لازم ${e.arg} نمی‌خواند.`);
     case 'list': return L(`"${n}" must be one of: ${e.arg}.`, `«${n}» باید یکی از این‌ها باشد: ${e.arg}.`);
+    case 'mask': return L(`"${n}" must look like ${maskExample(String(e.arg))}.`, `«${n}» باید به شکل ${maskExample(String(e.arg))} باشد.`);
     case 'check':
       if (e.arg === 'tr-kimlik') return L(`"${n}" is not a valid Turkish ID number (11 digits, correct check digits).`, `«${n}» شمارهٔ ملی معتبر ترکیه نیست (۱۱ رقم با ارقام کنترل درست).`);
       if (e.arg === 'us-ssn') return L(`"${n}" is not a valid US Social Security number (like 123-45-6789).`, `«${n}» شمارهٔ تأمین اجتماعی معتبر آمریکا نیست (مثل 123-45-6789).`);
       return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
+    case 'tableRule': return L(`The row breaks the rule: ${e.arg}`, `سطر قانون را نقض می‌کند: ${e.arg}`);
     case 'rule': return L(`"${n}" breaks the rule: ${e.arg}`, `«${n}» قانون را نقض می‌کند: ${e.arg}`);
     case 'lookup': return L(`"${n}" must exist in ${e.arg}.`, `«${n}» باید در ${e.arg} وجود داشته باشد.`);
     case 'pk': return L(`The primary key (${t.pk?.join(', ')}) already exists in another row.`, `کلید اصلی (${t.pk?.join('، ')}) در سطر دیگری هست.`);
@@ -223,9 +240,14 @@ export function renameColumnInDesign(tables: Table[], table: string, from: strin
       }
       return spec === c.spec ? c : { ...c, spec };
     });
+    let rules = t.rules;
+    if (t.name === table && rules?.length) {
+      const nr = rules.map((x) => { const rule = x.rule.replace(/\[([^\]]+)\]/g, (m, n: string) => (n.trim().toLowerCase() === from.trim().toLowerCase() ? `[${to}]` : m)); return rule === x.rule ? x : { ...x, rule }; });
+      if (nr.some((x, i) => x !== rules![i])) { rules = nr; changed = true; }
+    }
     const pk = t.name === table && t.pk?.includes(from) ? t.pk.map((n) => (n === from ? to : n)) : t.pk;
     if (pk !== t.pk) changed = true;
-    return changed ? { ...t, columns, ...(pk ? { pk } : {}) } : t;
+    return changed ? { ...t, columns, ...(pk ? { pk } : {}), ...(rules ? { rules } : {}) } : t;
   });
 }
 
@@ -272,6 +294,8 @@ export function normalizeDesign(t: Table): Table {
   const pk = t.pk?.filter((n) => names.has(n));
   const out: Table = { ...t, columns };
   if (pk?.length) out.pk = pk; else delete out.pk;
+  const rules = (t.rules ?? []).filter((r) => r.rule?.trim()).map((r) => ({ rule: r.rule.trim(), ...(r.message?.trim() ? { message: r.message.trim() } : {}) }));
+  if (rules.length) out.rules = rules; else delete out.rules;
   return out;
 }
 

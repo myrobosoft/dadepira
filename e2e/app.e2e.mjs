@@ -412,6 +412,40 @@ t('table design: a ready-made format fills the pattern and the message', async (
   assert.equal(await page.locator('[data-testid="design-pattern"]').inputValue(), '');
 });
 
+t('table design: a row rule is checked as you type, kept after saving, and can be reopened', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-design"]').click();
+  await page.locator('[data-testid="design-trule-add"]').click();
+  await page.locator('[data-testid="design-trule-0"]').fill('[Nope] > 1');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), true, 'an unknown column blocks saving');
+  await page.locator('[data-testid="design-trule-0"]').fill('[id] > 0');
+  await page.locator('[data-testid="design-trule-msg-0"]').fill('Id must be positive');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), false);
+  await page.locator('[data-testid="design-save"]').click();
+  await page.locator('[data-testid="data-design"]').click();
+  assert.equal(await page.locator('[data-testid="design-trule-0"]').inputValue(), '[id] > 0');
+  assert.equal(await page.locator('[data-testid="design-trule-msg-0"]').inputValue(), 'Id must be positive');
+});
+
+t('data: a row opens its related rows underneath (subdatasheet) when the table has a relation', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access-rel.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  const toggles = page.locator('[data-testid="sub-toggle"]');
+  await toggles.first().waitFor({ timeout: 10000 });
+  assert.equal(await toggles.count(), 3, 'one button per customer row');
+  assert.equal(await page.locator('[data-testid="sub-panel"]').count(), 0, 'closed at first');
+  await toggles.first().click();
+  assert.equal(await page.locator('[data-testid="sub-panel"]').count(), 1);
+  assert.match(await page.locator('[data-testid="sub-count"]').innerText(), /[2۲]/, 'Ali has two orders');
+  assert.equal(await page.locator('[data-testid="sub-panel"] tbody tr').count(), 2);
+  await toggles.first().click();
+  assert.equal(await page.locator('[data-testid="sub-panel"]').count(), 0, 'closes again');
+});
+
 t('ribbon: every page has its tabs, one tab at a time, and it can be folded', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('health.json'));

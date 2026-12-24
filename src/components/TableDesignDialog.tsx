@@ -4,6 +4,7 @@ import { useSx } from './sheet/sxText';
 import { Modal } from './ui';
 import { setTableDesign, toast } from '../store/actions';
 import { useStore } from '../store/store';
+import { maskExample } from '../core/inputMask';
 import { auditTable, describeError, normalizeDesign, PATTERN_PRESETS, patternOf, presetOf } from '../core/tableDesign';
 import type { ColumnSpec } from '../core/tableDesign';
 import type { Table } from '../core/types';
@@ -15,6 +16,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
   const tables = useStore((x) => x.tables);
   const [pk, setPk] = useState<string[]>(table.pk ?? []);
   const [specs, setSpecs] = useState<Record<string, ColumnSpec>>(() => Object.fromEntries(table.columns.map((c) => [c.name, { ...(c.spec ?? {}) }])));
+  const [trules, setTrules] = useState<NonNullable<Table['rules']>>(table.rules ?? []);
   const [sel, setSel] = useState(0);
   const col = table.columns[sel];
   const sp = specs[col.name] ?? {};
@@ -28,11 +30,12 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
   const num = (v: string): number | undefined => (v.trim() === '' || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
   const draft = useMemo(() => {
-    const t: Table = { ...table, pk, columns: table.columns.map((c) => { const { spec: _o, ...r } = c; const x = specs[c.name]; return x && Object.keys(x).length ? { ...r, spec: x } : r; }) };
+    const t: Table = { ...table, pk, rules: trules, columns: table.columns.map((c) => { const { spec: _o, ...r } = c; const x = specs[c.name]; return x && Object.keys(x).length ? { ...r, spec: x } : r; }) };
     return normalizeDesign(t);
-  }, [table, pk, specs]);
+  }, [table, pk, specs, trules]);
   const issues = useMemo(() => auditTable(draft, tables.map((x) => (x.name === table.name ? draft : x))), [draft, tables, table.name]);
-  const badPattern = Object.values(specs).some((x) => x.pattern && !patternOf(x.pattern)) || table.columns.some((c, i) => !!specs[c.name]?.rule?.trim() && !!ruleProblem(draft, i, specs[c.name]!.rule!));
+  const trProblem = (r: { rule: string }): string | null => (r.rule.trim() ? ruleProblem(draft, -1, r.rule) : null);
+  const badPattern = trules.some((r) => !!trProblem(r)) || Object.values(specs).some((x) => x.pattern && !patternOf(x.pattern)) || table.columns.some((c, i) => !!specs[c.name]?.rule?.trim() && !!ruleProblem(draft, i, specs[c.name]!.rule!));
   const ruleErr = sp.rule?.trim() ? ruleProblem(draft, sel, sp.rule) : null;
   const otherTables = tables.filter((x) => x.name !== table.name || true);
   const lookupCols = tables.find((x) => x.name === sp.lookup?.table)?.columns ?? [];
@@ -40,7 +43,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
   const save = () => {
     const out: Record<string, ColumnSpec | undefined> = {};
     for (const c of draft.columns) out[c.name] = c.spec;
-    const bad = setTableDesign(table.name, draft.pk ?? [], out);
+    const bad = setTableDesign(table.name, draft.pk ?? [], out, draft.rules ?? []);
     toast(bad ? 'info' : 'success', bad ? s(`Design saved. ${bad} existing value(s) break the rules (not changed).`, `طراحی ذخیره شد. ${bad} مقدار موجود با قوانین نمی‌خواند (تغییر نکرد).`) : s('Table design saved.', 'طراحی جدول ذخیره شد.'), 5000);
     onClose();
   };
@@ -85,6 +88,9 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
                 {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
               </select></div>
             {(!sp.check || sp.check === 'ir-national-id') && chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
+            <div className="field"><label className="label">{s('Input mask (dashes and brackets appear while typing: 0 digit, 9 optional digit, L letter, A letter or digit, \\ literal)', 'ماسک ورودی (خط تیره و پرانتز هنگام تایپ خودکار می‌آید: 0 رقم، 9 رقم اختیاری، L حرف، A حرف یا رقم، \\ نویسهٔ ثابت)')}</label>
+              <input className="input" dir="ltr" placeholder="(000) 000-0000" data-testid="design-mask" value={sp.mask ?? ''} onChange={(e) => set({ mask: e.target.value })} />
+              {sp.mask && <div className="hint">{s('Looks like', 'شکل')}: <code dir="ltr">{maskExample(sp.mask)}</code></div>}</div>
             <div className="field"><label className="label">{s('Pattern (regular expression, whole text)', 'الگو (عبارت منظم، کل متن)')}</label>
               <input className="input" dir="ltr" data-testid="design-pattern" value={sp.pattern ?? ''} onChange={(e) => set({ pattern: e.target.value })} />
               {sp.pattern && !patternOf(sp.pattern) && <div className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{s('Invalid expression.', 'عبارت نامعتبر است.')}</div>}</div>
@@ -109,6 +115,19 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
           <div className="field"><label className="label">{s('Note', 'توضیح')}</label>
             <input className="input" dir="auto" value={sp.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></div>
         </div>
+      </div>
+      <div className="field" style={{ marginTop: 12 }} data-testid="design-trules">
+        <label className="label">{s('Row rules (about the whole row, using [Column] names; e.g. [End] >= [Start])', 'قانون‌های سطر (دربارهٔ کل سطر، با نام ستون‌ها در [ ]؛ مثل [پایان] >= [شروع])')}</label>
+        {trules.map((r, i) => (
+          <div key={i} className="row" style={{ gap: 6, alignItems: 'center', marginBottom: 4 }}>
+            <input className="input" dir="auto" style={{ flex: 2 }} placeholder="[End] >= [Start]" data-testid={`design-trule-${i}`} value={r.rule} onChange={(e) => setTrules((l) => l.map((x, j) => (j === i ? { ...x, rule: e.target.value } : x)))} />
+            <input className="input" dir="auto" style={{ flex: 2 }} placeholder={s('Message when the rule is broken', 'پیام هنگام نقض قانون')} data-testid={`design-trule-msg-${i}`} value={r.message ?? ''} onChange={(e) => setTrules((l) => l.map((x, j) => (j === i ? { ...x, message: e.target.value } : x)))} />
+            <button className="btn ghost sm" aria-label={s('Remove rule', 'حذف قانون')} data-testid={`design-trule-del-${i}`} onClick={() => setTrules((l) => l.filter((_, j) => j !== i))}>✕</button>
+            {trProblem(r) && <span className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{trProblem(r)}</span>}
+          </div>
+        ))}
+        <button className="btn sm" data-testid="design-trule-add" onClick={() => setTrules((l) => [...l, { rule: '', message: '' }])}>+ {s('Add a row rule', 'افزودن قانون سطر')}</button>
+        <div className="hint">{s('A row is not judged while a cell the rule reads is still empty.', 'تا وقتی خانه‌ای که قانون می‌خواند خالی است، سطر سنجیده نمی‌شود.')}</div>
       </div>
       {issues.length > 0 && <div className="hint" data-testid="design-issues" style={{ marginTop: 10, color: 'var(--danger, #c0392b)' }}>
         {s(`${issues.length} existing value(s) break these rules:`, `${issues.length} مقدار موجود با این قوانین نمی‌خواند:`)}

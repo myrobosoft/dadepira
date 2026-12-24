@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ruleFormula, ruleHolds, ruleProblem } from '../src/core/designRule';
-import { checkRow, checkValue, hardErrors, describeError, normalizeDesign, renameColumnInDesign } from '../src/core/tableDesign';
+import { admitRows, checkRow, checkValue, hardErrors, describeError, normalizeDesign, renameColumnInDesign } from '../src/core/tableDesign';
 import type { Table } from '../src/core/types';
 
 const mk = (rules: Record<string, string | undefined>, soft = false): Table => ({
@@ -66,4 +66,51 @@ test('renaming a column rewrites [Name] in the rules; normalizeDesign keeps the 
   const n = normalizeDesign({ ...t, columns: [t.columns[0], { ...t.columns[1], spec: { rule: '' } }, t.columns[2], t.columns[3]] });
   assert.equal(n.columns[1].spec, undefined);
   assert.equal(normalizeDesign(t).columns[1].spec?.rule, '[End] >= [Start]');
+});
+
+// ---- row rules of the whole table
+
+const tasks = (rules: { rule: string; message?: string }[]): Table => ({
+  name: 'tasks',
+  columns: [{ name: 'Start', type: 'integer' }, { name: 'End', type: 'integer' }, { name: 'Qty', type: 'integer' }, { name: 'Price', type: 'integer' }],
+  rows: [],
+  rules,
+} as unknown as Table);
+
+test('a row rule judges the whole row, uses its own message, and is not tied to a column', () => {
+  const t = tasks([{ rule: '[End] >= [Start]', message: 'The task cannot end before it starts.' }, { rule: '[Qty]*[Price] <= 1000' }]);
+  assert.deepEqual(checkRow(t, [1, 5, 2, 10], null), []);
+  const e1 = checkRow(t, [5, 1, 2, 10], null);
+  assert.equal(e1.length, 1);
+  assert.equal(e1[0].code, 'tableRule');
+  assert.equal(describeError(t, e1[0], false), 'The task cannot end before it starts.');
+  const e2 = checkRow(t, [1, 5, 200, 10], null);
+  assert.match(describeError(t, e2[0], false), /The row breaks the rule: \[Qty\]\*\[Price\] <= 1000/);
+  assert.match(describeError(t, e2[0], true), /\[Qty\]\*\[Price\] <= 1000/);
+  assert.equal(checkRow(t, [5, 1, 200, 10], null).length, 2, 'both rules reported');
+});
+
+test('a row that is not filled in yet is not judged; a broken or unknown rule never blocks data', () => {
+  const t = tasks([{ rule: '[End] >= [Start]' }]);
+  assert.deepEqual(checkRow(t, [5, null, null, null], null), [], 'End still empty');
+  assert.deepEqual(checkRow(tasks([{ rule: '[Nope] > 1' }]), [5, 1, 1, 1], null), []);
+  assert.deepEqual(checkRow(tasks([{ rule: '>= 3' }]), [5, 1, 1, 1], null), [], 'an operator needs a column name');
+  assert.deepEqual(checkRow(tasks([{ rule: '   ' }]), [5, 1, 1, 1], null), []);
+});
+
+test('rows that break a row rule are refused when added; good ones go in', () => {
+  const t = tasks([{ rule: '[End] >= [Start]' }]);
+  const r = admitRows(t, [[1, 2, 1, 1], [9, 3, 1, 1]]);
+  assert.equal(r.rows.length, 1);
+  assert.equal(r.refused.length, 1);
+  assert.equal(r.refused[0].errors[0].code, 'tableRule');
+});
+
+test('renaming a column rewrites the row rules; empty rules are dropped when the design is normalised', () => {
+  const t = tasks([{ rule: '[end] >= [Start]', message: 'm' }, { rule: '  ' }]);
+  const [t2] = renameColumnInDesign([t], 'tasks', 'End', 'Finish');
+  assert.equal(t2.rules?.[0].rule, '[Finish] >= [Start]');
+  const n = normalizeDesign(t);
+  assert.deepEqual(n.rules, [{ rule: '[end] >= [Start]', message: 'm' }]);
+  assert.equal(normalizeDesign(tasks([])).rules, undefined);
 });

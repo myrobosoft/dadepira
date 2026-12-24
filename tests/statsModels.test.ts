@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { chi2Sf, glmFit, multinomialFit, nbFit, normalP2, ordinalFit } from '../src/core/statsModels';
+import { brantTest, chi2Sf, glmFit, multinomialFit, nbFit, normalP2, ordinalFit } from '../src/core/statsModels';
 
 const ref = JSON.parse(readFileSync(new URL('./fixtures/statsModels.json', import.meta.url), 'utf8'));
 function good<T extends object>(r: T | { error: string }): T { if ('error' in r) throw new Error(r.error); return r; }
@@ -103,4 +103,25 @@ test('negative-binomial regression on Poisson-like counts reports θ at its limi
   if ('error' in nb || 'error' in po) throw new Error('fit failed');
   assert.ok(nb.theta > 50, 'θ is large for Poisson data');
   close(nb.coefs[1].est, po.coefs[1].est, 0.05, 'slope close to Poisson');
+});
+
+test('Brant test of proportional odds equals an independent numpy implementation (data that follow it, and data that do not)', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/brant.json', import.meta.url), 'utf8')) as Record<string, { X: number[][]; rank: number[]; K: number; ref: { omnibus: [number, number, number]; vars: [number, number, number][] } }>;
+  for (const name of ['po', 'nonpo']) {
+    const d = fx[name];
+    const order = Array.from({ length: d.K }, (_, i) => `c${i}`);
+    const r = brantTest(d.X, d.rank.map((k) => `c${k}`), order, ['x1', 'x2', 'x3']);
+    if ('error' in r) throw new Error(r.error);
+    close(r.omnibus.chi2, d.ref.omnibus[0], 1e-5, `${name} omnibus`);
+    assert.equal(r.omnibus.df, d.ref.omnibus[1]);
+    d.ref.vars.forEach((v, i) => { close(r.vars[i].chi2, v[0], 1e-5, `${name} x${i + 1}`); assert.equal(r.vars[i].df, v[1]); });
+  }
+  const po = fx.po, non = fx.nonpo;
+  const ord = ['c0', 'c1', 'c2', 'c3'];
+  const a = brantTest(po.X, po.rank.map((k) => `c${k}`), ord);
+  const b = brantTest(non.X, non.rank.map((k) => `c${k}`), ord);
+  if ('error' in a || 'error' in b) throw new Error('fit');
+  assert.ok(a.omnibus.p > 0.05, 'proportional data are not rejected');
+  assert.ok(b.omnibus.p < 0.001 && b.vars[0].p < 0.001, 'non-proportional data are rejected, and x1 is the one');
+  assert.ok('error' in brantTest([[1], [2]], ['a', 'b'], ['a', 'b']), 'two categories: no test');
 });

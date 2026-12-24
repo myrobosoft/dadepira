@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isIranNationalId, isTurkeyKimlik, isUsSsn } from '../src/core/idCheck';
-import { PATTERN_PRESETS, checkValue, patternOf, presetOf } from '../src/core/tableDesign';
+import { PATTERN_PRESETS, checkValue, describeError, patternOf, presetOf } from '../src/core/tableDesign';
 import type { Table } from '../src/core/types';
 
 const GOOD: Record<string, string[]> = {
@@ -91,4 +91,14 @@ test('table design: the Turkish and US checks work, a number gets its leading ze
   assert.equal(errs('us-ssn', '123-45-6789'), 0);
   assert.equal(errs('us-ssn', 1234567), 0, 'a number gets its zeros back: 001234567 = 001-23-4567');
   assert.equal(errs('us-ssn', 0), 1, 'zero is 000000000');
+});
+
+test('table design: an input mask refuses text that does not fit and says how it should look', () => {
+  const t = { id: 't', name: 'T', columns: [{ name: 'Phone', type: 'text', spec: { mask: '(000) 000-0000' } }], rows: [] } as unknown as Table;
+  const codes = (v: string) => checkValue(t, 0, v, null, [], [], null).map((e) => e.code);
+  assert.deepEqual(codes('(123) 456-7890'), []);
+  assert.deepEqual(codes('1234567890'), ['mask'], 'not in the masked form');
+  assert.deepEqual(codes('(123) 456-78'), ['mask'], 'incomplete');
+  const e = checkValue(t, 0, '12', null, [], [], null)[0];
+  assert.match(describeError(t, e, false), /\(123\) 456-7890/);
 });

@@ -60,7 +60,7 @@ export const DATA_KEYS = ['tables', 'tablesVersion', 'relations', 'queries', 'la
 /** the parts "entry" may not touch: they define how the project is built */
 export const STRUCT_KEYS = ['relations', 'queries', 'layout', 'dashboards', 'presentations', 'reports', 'forms', 'apps', 'surveys', 'decisions', 'sheets', 'themes', 'functions', 'projectName'] as const;
 
-interface TableLike { name: string; columns: unknown; pk?: unknown; link?: unknown }
+interface TableLike { name: string; columns: unknown; pk?: unknown; rules?: unknown; link?: unknown }
 
 /** Same tables, same columns, same keys: only the rows (and attachments) differ. */
 export function sameStructure(a: readonly TableLike[], b: readonly TableLike[]): boolean {
@@ -71,6 +71,7 @@ export function sameStructure(a: readonly TableLike[], b: readonly TableLike[]):
     if (a[i].name !== b[i].name) return false;
     if (a[i].columns !== b[i].columns && JSON.stringify(a[i].columns) !== JSON.stringify(b[i].columns)) return false;
     if (JSON.stringify(a[i].pk ?? null) !== JSON.stringify(b[i].pk ?? null)) return false;
+    if (JSON.stringify(a[i].rules ?? null) !== JSON.stringify(b[i].rules ?? null)) return false;
     if (JSON.stringify(a[i].link ?? null) !== JSON.stringify(b[i].link ?? null)) return false;
   }
   return true;
