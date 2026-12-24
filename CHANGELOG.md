@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Project home (like the Access navigation form): Project tab ▸ "Project home" lists everything in the project — tables (with row counts), sheets, forms, queries, dashboards, reports, presentations, apps, surveys, decisions — and a click opens that item on its own page.
 - Subdatasheet (like Access): when a table is the "one" side of a relation, every row gets a small ▸ button that opens the related rows of the child table(s) right under it (the first 50, with the full count and an "Open table" button). Read-only; nothing to set up beyond the relation.
 - Input mask in the table design (like Access): write `(000) 000-0000` or `000-00-0000` and, while you type in the table, the dashes and brackets appear by themselves, wrong characters are dropped and Persian digits become Latin. A value that does not fit the mask is refused (or only warned, if the column is set to "only warn").
 - Analysis: **negative-binomial regression** for counts that vary much more than Poisson allows. In the Poisson plan a new step fits it when the dispersion is above 1.5; if it is clearly better (AIC lower by more than 2) its rate ratios and p-values are used (θ is shown; smaller means more spread), otherwise the scaled Poisson result stays. Checked against an independent maximum-likelihood fit (coefficients, standard errors, θ and log-likelihood agree).
