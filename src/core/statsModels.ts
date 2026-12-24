@@ -500,3 +500,79 @@ export function nbFit(X: Matrix, y: number[], o: { names?: string[]; maxIter?: n
   });
   return { coefs, theta: th, n, logLik: ll, aic: -2 * ll + 2 * (p + 1), poissonLogLik: pois.logLik, poissonAic: pois.aic, poissonLike: th >= Math.exp(HI) * 0.999, iterations: it, converged };
 }
+
+export interface BrantResult {
+  /** all predictors together */
+  omnibus: { chi2: number; df: number; p: number };
+  /** one test per predictor: does its slope differ between the cut-points? */
+  vars: { name: string; chi2: number; df: number; p: number }[];
+}
+
+/**
+ * Brant test of the proportional-odds assumption: the K−1 binary logistic fits (y ≤ k) should have the same slopes.
+ * Wald test on the differences of the slopes, with the joint covariance of the fits
+ * Cov(b_j, b_k) = (X'W_jX)⁻¹ X'diag(π_j(1−π_k))X (X'W_kX)⁻¹ for j < k (π = cumulative probabilities).
+ */
+export function brantTest(X: Matrix, labels: string[], ordered: string[], names?: string[]): BrantResult | { error: string } {
+  const n = labels.length, K = ordered.length, p = X[0]?.length ?? 0;
+  if (K < 3) return { error: 'needs at least three ordered categories' };
+  if (p < 1) return { error: 'no predictor' };
+  const rank = labels.map((l) => ordered.indexOf(l));
+  if (rank.some((v) => v < 0)) return { error: 'unknown category' };
+  const Z = X.map((r) => [1, ...r]);
+  const q = p + 1, m = K - 1;
+  const B: number[][] = [], PI: number[][] = [], HI: Matrix[] = [];
+  const info = (w: number[]): Matrix => {
+    const H: Matrix = Array.from({ length: q }, () => new Array(q).fill(0));
+    for (let i = 0; i < n; i++) for (let a = 0; a < q; a++) { const za = Z[i][a] * w[i]; for (let c = a; c < q; c++) H[a][c] += za * Z[i][c]; }
+    for (let a = 0; a < q; a++) for (let c = 0; c < a; c++) H[a][c] = H[c][a];
+    return H;
+  };
+  for (let k = 0; k < m; k++) {
+    const y = rank.map((r) => (r <= k ? 1 : 0));
+    if (!y.includes(1) || !y.includes(0)) return { error: 'a cut-point has no rows on one side' };
+    let b = new Array(q).fill(0);
+    let pi: number[] = new Array(n).fill(0.5);
+    for (let it = 0; it < 100; it++) {
+      pi = Z.map((r) => sig(r.reduce((s, v, j) => s + v * b[j], 0)));
+      const w = pi.map((v) => v * (1 - v));
+      const Hi = invert(info(w));
+      if (!Hi) return { error: 'singular (a predictor is constant or collinear)' };
+      const g = new Array(q).fill(0);
+      for (let i = 0; i < n; i++) for (let a = 0; a < q; a++) g[a] += Z[i][a] * (y[i] - pi[i]);
+      const d = Hi.map((row) => row.reduce((s, v, j) => s + v * g[j], 0));
+      b = b.map((v, j) => v + d[j]);
+      if (d.every((v) => Math.abs(v) < 1e-10)) break;
+    }
+    pi = Z.map((r) => sig(r.reduce((s, v, j) => s + v * b[j], 0)));
+    const Hi = invert(info(pi.map((v) => v * (1 - v))));
+    if (!Hi) return { error: 'singular (a predictor is constant or collinear)' };
+    B.push(b); PI.push(pi); HI.push(Hi);
+  }
+  const mul = (A: Matrix, C: Matrix): Matrix => A.map((r) => C[0].map((_, j) => r.reduce((s, v, t) => s + v * C[t][j], 0)));
+  const V: Matrix[][] = Array.from({ length: m }, () => new Array(m));
+  for (let j = 0; j < m; j++) for (let k = j; k < m; k++) {
+    const mid = j === k ? info(PI[j].map((v) => v * (1 - v))) : info(PI[j].map((v, i) => v * (1 - PI[k][i])));
+    const c = mul(mul(HI[j], mid), HI[k]);
+    V[j][k] = c;
+    V[k][j] = c[0].map((_, a) => c.map((r) => r[a]));
+  }
+  const wald = (vars: number[]): { chi2: number; df: number; p: number } | null => {
+    const idx = vars.map((v) => v + 1), r = idx.length, dim = r * (m - 1);
+    const d: number[] = [];
+    for (let k = 1; k < m; k++) for (const a of idx) d.push(B[0][a] - B[k][a]);
+    const C: Matrix = Array.from({ length: dim }, () => new Array(dim).fill(0));
+    for (let a = 1; a < m; a++) for (let c = 1; c < m; c++) for (let s = 0; s < r; s++) for (let t = 0; t < r; t++) {
+      C[(a - 1) * r + s][(c - 1) * r + t] = V[0][0][idx[s]][idx[t]] - V[0][c][idx[s]][idx[t]] - V[a][0][idx[s]][idx[t]] + V[a][c][idx[s]][idx[t]];
+    }
+    const Ci = invert(C);
+    if (!Ci) return null;
+    const chi2 = d.reduce((s, v, i) => s + v * Ci[i].reduce((u, w, j) => u + w * d[j], 0), 0);
+    return { chi2, df: dim, p: chi2Sf(Math.max(chi2, 0), dim) };
+  };
+  const omnibus = wald(Array.from({ length: p }, (_, i) => i));
+  if (!omnibus) return { error: 'the test could not be computed' };
+  const vars: BrantResult['vars'] = [];
+  for (let v = 0; v < p; v++) { const w = wald([v]); if (w) vars.push({ name: names?.[v] ?? `x${v + 1}`, ...w }); }
+  return { omnibus, vars };
+}

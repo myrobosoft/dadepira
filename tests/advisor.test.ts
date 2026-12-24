@@ -181,3 +181,20 @@ test('very spread counts: the Poisson plan adds a negative-binomial step and use
   const plain = analyze(mk(['dose', 'events'], ['real', 'integer'], x.map((v) => [v, pois(Math.exp(0.2 + 0.5 * v))])), { outcome: 'events', predictors: ['dose'], repeated: [], counts: true, lang: 'en' });
   assert.match(JSON.stringify(plain), /Not needed: the counts are not more spread/);
 });
+
+test('ordinal plan checks proportional odds: data that follow it pass, data that do not get a warning naming the predictor', () => {
+  const fx = JSON.parse(readFileSync(new URL('./fixtures/brant.json', import.meta.url), 'utf8')) as Record<string, { X: number[][]; rank: number[] }>;
+  const run = (name: string) => {
+    const d = fx[name];
+    const t = mk(['x1', 'x2', 'x3', 'grade'], ['real', 'real', 'real', 'text'], d.X.map((r, i) => [r[0], r[1], r[2], `c${d.rank[i]}`]));
+    return analyze(t, { outcome: 'grade', predictors: ['x1', 'x2', 'x3'], repeated: [], ordinal: true, lang: 'en' });
+  };
+  const ok = run('po');
+  assert.match(JSON.stringify(ok), /Proportional-odds check/);
+  assert.match(JSON.stringify(ok), /No sign that the odds ratios differ/);
+  assert.equal(ok.verdict, 'ok');
+  const bad = run('nonpo');
+  assert.match(JSON.stringify(bad), /seem to differ between the steps \(mainly x1\)/);
+  assert.equal(bad.verdict, 'caution');
+  assert.match(bad.bullets.join(' '), /Proportional odds is doubtful for x1/);
+});
