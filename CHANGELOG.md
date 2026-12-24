@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+
+## 0.8.0 (2026-12-25)
 - Project home (like the Access navigation form): Project tab ▸ "Project home" lists everything in the project — tables (with row counts), sheets, forms, queries, dashboards, reports, presentations, apps, surveys, decisions — and a click opens that item on its own page.
 - Input masks also work in the entry forms of apps: a text column with a mask in its table design formats what you type (dashes, brackets, spaces appear by themselves) and shows an example as the hint in the field.
 - Identity numbers of other countries (Turkey, USA, India, Brazil): ready-made table formats and sheet functions for the Turkish ID number (TC Kimlik, 11 digits with two check digits: `=TRKIMLIK(A2)`) the US Social Security number (`=USSSN(A2)`, structural rules), the Indian Aadhaar number (`=INAADHAAR(A2)`, Verhoeff check digit) and the Brazilian CPF (`=BRCPF(A2)`, two check digits); both also in Data validation ▸ Custom ▸ Ready-made check. Each country has its own rule — there is no worldwide format.

@@ -2,7 +2,7 @@
   "name": "dadepira",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "DadePira - visual data, joins, queries, dashboards and presentations in the browser",
   "repository": { "type": "git", "url": "https://github.com/myrobosoft/dadepira.git" },
   "homepage": "https://github.com/myrobosoft/dadepira",
