@@ -94,7 +94,7 @@ export function installExtra5(F: Reg, h: H): void {
     return isIranNationalId(toStr(v));
   });
   // TRKIMLIK(code) / USSSN(code): the same kind of check for the Turkish ID number and the US Social Security number.
-  for (const [name, code] of [['TRKIMLIK', 'tr-kimlik'], ['USSSN', 'us-ssn']] as const) {
+  for (const [name, code] of [['TRKIMLIK', 'tr-kimlik'], ['USSSN', 'us-ssn'], ['INAADHAAR', 'in-aadhaar'], ['BRCPF', 'br-cpf']] as const) {
     def(name, 1, 1, (a) => {
       const v = scalar(a[0]);
       return v === null || v === '' ? false : checkId(code, typeof v === 'number' ? v : toStr(v));

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isIranNationalId, isTurkeyKimlik, isUsSsn } from '../src/core/idCheck';
+import { checkId, isBrazilCpf, isIndiaAadhaar, isIranNationalId, isTurkeyKimlik, isUsSsn, verhoeffValid } from '../src/core/idCheck';
 import { PATTERN_PRESETS, checkValue, describeError, patternOf, presetOf } from '../src/core/tableDesign';
 import type { Table } from '../src/core/types';
 
 const GOOD: Record<string, string[]> = {
-  email: ['name@example.com', 'a.b+c@mail.co.ir'], 'mobile-ir': ['09121234567'], 'national-id': ['0499370899'], 'tr-kimlik': ['10000000146'], 'us-ssn': ['123-45-6789', '123456789'], 'postal-ir': ['1234567890'],
+  email: ['name@example.com', 'a.b+c@mail.co.ir'], 'mobile-ir': ['09121234567'], 'national-id': ['0499370899'], 'tr-kimlik': ['10000000146'], 'in-aadhaar': ['2341 2341 2346', '234123412346'], 'br-cpf': ['529.982.247-25', '52998224725'], 'us-ssn': ['123-45-6789', '123456789'], 'postal-ir': ['1234567890'],
   phone: ['+98 21 1234 5678', '021-12345678', '09121234567'], url: ['https://example.com', 'http://a.b/c?d=1'], ipv4: ['192.168.1.10', '0.0.0.0', '255.255.255.255'],
   digits: ['0', '12345'], letters: ['Ali Reza', 'علی رضا'],
 };
 const BAD: Record<string, string[]> = {
-  email: ['name@', 'a b@c.com', 'x@y'], 'mobile-ir': ['9121234567', '0912123456', '091212345678'], 'tr-kimlik': ['01000000146', '1000000014'], 'us-ssn': ['12-345-6789', '123-45-678'], 'national-id': ['123456789', '12345678901', '00123456ab'], 'postal-ir': ['12345'],
+  email: ['name@', 'a b@c.com', 'x@y'], 'mobile-ir': ['9121234567', '0912123456', '091212345678'], 'tr-kimlik': ['01000000146', '1000000014'], 'in-aadhaar': ['1341 2341 2346', '234123412'], 'br-cpf': ['529.982.247', '5299822472'], 'us-ssn': ['12-345-6789', '123-45-678'], 'national-id': ['123456789', '12345678901', '00123456ab'], 'postal-ir': ['12345'],
   phone: ['abc', '1'], url: ['example.com', 'ftp://x.y'], ipv4: ['256.1.1.1', '1.2.3', '1.2.3.4.5'], digits: ['12a', ''], letters: ['Ali1', ''],
 };
 
@@ -101,4 +101,35 @@ test('table design: an input mask refuses text that does not fit and says how it
   assert.deepEqual(codes('(123) 456-78'), ['mask'], 'incomplete');
   const e = checkValue(t, 0, '12', null, [], [], null)[0];
   assert.match(describeError(t, e, false), /\(123\) 456-7890/);
+});
+
+test('Verhoeff check: the textbook examples, every single-digit error and neighbour swap is caught', () => {
+  assert.ok(verhoeffValid('2363'));
+  assert.ok(!verhoeffValid('2364'));
+  const n = '234123412346';
+  assert.ok(isIndiaAadhaar(n));
+  for (let i = 0; i < n.length; i++) for (let d = 0; d < 10; d++) {
+    if (String(d) === n[i]) continue;
+    assert.ok(!verhoeffValid(n.slice(0, i) + d + n.slice(i + 1)), `digit ${i} → ${d}`);
+  }
+  for (let i = 0; i + 1 < n.length; i++) if (n[i] !== n[i + 1]) assert.ok(!verhoeffValid(n.slice(0, i) + n[i + 1] + n[i] + n.slice(i + 2)), `swap ${i}`);
+});
+
+test('Aadhaar: spaces and dashes allowed, first digit 2–9, Persian digits', () => {
+  assert.ok(isIndiaAadhaar('2341 2341 2346'));
+  assert.ok(isIndiaAadhaar('2341-2341-2346'));
+  assert.ok(isIndiaAadhaar('۲۳۴۱۲۳۴۱۲۳۴۶'));
+  assert.ok(!isIndiaAadhaar('034123412346'), 'starts with 0');
+  assert.ok(!isIndiaAadhaar('23412341234'), 'too short');
+});
+
+test('CPF: published example, dots and dash optional, repeated digits refused, a number gets its zeros back', () => {
+  assert.ok(isBrazilCpf('529.982.247-25'));
+  assert.ok(isBrazilCpf('52998224725'));
+  assert.ok(!isBrazilCpf('529.982.247-35'), 'wrong second check digit');
+  assert.ok(!isBrazilCpf('529.982.247-15'), 'wrong first check digit');
+  for (let d = 0; d < 10; d++) assert.ok(!isBrazilCpf(String(d).repeat(11)), 'all the same');
+  assert.ok(checkId('br-cpf', 52998224725));
+  assert.ok(isBrazilCpf('00000000191'), 'leading zeros are kept (a real, valid CPF)');
+  assert.ok(checkId('br-cpf', 191), 'a number that lost its zeros: 00000000191');
 });

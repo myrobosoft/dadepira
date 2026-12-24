@@ -49,12 +49,42 @@ export function isUsSsn(input: string | number): boolean {
   return area !== 0 && area !== 666 && area < 900 && m[2] !== '00' && m[3] !== '0000';
 }
 
+// Verhoeff check (used by India's Aadhaar): detects every single-digit error and nearly all swaps of two neighbours.
+const VD = ['0123456789', '1234067895', '2340178956', '3401289567', '4012395678', '5987604321', '6598710432', '7659821043', '8765932104', '9876543210'];
+const VP = ['0123456789', '1576283094', '5803796142', '8916043527', '9453126870', '4286573901', '2793806415', '7046913258'];
+export const verhoeffValid = (digits: string): boolean => {
+  let c = 0;
+  for (let i = 0; i < digits.length; i++) c = Number(VD[c][Number(VP[i % 8][Number(digits[digits.length - 1 - i])])]);
+  return c === 0;
+};
+
+/** Indian Aadhaar number: 12 digits (may be written 1234 5678 9012), not starting with 0 or 1, last digit is a Verhoeff check digit. */
+export function isIndiaAadhaar(input: string | number): boolean {
+  const s = latinDigits(String(input)).replace(/[\s-]/g, '');
+  return /^[2-9]\d{11}$/.test(s) && verhoeffValid(s);
+}
+
+/** Brazilian CPF: 11 digits (may be written 529.982.247-25), not all the same, two check digits (weights 10…2 and 11…2, mod 11). */
+export function isBrazilCpf(input: string | number): boolean {
+  const s = latinDigits(String(input)).replace(/[.\s-]/g, '');
+  if (!/^\d{11}$/.test(s) || /^(\d)\1{10}$/.test(s)) return false;
+  const d = s.split('').map(Number);
+  const dv = (n: number) => (((d.slice(0, n).reduce((a, v, i) => a + v * (n + 1 - i), 0) * 10) % 11) % 10);
+  return dv(9) === d[9] && dv(10) === d[10];
+}
+
 /** Built-in identity checks a table column can use (one named rule per country). */
-export type IdCheck = 'ir-national-id' | 'tr-kimlik' | 'us-ssn';
-const LEN: Record<IdCheck, number> = { 'ir-national-id': 10, 'tr-kimlik': 11, 'us-ssn': 9 };
-export const isIdCheck = (c: unknown): c is IdCheck => c === 'ir-national-id' || c === 'tr-kimlik' || c === 'us-ssn';
+export type IdCheck = 'ir-national-id' | 'tr-kimlik' | 'us-ssn' | 'in-aadhaar' | 'br-cpf';
+const LEN: Record<IdCheck, number> = { 'ir-national-id': 10, 'tr-kimlik': 11, 'us-ssn': 9, 'in-aadhaar': 12, 'br-cpf': 11 };
+export const isIdCheck = (c: unknown): c is IdCheck => typeof c === 'string' && c in LEN;
 /** Runs one named check; a number that lost its leading zeros gets them back. */
 export function checkId(code: IdCheck, value: string | number): boolean {
   const v = typeof value === 'number' ? String(Math.trunc(value)).padStart(LEN[code], '0') : value;
-  return code === 'ir-national-id' ? isIranNationalId(v) : code === 'tr-kimlik' ? isTurkeyKimlik(v) : isUsSsn(v);
+  switch (code) {
+    case 'ir-national-id': return isIranNationalId(v);
+    case 'tr-kimlik': return isTurkeyKimlik(v);
+    case 'us-ssn': return isUsSsn(v);
+    case 'in-aadhaar': return isIndiaAadhaar(v);
+    case 'br-cpf': return isBrazilCpf(v);
+  }
 }
