@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Row rules in the table design (like Access "table validation rule"): rules about the whole row, written with [Column] names — e.g. `[End] >= [Start]` or `[Qty]*[Price] <= 1000` — each with its own message. Checked when a row is added or a cell is edited, in forms and apps, imports and action queries. A row is not judged while a cell the rule reads is still empty; a broken rule never blocks data; renaming a column rewrites the rules.
 - Subdatasheet (like Access): when a table is the "one" side of a relation, every row gets a small ▸ button that opens the related rows of the child table(s) right under it (the first 50, with the full count and an "Open table" button). Read-only; nothing to set up beyond the relation.
 - Input mask in the table design (like Access): write `(000) 000-0000` or `000-00-0000` and, while you type in the table, the dashes and brackets appear by themselves, wrong characters are dropped and Persian digits become Latin. A value that does not fit the mask is refused (or only warned, if the column is set to "only warn").
 - Analysis: **negative-binomial regression** for counts that vary much more than Poisson allows. In the Poisson plan a new step fits it when the dispersion is above 1.5; if it is clearly better (AIC lower by more than 2) its rate ratios and p-values are used (θ is shown; smaller means more spread), otherwise the scaled Poisson result stays. Checked against an independent maximum-likelihood fit (coefficients, standard errors, θ and log-likelihood agree).

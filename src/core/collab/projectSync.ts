@@ -164,7 +164,7 @@ export function flatten(snap: Snap, ids: RowIds, pos: Pos = new Map()): Map<stri
   for (const t of snap.tables) {
     const rid = ids.get(t.name) ?? [];
     const list = 'tbl:' + enc(t.name);
-    m.set(list, { name: t.name, columns: t.columns, cf: (t.cf ?? null) as Json, pk: (t.pk ?? null) as Json } as unknown as Json);
+    m.set(list, { name: t.name, columns: t.columns, cf: (t.cf ?? null) as Json, pk: (t.pk ?? null) as Json, rules: (t.rules ?? null) as Json } as unknown as Json);
     t.rows.forEach((r, i) => { if (rid[i]) m.set(`row:${enc(t.name)}:${rid[i]}`, r as Json); });
     emitPos(m, pos, list, rid.slice(0, t.rows.length));
   }
@@ -189,12 +189,13 @@ export function build(state: Map<string, Json>, prev: Snap): { snap: Snap; ids: 
   const tables: Table[] = [];
   const ids: RowIds = new Map();
   for (const e of readList(pos, 'tbls')) {
-    const meta = state.get('tbl:' + e) as unknown as { name: string; columns: Table['columns']; cf: Table['cf'] | null; pk?: string[] | null } | undefined;
+    const meta = state.get('tbl:' + e) as unknown as { name: string; columns: Table['columns']; cf: Table['cf'] | null; pk?: string[] | null; rules?: Table['rules'] | null } | undefined;
     if (!meta) continue;
     const rowIds = readList(pos, 'tbl:' + e).filter((id) => state.has(`row:${e}:${id}`));
     const t: Table = { name: meta.name, columns: meta.columns, rows: rowIds.map((id) => state.get(`row:${e}:${id}`) as Table['rows'][number]) };
     if (meta.cf) t.cf = meta.cf;
     if (meta.pk?.length) t.pk = meta.pk;
+    if (meta.rules?.length) t.rules = meta.rules;
     tables.push(t);
     ids.set(meta.name, rowIds);
   }

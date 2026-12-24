@@ -412,6 +412,24 @@ t('table design: a ready-made format fills the pattern and the message', async (
   assert.equal(await page.locator('[data-testid="design-pattern"]').inputValue(), '');
 });
 
+t('table design: a row rule is checked as you type, kept after saving, and can be reopened', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('access.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-design"]').click();
+  await page.locator('[data-testid="design-trule-add"]').click();
+  await page.locator('[data-testid="design-trule-0"]').fill('[Nope] > 1');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), true, 'an unknown column blocks saving');
+  await page.locator('[data-testid="design-trule-0"]').fill('[id] > 0');
+  await page.locator('[data-testid="design-trule-msg-0"]').fill('Id must be positive');
+  assert.equal(await page.locator('[data-testid="design-save"]').isDisabled(), false);
+  await page.locator('[data-testid="design-save"]').click();
+  await page.locator('[data-testid="data-design"]').click();
+  assert.equal(await page.locator('[data-testid="design-trule-0"]').inputValue(), '[id] > 0');
+  assert.equal(await page.locator('[data-testid="design-trule-msg-0"]').inputValue(), 'Id must be positive');
+});
+
 t('data: a row opens its related rows underneath (subdatasheet) when the table has a relation', async (page) => {
   await openApp(page, app.url);
   await openProject(page, fixture('access-rel.json'));

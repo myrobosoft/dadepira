@@ -14,7 +14,10 @@ export function ruleFormula(t: Table, col: number, rule: string): { formula: str
   let src = rule.trim();
   if (!src) return { error: 'empty' };
   if (src.startsWith('=')) src = src.slice(1).trim();
-  if (OPS.test(src)) src = `[${t.columns[col].name}]${src}`;
+  if (OPS.test(src)) {
+    if (col < 0) return { error: 'write a [Column] name before the operator' };
+    src = `[${t.columns[col].name}]${src}`;
+  }
   let bad: string | null = null;
   const body = src.replace(/\[([^\]]+)\]/g, (_m, name: string) => {
     const i = t.columns.findIndex((c) => c.name.toLowerCase() === name.trim().toLowerCase());
@@ -45,7 +48,7 @@ export function ruleHolds(t: Table, col: number, rule: string, cells: Cell[]): b
     usedRows: () => 1,
     usedCols: () => t.columns.length,
     hasSheet: () => false,
-    self: { r: 0, c: col },
+    self: { r: 0, c: Math.max(0, col) },
   };
   let v: Val;
   try { v = evalFormula(f.formula, acc); } catch { return true; }
@@ -54,4 +57,20 @@ export function ruleHolds(t: Table, col: number, rule: string, cells: Cell[]): b
   if (typeof v === 'number') return v !== 0;
   if (typeof v === 'string') return v.toLowerCase() === 'true';
   return v !== null;
+}
+
+/** The columns a rule mentions with [Name] (indexes; unknown names are skipped). */
+export function ruleColumns(t: Table, rule: string): number[] {
+  const out = new Set<number>();
+  for (const m of rule.matchAll(/\[([^\]]+)\]/g)) {
+    const i = t.columns.findIndex((c) => c.name.toLowerCase() === m[1].trim().toLowerCase());
+    if (i >= 0) out.add(i);
+  }
+  return [...out];
+}
+
+/** A row rule of the table (not tied to a column). A row that is not filled in yet (an empty cell the rule reads) is not judged. */
+export function tableRuleHolds(t: Table, rule: string, cells: Cell[]): boolean {
+  if (ruleColumns(t, rule).some((i) => cells[i] === null || cells[i] === undefined || cells[i] === '')) return true;
+  return ruleHolds(t, -1, rule, cells);
 }
