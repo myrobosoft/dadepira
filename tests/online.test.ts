@@ -120,3 +120,19 @@ test('IRNATIONALID: valid Iranian national IDs only; a number gets its leading z
   assert.equal(val('=IRNATIONALID("1111111111")'), false);
   assert.equal(val('=IRNATIONALID("")'), false);
 });
+
+test('TRKIMLIK, USSSN, INAADHAAR and BRCPF: valid numbers true, wrong ones and empty false; numbers get their zeros back', () => {
+  assert.equal(val('=TRKIMLIK("10000000146")'), true);
+  assert.equal(val('=TRKIMLIK("10000000147")'), false);
+  assert.equal(val('=TRKIMLIK("")'), false);
+  assert.equal(val('=USSSN("123-45-6789")'), true);
+  assert.equal(val('=USSSN(1234567)'), true, '001-23-4567');
+  assert.equal(val('=USSSN("666-12-3456")'), false);
+  assert.equal(val('=INAADHAAR("2341 2341 2346")'), true);
+  assert.equal(val('=INAADHAAR(234123412346)'), true);
+  assert.equal(val('=INAADHAAR("2341 2341 2347")'), false);
+  assert.equal(val('=BRCPF("529.982.247-25")'), true);
+  assert.equal(val('=BRCPF(191)'), true, '00000000191');
+  assert.equal(val('=BRCPF("111.111.111-11")'), false);
+  assert.equal(val('=BRCPF("")'), false);
+});

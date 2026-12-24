@@ -2,7 +2,7 @@
 // lookup into another table. The design lives on the columns (Column.spec) and on the table (Table.pk), so it is saved with
 // the project, follows renames and travels with shared projects.
 import { serialFromUtc, serialToJalali } from './numfmt';
-import { isIranNationalId } from './idCheck';
+import { checkId, type IdCheck } from './idCheck';
 import { maskComplete, maskExample } from './inputMask';
 import { ruleColumns, ruleHolds, tableRuleHolds } from './designRule';
 import { coerce } from './typeDetect';
@@ -22,7 +22,7 @@ export interface ColumnSpec {
   /** Input mask like Access: `(000) 000-0000`. Dashes and brackets are put in while typing; see inputMask.ts for the characters. */
   mask?: string;
   /** Built-in check beyond the pattern (there is no worldwide national ID: one named rule per country). */
-  check?: 'ir-national-id';
+  check?: IdCheck;
   /** Validation rule as an expression that may use the other columns of the row: `[End] >= [Start]`, `>0`, `AND([Age]>=0,[Age]<=120)`. */
   rule?: string;
   /** Regular expression the whole text must match. */
@@ -55,11 +55,15 @@ const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase()
 export const hasDesign = (t: Table): boolean => !!t.pk?.length || !!t.rules?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
 
 /** Ready-made patterns for the table design dialog (the "input mask" of Access): pick one instead of writing a regular expression. */
-export interface PatternPreset { id: string; check?: 'ir-national-id'; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
+export interface PatternPreset { id: string; check?: IdCheck; en: string; fa: string; pattern: string; msgEn: string; msgFa: string; example: string }
 export const PATTERN_PRESETS: PatternPreset[] = [
   { id: 'email', en: 'Email address', fa: 'نشانی ایمیل', pattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', msgEn: 'Enter a valid email address, like name@example.com.', msgFa: 'یک نشانی ایمیل معتبر وارد کنید، مثل name@example.com.', example: 'name@example.com' },
   { id: 'mobile-ir', en: 'Iranian mobile number', fa: 'شمارهٔ موبایل ایران', pattern: '09\\d{9}', msgEn: 'Mobile numbers look like 09121234567.', msgFa: 'شمارهٔ موبایل مثل 09121234567 است.', example: '09121234567' },
   { id: 'national-id', check: 'ir-national-id', en: 'Iranian national ID (with check digit)', fa: 'کد ملی ایران (با رقم کنترل)', pattern: '\\d{10}', msgEn: 'Enter a valid Iranian national ID: 10 digits with a correct check digit.', msgFa: 'یک کد ملی معتبر ایران وارد کنید: ۱۰ رقم با رقم کنترل درست.', example: '0499370899' },
+  { id: 'tr-kimlik', check: 'tr-kimlik', en: 'Turkish ID number (TC Kimlik, 11 digits)', fa: 'شمارهٔ ملی ترکیه (TC Kimlik، ۱۱ رقم)', pattern: '[1-9]\\d{10}', msgEn: 'Enter a valid Turkish ID number: 11 digits, not starting with 0, with correct check digits.', msgFa: 'یک شمارهٔ ملی معتبر ترکیه وارد کنید: ۱۱ رقم، نه با صفر شروع شود، با ارقام کنترل درست.', example: '10000000146' },
+  { id: 'us-ssn', check: 'us-ssn', en: 'US Social Security number (SSN)', fa: 'شمارهٔ تأمین اجتماعی آمریکا (SSN)', pattern: '\\d{3}-?\\d{2}-?\\d{4}', msgEn: 'Use the form 123-45-6789 (area not 000, 666 or 9xx; group not 00; serial not 0000).', msgFa: 'به شکل 123-45-6789 بنویسید (بخش اول نه ۰۰۰ و ۶۶۶ و ۹xx، بخش دوم نه ۰۰، بخش سوم نه ۰۰۰۰).', example: '123-45-6789' },
+  { id: 'in-aadhaar', check: 'in-aadhaar', en: 'Indian Aadhaar number (12 digits)', fa: 'شمارهٔ آدهار هند (۱۲ رقم)', pattern: '[2-9]\\d{3}\\s?\\d{4}\\s?\\d{4}', msgEn: 'Enter a valid Aadhaar number: 12 digits (not starting with 0 or 1), like 2341 2341 2346, with the right check digit.', msgFa: 'یک شمارهٔ آدهار معتبر وارد کنید: ۱۲ رقم (نه با ۰ یا ۱ شروع شود)، مثل 2341 2341 2346، با رقم کنترل درست.', example: '2341 2341 2346' },
+  { id: 'br-cpf', check: 'br-cpf', en: 'Brazilian CPF (11 digits)', fa: 'CPF برزیل (۱۱ رقم)', pattern: '\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}', msgEn: 'Enter a valid CPF like 529.982.247-25 (11 digits, two correct check digits, not all the same).', msgFa: 'یک CPF معتبر مثل 529.982.247-25 وارد کنید (۱۱ رقم، دو رقم کنترل درست، همهٔ ارقام یکی نباشد).', example: '529.982.247-25' },
   { id: 'postal-ir', en: 'Iranian postal code (10 digits)', fa: 'کد پستی (۱۰ رقم)', pattern: '\\d{10}', msgEn: 'A postal code has exactly 10 digits.', msgFa: 'کد پستی دقیقاً ۱۰ رقم است.', example: '1234567890' },
   { id: 'phone', en: 'Phone number (digits, + - space)', fa: 'شمارهٔ تلفن (رقم، + - فاصله)', pattern: '\\+?[0-9][0-9\\- ]{4,18}[0-9]', msgEn: 'Use digits, and + - or spaces between them.', msgFa: 'رقم بنویسید؛ + - یا فاصله بین آن‌ها مجاز است.', example: '+98 21 1234 5678' },
   { id: 'url', en: 'Web address', fa: 'نشانی وب', pattern: 'https?://[^\\s/$.?#][^\\s]*', msgEn: 'A web address starts with http:// or https://.', msgFa: 'نشانی وب با http:// یا https:// شروع می‌شود.', example: 'https://example.com' },
@@ -141,7 +145,7 @@ export function checkValue(t: Table, col: number, value: Cell, row: number | nul
   if (s.maxLen !== undefined && txt.length > s.maxLen) err('maxLen', s.maxLen);
   if (s.pattern) { const re = patternOf(s.pattern); if (re && !re.test(txt)) err('pattern', s.pattern); }
   if (s.mask && !maskComplete(s.mask, txt)) err('mask', s.mask);
-  if (s.check === 'ir-national-id' && !isIranNationalId(typeof value === 'number' ? String(Math.trunc(value)).padStart(10, '0') : txt)) err('check', s.check);
+  if (s.check && !checkId(s.check, typeof value === 'number' ? value : txt)) err('check', s.check);
   if (s.rule?.trim()) {
     const full = cells ?? (row !== null && others[row] ? others[row] : undefined);
     if (full) { const now = full.slice(); now[col] = value; if (!ruleHolds(t, col, s.rule, now)) err('rule', s.rule.trim()); }
@@ -212,7 +216,12 @@ export function describeError(t: Table, e: DesignError, fa: boolean): string {
     case 'pattern': return L(`"${n}" does not match the required pattern ${e.arg}.`, `«${n}» با الگوی لازم ${e.arg} نمی‌خواند.`);
     case 'list': return L(`"${n}" must be one of: ${e.arg}.`, `«${n}» باید یکی از این‌ها باشد: ${e.arg}.`);
     case 'mask': return L(`"${n}" must look like ${maskExample(String(e.arg))}.`, `«${n}» باید به شکل ${maskExample(String(e.arg))} باشد.`);
-    case 'check': return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
+    case 'check':
+      if (e.arg === 'tr-kimlik') return L(`"${n}" is not a valid Turkish ID number (11 digits, correct check digits).`, `«${n}» شمارهٔ ملی معتبر ترکیه نیست (۱۱ رقم با ارقام کنترل درست).`);
+      if (e.arg === 'in-aadhaar') return L(`"${n}" is not a valid Aadhaar number (12 digits with the right check digit).`, `«${n}» شمارهٔ آدهار معتبر نیست (۱۲ رقم با رقم کنترل درست).`);
+      if (e.arg === 'br-cpf') return L(`"${n}" is not a valid Brazilian CPF (11 digits, correct check digits).`, `«${n}» CPF معتبر برزیل نیست (۱۱ رقم با ارقام کنترل درست).`);
+      if (e.arg === 'us-ssn') return L(`"${n}" is not a valid US Social Security number (like 123-45-6789).`, `«${n}» شمارهٔ تأمین اجتماعی معتبر آمریکا نیست (مثل 123-45-6789).`);
+      return L(`"${n}" is not a valid Iranian national ID (10 digits with a correct check digit).`, `«${n}» کد ملی معتبر ایران نیست (۱۰ رقم با رقم کنترل درست).`);
     case 'tableRule': return L(`The row breaks the rule: ${e.arg}`, `سطر قانون را نقض می‌کند: ${e.arg}`);
     case 'rule': return L(`"${n}" breaks the rule: ${e.arg}`, `«${n}» قانون را نقض می‌کند: ${e.arg}`);
     case 'lookup': return L(`"${n}" must exist in ${e.arg}.`, `«${n}» باید در ${e.arg} وجود داشته باشد.`);

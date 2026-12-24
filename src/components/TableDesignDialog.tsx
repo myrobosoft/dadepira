@@ -87,7 +87,7 @@ export function TableDesignDialog({ table, onClose }: { table: Table; onClose: (
                 <option value="">{s('— none / write my own below —', '— هیچ / خودم در پایین می‌نویسم —')}</option>
                 {PATTERN_PRESETS.map((x) => <option key={x.id} value={x.id}>{s(x.en, x.fa)} — {x.example}</option>)}
               </select></div>
-            {chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
+            {(!sp.check || sp.check === 'ir-national-id') && chk(s('Also check the Iranian national ID check digit (کد ملی)', 'رقم کنترل کد ملی ایران هم بررسی شود'), sp.check === 'ir-national-id', (v) => set({ check: v ? 'ir-national-id' : undefined }), 'design-check')}
             <div className="field"><label className="label">{s('Input mask (dashes and brackets appear while typing: 0 digit, 9 optional digit, L letter, A letter or digit, \\ literal)', 'ماسک ورودی (خط تیره و پرانتز هنگام تایپ خودکار می‌آید: 0 رقم، 9 رقم اختیاری، L حرف، A حرف یا رقم، \\ نویسهٔ ثابت)')}</label>
               <input className="input" dir="ltr" placeholder="(000) 000-0000" data-testid="design-mask" value={sp.mask ?? ''} onChange={(e) => set({ mask: e.target.value })} />
               {sp.mask && <div className="hint">{s('Looks like', 'شکل')}: <code dir="ltr">{maskExample(sp.mask)}</code></div>}</div>
