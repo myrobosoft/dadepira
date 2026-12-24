@@ -35,15 +35,15 @@ test('automatic run gives the same report as analyze()', async () => {
 
 test('guided run waits for next()/rest()', async () => {
   const evs: AdvisorEvent[] = [];
-  let done: Report | null = null;
-  const s = startAnalysis(table, spec, false, { onEvent: (e) => evs.push(e), onDone: (x) => { done = x; }, onError: (m) => assert.fail(m) }, { useWorker: false });
+  let finish: (r: Report) => void, fail: (m: string) => void;
+  const done = new Promise<Report>((res, rej) => { finish = res; fail = rej; });
+  const s = startAnalysis(table, spec, false, { onEvent: (e) => evs.push(e), onDone: (x) => finish(x), onError: (m) => fail(m) }, { useWorker: false });
   await new Promise((r2) => setTimeout(r2, 20));
   assert.equal(evs.length, 1); // plan only
   s.next();
   assert.equal(evs.length, 2);
   s.rest();
-  await new Promise((r2) => setTimeout(r2, 200));
-  assert.ok(done);
+  assert.ok(await done); // wait for the end itself: a fixed delay is too short on a slow, loaded machine
   assert.ok(evs.length > 4);
 });
 
