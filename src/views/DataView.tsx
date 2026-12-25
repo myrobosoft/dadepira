@@ -143,10 +143,17 @@ function EmptyState() {
             {STARTERS.map((st) => {
               const [name, what] = st[lang === 'fa' ? 'fa' : 'en'];
               return (
-                <button key={st.id} type="button" className="st-card" data-testid={`starter-${st.id}`} onClick={() => openProjectText(starterText(st.id, lang === 'fa' ? 'fa' : 'en'))}>
-                  <b>{name}</b>
-                  <span>{what}</span>
-                </button>
+                <div key={st.id} className="st-item">
+                  <button type="button" className="st-card" data-testid={`starter-${st.id}`} onClick={() => openProjectText(starterText(st.id, lang === 'fa' ? 'fa' : 'en'))}>
+                    <b>{name}</b>
+                    <span>{what}</span>
+                  </button>
+                  {st.blankKeeps && (
+                    <button type="button" className="btn ghost sm" data-testid={`starter-empty-${st.id}`} onClick={() => openProjectText(starterText(st.id, lang === 'fa' ? 'fa' : 'en', true))}>
+                      {sx('Open empty, for my own data', 'خالی باز کن، برای دادهٔ خودم')}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>

@@ -2900,6 +2900,8 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 
 .starters { margin-top: 22px; text-align: start; max-width: 640px; width: 100%; }
 .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.st-item { display: flex; flex-direction: column; gap: 4px; }
+.st-item .st-card { flex: 1; }
 .st-card { display: grid; gap: 3px; align-content: start; text-align: start; font: inherit; color: inherit; cursor: pointer; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .st-card:hover { background: var(--surface-2); }
 .st-card span { font-size: 12.5px; opacity: .85; }

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Ready templates on the empty start page: one click opens a sales example, budget, plan vs actual, project tasks, risk register or goals (OKR) project in your language, offline and in the single-file build too.
+- Ready templates on the empty start page: one click opens a sales example, budget, plan vs actual, project tasks, risk register or goals (OKR) project in your language, offline and in the single-file build too. The project and OKR templates can also open empty, ready for your own rows.
 - Opening a project or a template now asks first whenever you already have anything (sheets, reports, slides…), not only tables or queries.
 
 ## 0.8.0 (2026-12-25)

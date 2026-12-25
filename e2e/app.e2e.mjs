@@ -863,3 +863,10 @@ t('start page: a ready template opens with its tables; a second project asks bef
   await openProject(page, fixture('health.json'));
   assert.ok(await page.getByRole('dialog').count() > 0, 'asks before replacing the template');
 });
+
+t('start page: a template can open empty, with its tables and no rows', async (page) => {
+  await openApp(page, app.url);
+  await page.locator('[data-testid="starter-empty-project"]').click();
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('[data-testid="starters"]').count(), 0, 'tables were loaded');
+});
