@@ -66,7 +66,7 @@ export function checkSlide(slide: Slide, index: number, customThemes: DeckTheme[
     }
     const large = el.size >= LIMITS.largeSize || (el.bold && el.size >= 36);
     const need = large ? LIMITS.contrastLarge : LIMITS.contrast;
-    const ratio = Math.min(...bgEnds.map((b) => contrastRatio(textColor(th, el.color), b)));
+    const ratio = Math.min(...bgEnds.map((b) => contrastRatio(el.colorHex ?? textColor(th, el.color), b)));
     if (ratio < need) add('lowContrast', 'warn', el.id, Math.round(ratio * 10) / 10);
   }
   if (bodyWords > LIMITS.maxSlideWords) add('tooMuchText', 'warn', null, bodyWords);

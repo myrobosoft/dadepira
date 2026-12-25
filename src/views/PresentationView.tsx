@@ -653,9 +653,10 @@ function ElementProps({ count, el, onChange, onDelete, onFront, onArrange, merge
             <span className="label">{t('slide.color')}</span>
             <span className="seg" role="radiogroup">
               {(['text', 'muted', 'accent'] as const).map((c) => (
-                <button key={c} role="radio" aria-checked={text.color === c} className={text.color === c ? 'active' : ''} onClick={() => setText({ color: c })}>{t(`slide.color.${c}` as Key)}</button>
+                <button key={c} role="radio" aria-checked={!text.colorHex && text.color === c} className={!text.colorHex && text.color === c ? 'active' : ''} onClick={() => setText({ color: c, colorHex: undefined })}>{t(`slide.color.${c}` as Key)}</button>
               ))}
             </span>
+            <input type="color" data-testid="text-color" aria-label={t('slide.color')} value={text.colorHex ?? '#000000'} onChange={(e) => setText({ colorHex: e.target.value })} />
           </div>
           <div className="field">
             <span className="label">{sx('List', 'فهرست')}</span>

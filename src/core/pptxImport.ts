@@ -2,6 +2,7 @@
 // speaker notes and plain slide backgrounds. Pure code (no DOM). What cannot be brought over is counted in
 // `skipped` so the person is told instead of losing it silently.
 import { unzip } from './xlsx';
+import { contrastRatio } from './deckThemes';
 import { defaultShape } from './shapes';
 import type { ShapeType } from './shapes';
 import { uid } from './ids';
@@ -85,13 +86,27 @@ const related = (p: Part | undefined, type: string): string | undefined => [...(
 
 // ------------------------------------------------------------------ colours
 
-const SCHEME_ALIAS: Record<string, string> = { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' };
+const CLR_MAP: Record<string, string> = { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' };
 
-function colourOf(fill: XNode | undefined, scheme: Map<string, string>): string | undefined {
+/** PowerPoint's "lighter / darker" variants of a colour: lightness × lumMod + lumOff. */
+function shade(hex: string, mod: number, off: number): string {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const L = Math.min(1, Math.max(0, l * mod + off)), c = (1 - Math.abs(2 * L - 1)) * s, x = c * (1 - Math.abs((h % 2) - 1));
+  const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h) % 6];
+  return rgb.map((v) => Math.round((v + L - c / 2) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+function colourOf(fill: XNode | undefined, scheme: Map<string, string>, map: Record<string, string> = CLR_MAP): string | undefined {
   const c = fill?.kids.find((k) => k.name === 'srgbClr' || k.name === 'schemeClr' || k.name === 'sysClr');
   if (!c) return undefined;
-  const hex = c.name === 'srgbClr' ? c.attrs.val : c.name === 'sysClr' ? c.attrs.lastClr : scheme.get(SCHEME_ALIAS[c.attrs.val] ?? c.attrs.val);
-  return hex && /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : undefined;
+  const hex = c.name === 'srgbClr' ? c.attrs.val : c.name === 'sysClr' ? c.attrs.lastClr : scheme.get(map[c.attrs.val] ?? c.attrs.val);
+  if (!hex || !/^[0-9a-f]{6}$/i.test(hex)) return undefined;
+  const lum = (name: string, def: number) => Number(kid(c, name)?.attrs.val ?? def) / 100000;
+  const mod = lum('lumMod', 100000), off = lum('lumOff', 0);
+  return `#${(mod === 1 && off === 0 ? hex : shade(hex, mod, off)).toLowerCase()}`;
 }
 
 // ------------------------------------------------------------------ geometry
@@ -133,7 +148,7 @@ function samePh(part: Part | undefined, ph: XNode): XNode | undefined {
 
 const paragraphText = (p: XNode): string => p.kids.map((r) => (r.name === 'r' || r.name === 'fld' ? kid(r, 't')?.text ?? '' : r.name === 'br' ? '\n' : '')).join('');
 
-interface TextLook { size: number; bold: boolean; italic: boolean; align: SlideText['align']; list?: SlideText['list'] }
+interface TextLook { size: number; bold: boolean; italic: boolean; align: SlideText['align']; list?: SlideText['list']; fill?: XNode }
 
 /** `chain` = the shape on the slide, then its layout and master placeholders, then the master's text style. */
 function lookOf(paras: XNode[], chain: (XNode | undefined)[], kind: PhKind, unit: number): TextLook {
@@ -151,7 +166,7 @@ function lookOf(paras: XNode[], chain: (XNode | undefined)[], kind: PhKind, unit
   const bu = pprs.map((p) => p.kids.find((k) => k.name === 'buNone' || k.name === 'buChar' || k.name === 'buAutoNum')).find(Boolean);
   const list = bu?.name === 'buAutoNum' ? 'number' : bu?.name === 'buChar' && paras.filter((p) => paragraphText(p).trim()).length > 0 ? 'bullet' : undefined;
   const flag = (name: string) => { const v = attr(rprs, name); return v === '1' || v === 'true'; };
-  return { size: Math.max(8, Math.round(pt * 12700 * unit * scale)), bold: flag('b'), italic: flag('i'), align, ...(list && kind !== 'title' ? { list } : {}) };
+  return { size: Math.max(8, Math.round(pt * 12700 * unit * scale)), bold: flag('b'), italic: flag('i'), align, fill: rprs.map((r) => kid(r, 'solidFill')).find(Boolean), ...(list && kind !== 'title' ? { list } : {}) };
 }
 
 // ------------------------------------------------------------------ shapes
@@ -174,6 +189,20 @@ function dataUrl(data: Uint8Array | undefined): string | undefined {
 const TRANSITIONS: Record<string, TransKind> = { fade: 'fade', push: 'slideL', zoom: 'zoom', cover: 'cover', wipe: 'slideL' };
 
 // ------------------------------------------------------------------ import
+
+/**
+ * Ordinary black text on a light slide goes back to following the theme. A colour that would vanish into the slide
+ * (white text made for a dark picture we could not bring over) is dropped too, unless something lies under the text.
+ */
+function keepColours(els: SlideEl[], bg: string, normal: string[]) {
+  const light = contrastRatio(bg, '#000000') > contrastRatio(bg, '#ffffff');
+  els.forEach((el, i) => {
+    if (el.kind !== 'text' || !el.colorHex) return;
+    const r = el.rect;
+    const covered = els.slice(0, i).some((u) => (u.kind === 'image' || (u.kind === 'shape' && u.shape.fill !== 'none')) && u.rect.x < r.x + r.w && r.x < u.rect.x + u.rect.w && u.rect.y < r.y + r.h && r.y < u.rect.y + u.rect.h);
+    if ((light && normal.includes(el.colorHex)) || (!covered && contrastRatio(el.colorHex, bg) < 1.5 && contrastRatio('#171a1f', bg) > 4.5)) delete el.colorHex;
+  });
+}
 
 export interface PptxImport { slides: Slide[]; skipped: Skipped }
 
@@ -204,6 +233,10 @@ export async function importPptx(buf: ArrayBuffer): Promise<PptxImport> {
       if (v) scheme.set(c.name, v);
     }
     const els: SlideEl[] = [];
+    // bg1 / tx1 … mean what the master (or an override on the layout or slide) says: dark templates swap them
+    const map = { ...CLR_MAP, ...kid(master?.xml, 'clrMap')?.attrs, ...kid(layout?.xml, 'clrMapOvr', 'overrideClrMapping')?.attrs, ...kid(part.xml, 'clrMapOvr', 'overrideClrMapping')?.attrs };
+    const colour = (fill: XNode | undefined) => colourOf(fill, scheme, map);
+    const normal = [`#${(scheme.get(map.tx1) ?? '000000').toLowerCase()}`, '#000000'];
 
     const shape = (sp: XNode, place: Map2) => {
       const ph = phOf(sp);
@@ -218,19 +251,20 @@ export async function importPptx(buf: ArrayBuffer): Promise<PptxImport> {
       const spPr = kid(sp, 'spPr');
       const paras = all(kid(sp, 'txBody'), 'p');
       const text = paras.map(paragraphText).join('\n').replace(/^\n+|\n+$/g, '');
-      const style = kind === 'other' ? undefined : kid(master?.xml, 'txStyles', kind === 'title' ? 'titleStyle' : 'bodyStyle');
+      const style = kid(master?.xml, 'txStyles', kind === 'title' ? 'titleStyle' : kind === 'other' ? 'otherStyle' : 'bodyStyle');
       const look = lookOf(paras, [sp, onLayout, onMaster, style], kind, unit);
-      const fill = colourOf(kid(spPr, 'solidFill'), scheme) ?? (!ph && spPr && !kid(spPr, 'noFill') && !kid(spPr, 'solidFill') ? colourOf(kid(sp, 'style', 'fillRef'), scheme) : undefined);
+      const fill = colour(kid(spPr, 'solidFill')) ?? (!ph && spPr && !kid(spPr, 'noFill') && !kid(spPr, 'solidFill') ? colour(kid(sp, 'style', 'fillRef')) : undefined);
+      const run = paras.flatMap((p) => all(p, 'r'))[0];
+      const textColor = colour(kid(run, 'rPr', 'solidFill')) ?? colour(kid(sp, 'style', 'fontRef')) ?? colour(look.fill);
       const ln = kid(spPr, 'ln');
-      const stroke = kid(ln, 'noFill') ? undefined : colourOf(kid(ln, 'solidFill'), scheme);
+      const stroke = kid(ln, 'noFill') ? undefined : colour(kid(ln, 'solidFill'));
       const prst = kid(spPr, 'prstGeom')?.attrs.prst ?? 'rect';
       const isBox = !ph && kid(sp, 'nvSpPr', 'cNvSpPr')?.attrs.txBox !== '1';
       if (isBox && (fill || stroke || prst !== 'rect')) {
         const type = SHAPES[prst] ?? 'rect';
-        const textColor = colourOf(kid(paras.flatMap((p) => all(p, 'r'))[0], 'rPr', 'solidFill'), scheme);
         els.push({ id: uid('el'), kind: 'shape', rect: rectOf(b), shape: { ...defaultShape(type), fill: fill ?? 'none', stroke: stroke ?? 'none', strokeW: stroke ? Math.max(1, Math.round((Number(ln?.attrs.w) || 9525) * unit)) : 0, ...(b.rot ? { rotate: b.rot } : {}), ...(text ? { text, textSize: look.size, bold: look.bold, ...(textColor ? { textColor } : {}) } : {}) } });
       } else if (text) {
-        els.push({ id: uid('el'), kind: 'text', rect: rectOf(b), text, size: look.size, bold: look.bold, italic: look.italic, align: look.align, color: 'text', ...(look.list ? { list: look.list } : {}), ...(b.rot ? { rot: b.rot } : {}), ...(kind !== 'other' ? { role: kind } : {}) });
+        els.push({ id: uid('el'), kind: 'text', rect: rectOf(b), text, size: look.size, bold: look.bold, italic: look.italic, align: look.align, color: 'text', ...(textColor ? { colorHex: textColor } : {}), ...(look.list ? { list: look.list } : {}), ...(b.rot ? { rot: b.rot } : {}), ...(kind !== 'other' ? { role: kind } : {}) });
       }
     };
 
@@ -256,7 +290,7 @@ export async function importPptx(buf: ArrayBuffer): Promise<PptxImport> {
           const head = kid(ln, 'headEnd')?.attrs.type, tail = kid(ln, 'tailEnd')?.attrs.type;
           const type: ShapeType = head && head !== 'none' && tail && tail !== 'none' ? 'dblArrowLine' : (tail && tail !== 'none') || (head && head !== 'none') ? 'arrowLine' : 'line';
           const def = defaultShape(type);
-          els.push({ id: uid('el'), kind: 'shape', rect: rectOf(b), shape: { ...def, stroke: colourOf(kid(ln, 'solidFill'), scheme) ?? def.stroke, ...(b.rot ? { rotate: b.rot } : {}) } });
+          els.push({ id: uid('el'), kind: 'shape', rect: rectOf(b), shape: { ...def, stroke: colour(kid(ln, 'solidFill')) ?? def.stroke, ...(b.rot ? { rotate: b.rot } : {}) } });
         } else if (n.name === 'graphicFrame') {
           const tbl = find(n, 'tbl');
           const box = boxOf(kid(n, 'xfrm'));
@@ -274,10 +308,11 @@ export async function importPptx(buf: ArrayBuffer): Promise<PptxImport> {
     const slide: Slide = { id: uid('sl'), theme: 'plain', elements: els, notes: '' };
     const bg = [part, layout, master].map((p) => kid(p?.xml, 'cSld', 'bg')).find(Boolean);
     if (bg) {
-      const colour = colourOf(kid(bg, 'bgPr', 'solidFill'), scheme) ?? colourOf(kid(bg, 'bgRef'), scheme);
-      if (!colour) skip('background');
-      else if (colour !== '#ffffff') slide.bg = { kind: 'solid', color: colour };
+      const back = colour(kid(bg, 'bgPr', 'solidFill')) ?? colour(kid(bg, 'bgRef'));
+      if (!back) skip('background');
+      else if (back !== '#ffffff') slide.bg = { kind: 'solid', color: back };
     }
+    keepColours(els, slide.bg?.kind === 'solid' ? slide.bg.color : '#ffffff', normal);
     const notes = read(related(part, 'notesSlide'));
     const notesBody = all(kid(notes?.xml, 'cSld', 'spTree'), 'sp').find((s) => phOf(s)?.attrs.type === 'body');
     slide.notes = all(kid(notesBody, 'txBody'), 'p').map(paragraphText).join('\n').trim();

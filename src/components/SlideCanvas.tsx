@@ -238,7 +238,7 @@ function TextBody({ el, theme, editing, onCommit }: { el: SlideText; theme: Deck
     fontWeight: el.bold ? (title && !theme.titleBold ? 400 : 700) : 400,
     fontStyle: el.italic ? 'italic' : 'normal',
     textAlign: el.align,
-    color: el.color === 'text' ? 'var(--text)' : el.color === 'muted' ? 'var(--text-3)' : 'var(--accent)',
+    color: el.colorHex ? el.colorHex : el.color === 'text' ? 'var(--text)' : el.color === 'muted' ? 'var(--text-3)' : 'var(--accent)',
   } as const;
   if (editing) {
     return (

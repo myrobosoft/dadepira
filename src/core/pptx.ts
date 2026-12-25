@@ -109,7 +109,7 @@ function runProps(c: Ctx, o: { size: number; bold: boolean; italic: boolean; col
 function textBody(c: Ctx, el: SlideText): string {
   const th = c.th;
   const title = el.role === 'title' || (el.role === undefined && el.bold && el.size >= 60);
-  const color = hex6(el.color === 'accent' ? th.accent : el.color === 'muted' ? th.text2 : th.text, th);
+  const color = hex6(el.colorHex ? el.colorHex : el.color === 'accent' ? th.accent : el.color === 'muted' ? th.text2 : th.text, th);
   const font = fontOf(th, title ? 'title' : 'body');
   const rtl = RTL.test(el.text);
   const algn = el.align === 'center' ? 'ctr' : (el.align === 'end') !== rtl ? 'r' : 'l';

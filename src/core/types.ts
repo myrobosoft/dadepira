@@ -376,6 +376,8 @@ export interface SlideText extends ElFx {
   italic: boolean;
   align: 'start' | 'center' | 'end';
   color: 'text' | 'muted' | 'accent';
+  /** a fixed colour (#rrggbb, e.g. from an opened PowerPoint file) that wins over `color` */
+  colorHex?: string;
   /** Titles use the theme's title font. Slides made before themes infer it from size and weight. */
   role?: 'title' | 'subtitle' | 'body';
   /** every non-empty line becomes a bullet / numbered item */

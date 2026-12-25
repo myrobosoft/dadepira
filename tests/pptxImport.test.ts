@@ -72,3 +72,19 @@ test('our own export comes back: text, lists, alignment, table, notes', async ()
 test('files that are not PowerPoint are refused with a clear error', async () => {
   await assert.rejects(importPptx(new TextEncoder().encode('hello world, not a zip at all').buffer as ArrayBuffer), /pptx/);
 });
+
+const colours = () => importPptx(bytes(new Uint8Array(fs.readFileSync(new URL('./fixtures/colors.pptx', import.meta.url)))));
+
+test('text colours are kept; plain black text still follows the theme', async () => {
+  const [light, dark, ghost] = (await colours()).slides;
+  assert.equal(kind(ghost.elements, 'text')[0].colorHex, undefined, 'white on the white slide would be invisible');
+  assert.deepEqual(kind(light.elements, 'text').map((x) => [x.text, x.colorHex]), [['plain', undefined], ['red', '#c00000'], ['accent', '#4f81bd'], ['soft', '#808080']]);
+  assert.deepEqual(kind(dark.elements, 'text').map((x) => [x.text, x.colorHex]), [['white', '#ffffff'], ['black', '#000000']]);
+});
+
+test('a kept text colour is written back into PowerPoint', async () => {
+  const { slides } = await colours();
+  const out = presentationToPptx({ id: 'p', name: 'x', slides } as unknown as Presentation, { theme: resolveTheme('plain') });
+  const again = await importPptx(bytes(out));
+  assert.equal(kind(again.slides[0].elements, 'text')[1].colorHex, '#c00000');
+});
