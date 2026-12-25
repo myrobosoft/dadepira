@@ -100,7 +100,7 @@ export const fa: Record<keyof typeof en, string> = {
   'project.badFile': 'این فایل پروژهٔ داده‌پیرا نیست یا خراب شده است. فایل‌های داده (CSV، اکسل) را از «ورود داده» وارد کنید',
   'project.openFail': 'این فایل باز نشد ({reason})',
   'project.replaceTitle': 'پروژه فعلی جایگزین شود؟',
-  'project.replaceMsg': 'با باز کردن این فایل، جدول‌ها، روابط و کوئری‌های فعلی جایگزین می‌شوند. اگر می‌خواهید نگه دارید اول ذخیره کنید.',
+  'project.replaceMsg': 'همه‌چیز پروژهٔ فعلی (جدول، برگه، پرسمان، گزارش، اسلاید و…) جایگزین می‌شود. اگر آن را لازم دارید اول ذخیره کنید.',
   'project.replaceConfirm': 'جایگزین کن',
   'privacy.link': 'حریم خصوصی',
   'privacy.title': 'حریم خصوصی روی این دستگاه',
@@ -163,7 +163,7 @@ export const fa: Record<keyof typeof en, string> = {
 
   // data view
   'data.tables': 'جدول‌ها',
-  'empty.samples': 'داده‌ای ندارید؟ پوشهٔ «samples» همراه داده‌پیرا فایل‌های CSV آماده (با «ورود داده») و پروژه‌های کامل (با «باز کردن پروژه») دارد.',
+  'empty.samples': 'نمونه‌های بیشتر (فایل‌های CSV و پروژه‌های کامل) در پوشهٔ «samples» مخزن داده‌پیرا در GitHub است.',
   'data.import': 'ورود داده',
   'table.meta': '{rows} ردیف · {cols} ستون',
   'table.deleteTitle': 'جدول حذف شود؟',

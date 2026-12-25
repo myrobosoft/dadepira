@@ -20,7 +20,8 @@ import { TableDesignDialog } from '../components/TableDesignDialog';
 import { MasterDetailDialog } from '../components/MasterDetailDialog';
 import { ends } from '../core/integrity';
 import { hasDesign } from '../core/tableDesign';
-import { importFiles } from '../components/projectIO';
+import { importFiles, openProjectText } from '../components/projectIO';
+import { STARTERS, starterText } from '../core/starters';
 import { CombineDialog } from '../components/CombineDialog';
 import { useFmt, useT } from '../i18n';
 import {
@@ -112,6 +113,7 @@ function EmptyState() {
   const sx = useSx();
   const [designing, setDesigning] = useState(false);
   const { input, pick } = usePickFiles();
+  const lang = useStore((x) => x.lang);
   return (
     <div className="empty">
       <div className="empty-inner">
@@ -134,6 +136,21 @@ function EmptyState() {
             {sx('Design a table', 'طراحی جدول')}
           </button>
           {designing && <TableDesigner onClose={() => setDesigning(false)} />}
+        </div>
+        <div className="starters" data-testid="starters">
+          <div className="qs-title">{sx('Or start from a ready template', 'یا از یک قالب آماده شروع کنید')}</div>
+          <div className="st-grid">
+            {STARTERS.map((st) => {
+              const [name, what] = st[lang === 'fa' ? 'fa' : 'en'];
+              return (
+                <button key={st.id} type="button" className="st-card" data-testid={`starter-${st.id}`} onClick={() => openProjectText(starterText(st.id, lang === 'fa' ? 'fa' : 'en'))}>
+                  <b>{name}</b>
+                  <span>{what}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="hint" style={{ marginTop: 6 }}>{sx('Templates come with example rows: replace them with your own.', 'قالب‌ها با ردیف‌های نمونه می‌آیند؛ آن‌ها را با دادهٔ خودتان جایگزین کنید.')}</div>
         </div>
         <div className="quick-start" data-testid="quick-start">
           <div className="qs-title">{sx('Quick start', 'شروع سریع')}</div>

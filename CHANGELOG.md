@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Ready templates on the empty start page: one click opens a sales example, budget, plan vs actual, project tasks, risk register or goals (OKR) project in your language, offline and in the single-file build too.
+- Opening a project or a template now asks first whenever you already have anything (sheets, reports, slides…), not only tables or queries.
 
 ## 0.8.0 (2026-12-25)
 - Project home (like the Access navigation form): Project tab ▸ "Project home" lists everything in the project — tables (with row counts), sheets, forms, queries, dashboards, reports, presentations, apps, surveys, decisions — and a click opens that item on its own page.

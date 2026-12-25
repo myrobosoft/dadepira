@@ -98,7 +98,7 @@ export const en = {
   'project.badFile': 'this is not a DadePira project file, or it is damaged. Data files (CSV, Excel) go in through “Import data”',
   'project.openFail': 'Could not open this file ({reason})',
   'project.replaceTitle': 'Replace current project?',
-  'project.replaceMsg': 'Opening this file replaces the tables, relationships and queries you have now. Save first if you want to keep them.',
+  'project.replaceMsg': 'This replaces everything in the current project (tables, sheets, queries, reports, slides…). Save first if you want to keep it.',
   'project.replaceConfirm': 'Replace',
   'privacy.link': 'Privacy',
   'privacy.title': 'Privacy on this device',
@@ -161,7 +161,7 @@ export const en = {
 
   // data view
   'data.tables': 'Tables',
-  'empty.samples': 'No data yet? The “samples” folder that comes with DadePira has ready-made CSV files (Import) and complete projects (File → Open project).',
+  'empty.samples': 'More examples (CSV files and complete projects) are in the “samples” folder of the DadePira repository on GitHub.',
   'data.import': 'Import',
   'table.meta': '{rows} rows · {cols} columns',
   'table.deleteTitle': 'Delete table?',

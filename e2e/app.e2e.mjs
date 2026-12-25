@@ -854,3 +854,12 @@ t('surveys, apps and decisions: their toolbar buttons live in the shared ribbon'
   await openTab(page, 'ab-page');
   for (const id of ['add-page', 'page-name', 'page-delete']) assert.equal(await page.locator(`[data-testid="${id}"]`).count(), 1, id);
 });
+
+t('start page: a ready template opens with its tables; a second project asks before replacing', async (page) => {
+  await openApp(page, app.url);
+  await page.locator('[data-testid="starter-budget"]').click();
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('[data-testid="starters"]').count(), 0, 'the empty page is gone, so tables were loaded');
+  await openProject(page, fixture('health.json'));
+  assert.ok(await page.getByRole('dialog').count() > 0, 'asks before replacing the template');
+});

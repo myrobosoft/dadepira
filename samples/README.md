@@ -1,6 +1,6 @@
 # Sample data · نمونه داده
 
-Two small made-up data sets, each in English (`english/`) and Persian (`farsi/`). DadePira itself contains no sample content — use these files.
+Two small made-up data sets, each in English (`english/`) and Persian (`farsi/`). A few of them are built into DadePira as ready templates on the empty start page (see `src/core/starters.ts`); the rest are only here.
 
 | File | What it is | How to use |
 |---|---|---|

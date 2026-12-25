@@ -1,3 +1,4 @@
+import { homeGroups } from '../core/home';
 import { decodeBytes, looksBinary, buildDraftAsync, buildCsvDraftAsync, ImportError } from '../core/importers';
 import { hasSqliteMagic, isSqliteName, readSqliteTables } from '../core/sqliteImport';
 import { openSqliteBytes } from '../core/sqljsDriver';
@@ -44,7 +45,8 @@ export function openProjectText(text: string, wasProtected = false): void {
     trackFileDirty(false);
     toast('success', tr('project.opened', { name: project.name }));
   };
-  if (getState().tables.length > 0 || getState().queries.length > 0) {
+  // anything the person made, not only tables: sheets, reports or slides must not be replaced without asking
+  if (homeGroups(getState()).length > 0) {
     askConfirm({
       title: tr('project.replaceTitle'),
       message: tr('project.replaceMsg'),
