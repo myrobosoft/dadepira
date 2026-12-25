@@ -1,12 +1,18 @@
 name: Android APK
-# Builds an installable APK of the Tauri app. Run it by hand: Actions ▸ Android APK ▸ Run workflow. (It no longer starts on every tag:
-# this build is still experimental and a failure must not spoil a normal release.)
+# Builds an installable APK of the Tauri app. It runs for every version tag (called by release.yml, as a job of its own: if it
+# fails, the desktop apps and the single-file page are still published), and by hand: Actions ▸ Android APK ▸ Run workflow.
 # Signing: add these repository secrets to sign with your own key (keep the same key for every update):
 #   ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
 # Without them a throw-away debug key is generated: the APK installs fine but cannot be updated over a build signed by another key.
-# To get the APK into a release: Run workflow, and type the tag (for example v0.5.0) in the "tag" box. The APK is then added to that
+# By hand, to get the APK into a release: Run workflow, and type the tag (for example v0.5.0) in the "tag" box. The APK is then added to that
 # release (a draft is fine). With the box empty the APK is only an artifact of the run (Actions ▸ the run ▸ Artifacts ▸ DadePira-apk).
 on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: ''
   workflow_dispatch:
     inputs:
       tag:

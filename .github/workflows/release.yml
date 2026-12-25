@@ -21,6 +21,12 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with: { files: dist-standalone/dadepira.html }
+  android:
+    needs: standalone
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/android.yml
+    with: { tag: "${{ github.ref_name }}" }
+    secrets: inherit
   desktop:
     strategy:
       fail-fast: false
@@ -28,7 +34,7 @@ jobs:
         include:
           - { os: ubuntu-22.04, args: '' }
           - { os: windows-latest, args: '' }
-          - { os: macos-15-intel, args: '--target universal-apple-darwin' }
+          - { os: macos-15, args: '--target universal-apple-darwin' }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
