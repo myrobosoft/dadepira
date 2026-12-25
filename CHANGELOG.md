@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+
+## 0.9.0 (2026-12-25)
 - Presentations: **open a PowerPoint (.pptx) file**. Text and bullets, pictures, tables, shapes, lines, speaker notes and plain slide backgrounds come in as editable slides; charts, SmartArt, video and audio are not brought over, and you are told how many. Fonts, text colours and the master's decorations follow the app's theme.
 - Ready templates on the empty start page: one click opens a sales example, budget, plan vs actual, project tasks, risk register or goals (OKR) project in your language, offline and in the single-file build too. The project and OKR templates can also open empty, ready for your own rows.
 - Opening a project or a template now asks first whenever you already have anything (sheets, reports, slides…), not only tables or queries.
