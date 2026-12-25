@@ -26,6 +26,7 @@ import { cellsFromTable, cellsToText, fitRect, imageEl, parseCells, tableEl } fr
 import { fileToSlideImage } from '../core/slideImage';
 import { SlideBgEditor } from '../components/SlideBgEditor';
 import { exportPptx } from '../components/pptxExport';
+import { usePptxOpen } from '../components/pptxOpen';
 import { DECK_TEMPLATES, buildDeck } from '../core/deckTemplates';
 import { Modal } from '../components/ui';
 import { SlideLinkField } from '../components/SlideLinkField';
@@ -141,6 +142,7 @@ export function PresentationView() {
   // (they used to sit below it, so creating the first presentation crashed the whole app)
   const imgInput = useRef<HTMLInputElement>(null);
   const allTables = useStore((x) => x.tables);
+  const pptx = usePptxOpen(() => setIndex(0));
 
   if (!pres || !slide) {
     return (
@@ -151,6 +153,10 @@ export function PresentationView() {
         <p>{t('slide.emptyText')}</p>
         <button className="btn primary" data-testid="new-presentation" onClick={() => setTplOpen(true)}>
           <Icon name="plus" size={16} /> {t('slide.new')}
+        </button>
+        {pptx.input}
+        <button className="btn" data-testid="open-pptx-empty" onClick={pptx.pick}>
+          <Icon name="upload" size={16} /> {sx('Open a PowerPoint file', 'باز کردن فایل PowerPoint')}
         </button>
       </div>
     );
@@ -272,6 +278,7 @@ export function PresentationView() {
   return (
     <div className="pres">
     {tplModal}
+    {pptx.input}
     {smartOpen && (() => {
       const kind = SMART_KINDS.find((k) => k.id === smartKind)!;
       const n = smartItems(smartText, 99).length;
@@ -305,6 +312,7 @@ export function PresentationView() {
             <input className="input" dir="auto" aria-label={t('slide.name')} data-testid="pres-name" value={pres.name} onChange={(e) => upd((p) => ({ ...p, name: e.target.value }))} />
           </div>
           <RibbonBtn icon="plus" label={t('slide.new')} data-testid="pres-new" onClick={() => setTplOpen(true)} />
+          <RibbonBtn icon="upload" label={sx('Open PowerPoint', 'باز کردن PowerPoint')} data-testid="pres-open-pptx" title={sx('Open a .pptx file as a new presentation', 'باز کردن فایل ‎.pptx‎ به‌صورت ارائهٔ تازه')} onClick={pptx.pick} />
           <RibbonBtn icon="trash" label={t('slide.deletePres')} data-testid="pres-del" onClick={delPres} />
         </RibbonGroup>
         <RibbonGroup label={sx('Show', 'نمایش')}>

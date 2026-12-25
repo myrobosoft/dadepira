@@ -870,3 +870,12 @@ t('start page: a template can open empty, with its tables and no rows', async (p
   await page.waitForTimeout(800);
   assert.equal(await page.locator('[data-testid="starters"]').count(), 0, 'tables were loaded');
 });
+
+t('presentations: a PowerPoint file opens as editable slides', async (page) => {
+  await openApp(page, app.url);
+  await goView(page, /^\s*(presentations?|ارائه)/i);
+  await page.setInputFiles('[data-testid="pptx-file"]', fixture('../../tests/fixtures/sample.pptx'));
+  await page.waitForSelector('[data-testid="pres-name"]');
+  assert.equal(await page.locator('[data-testid="pres-name"]').inputValue(), 'sample');
+  assert.ok(await page.getByText('گزارش سالانه').count() > 0, 'the title of the first slide is on screen');
+});
