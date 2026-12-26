@@ -45,7 +45,8 @@ export async function newProfilePage() {
   const { chromium } = await import('playwright');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dadepira-e2e-'));
   const ctx = await chromium.launchPersistentContext(dir, { ...launchOptions(), viewport: { width: 1300, height: 800 }, acceptDownloads: true });
-  ctx.on('close', () => fs.rmSync(dir, { recursive: true, force: true }));
+  // the browser may still be writing for a moment after it closes; a leftover temp folder must not fail a test
+  ctx.on('close', () => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left for the system to clean */ } });
   return watchErrors(ctx.pages()[0] ?? (await ctx.newPage()));
 }
 
