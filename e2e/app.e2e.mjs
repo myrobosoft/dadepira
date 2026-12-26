@@ -879,3 +879,10 @@ t('presentations: a PowerPoint file opens as editable slides', async (page) => {
   assert.equal(await page.locator('[data-testid="pres-name"]').inputValue(), 'sample');
   assert.ok(await page.getByText('گزارش سالانه').count() > 0, 'the title of the first slide is on screen');
 });
+
+t('project tab: Share opens the shared-project dialog from any page', async (page) => {
+  await openApp(page, app.url);
+  await openTab(page, 'file');
+  await page.locator('[data-testid="share-open"]').click();
+  await page.locator('[data-testid="share-dialog"]').waitFor();
+});

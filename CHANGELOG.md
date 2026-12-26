@@ -2,6 +2,7 @@
 
 
 ## Unreleased
+- Shared projects are now reachable from every page (Project tab ▸ Share), not only from Sheets. The question before joining now says that the whole project is replaced, not only the sheets.
 - Presentations: opening a PowerPoint file now keeps text colours (white text on dark slides stays readable); each text box also has its own colour picker.
 - Release workflow: the Android APK is now built for every version tag; the macOS job runs on macos-15 (no Intel runner was available for 0.8.0 and 0.9.0); the app is still a universal binary.
 

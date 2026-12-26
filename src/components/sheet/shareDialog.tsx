@@ -166,7 +166,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
     }
     askConfirm({
       title: s('Join shared project', 'پیوستن به پروژهٔ مشترک'),
-      message: s('Your current sheets will be replaced by the shared ones. Save your own work first if you need it.', 'برگه‌های فعلی شما با برگه‌های مشترک جایگزین می‌شود. اگر لازم است ابتدا کار خود را ذخیره کنید.'),
+      message: s('Everything in your current project (sheets, data tables, queries, dashboards, reports, presentations and the rest) will be replaced by the shared project. Save your own work to a file first if you need it.', 'همهٔ چیزهای پروژهٔ فعلی شما (برگه‌ها، جدول‌ها، پرسمان‌ها، داشبوردها، گزارش‌ها، ارائه‌ها و بقیه) با پروژهٔ مشترک جایگزین می‌شود. اگر کار خودتان را لازم دارید، اول در یک فایل ذخیره کنید.'),
       confirmLabel: s('Join', 'پیوستن'),
       onConfirm: () => { void startCollab(sn, false, sn.manifest.name).catch((e) => toast('error', String(e.message || e))); },
     });

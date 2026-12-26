@@ -1,5 +1,6 @@
 import { ProjectHealthDialog } from './ProjectHealthDialog';
 import { ProjectHomeDialog } from './ProjectHomeDialog';
+import { ShareDialog } from './sheet/shareDialog';
 import { undoData } from '../store/undo';
 import { isTauri } from '../core/tauri';
 import { onlineOn, setOnline } from '../core/online';
@@ -192,6 +193,7 @@ export function Topbar() {
   const [fnOpen, setFnOpen] = useState(false);
   const [mcOpen, setMcOpen] = useState(false);
   const [mgOpen, setMgOpen] = useState(false);
+  const [shOpen, setShOpen] = useState(false);
   const [acOpen, setAcOpen] = useState(false);
   const [hcOpen, setHcOpen] = useState(false);
   const [hmOpen, setHmOpen] = useState(false);
@@ -251,6 +253,7 @@ export function Topbar() {
           <RibbonBtn icon="folder" label={t('project.open')} data-testid="project-open" onClick={() => fileRef.current?.click()} />
           <RibbonBtn icon="x" label={sx('Close', 'بستن')} title={t('project.close')} data-testid="project-close" onClick={() => startNewProject(true)} />
           <RibbonBtn icon="folder" label={sx('Project home', 'صفحهٔ اصلی')} title={sx('Everything in this project in one list; click to open', 'همهٔ چیزهای این پروژه در یک فهرست؛ برای باز کردن کلیک کنید')} data-testid="home-open" onClick={() => setHmOpen(true)} />
+          <RibbonBtn icon="globe" label={sx('Share', 'همکاری')} title={sx('Several people work on this project through a shared folder', 'چند نفر از طریق یک پوشهٔ مشترک روی این پروژه کار کنند')} data-testid="share-open" disabled={accessLevel !== 'admin'} onClick={() => setShOpen(true)} />
         </RibbonGroup>
         <RibbonGroup label={sx('Save a file', 'ذخیرهٔ فایل')}>
           <RibbonBtn icon="save" label={t('project.save')} data-testid="save-project" className="primary" onClick={() => void saveProjectFile()} />
@@ -290,6 +293,7 @@ export function Topbar() {
       {fnOpen && <FunctionsDialog onClose={() => setFnOpen(false)} />}
       {hcOpen && <ProjectHealthDialog onClose={() => setHcOpen(false)} />}
       {hmOpen && <ProjectHomeDialog onClose={() => setHmOpen(false)} />}
+      {shOpen && <ShareDialog onClose={() => setShOpen(false)} />}
       {bhOpen && <BehindPlanDialog onClose={() => setBhOpen(false)} />}
       {acOpen && <AccessDialog onClose={() => setAcOpen(false)} />}
       {mgOpen && <MergeDialog onClose={() => setMgOpen(false)} />}
