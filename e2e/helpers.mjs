@@ -4,6 +4,7 @@
 //   E2E_SQL=0    skip the tests that need the real SQL engine
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,18 +34,31 @@ export async function startApp() {
 export async function loadBrowser() {
   let pw;
   try { pw = await import('playwright'); } catch { return null; }
-  if (process.env.CHROME_PATH) return pw.chromium.launch({ executablePath: process.env.CHROME_PATH });
-  // E2E_CHANNEL=chromium: the full browser. The default "headless shell" crashes on the private folder used by the sharing test.
-  return pw.chromium.launch(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {});
+  return pw.chromium.launch(launchOptions());
+}
+
+// E2E_CHANNEL=chromium: the full browser instead of the lighter "headless shell" that Playwright starts by default
+const launchOptions = () => (process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {});
+
+/** A page in a browser of its own with a real profile folder. Newer Chromium crashes when a temporary profile keeps a private-folder handle (the sharing test). */
+export async function newProfilePage() {
+  const { chromium } = await import('playwright');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dadepira-e2e-'));
+  const ctx = await chromium.launchPersistentContext(dir, { ...launchOptions(), viewport: { width: 1300, height: 800 }, acceptDownloads: true });
+  ctx.on('close', () => fs.rmSync(dir, { recursive: true, force: true }));
+  return watchErrors(ctx.pages()[0] ?? (await ctx.newPage()));
+}
+
+function watchErrors(page) {
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(String(e).slice(0, 300)));
+  return page;
 }
 
 /** A fresh page (own context) that collects JavaScript errors in page.errors. */
 export async function newPage(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1300, height: 800 }, acceptDownloads: true, ...opts });
-  const page = await ctx.newPage();
-  page.errors = [];
-  page.on('pageerror', (e) => page.errors.push(String(e).slice(0, 300)));
-  return page;
+  return watchErrors(await ctx.newPage());
 }
 
 export async function openApp(page, url) {

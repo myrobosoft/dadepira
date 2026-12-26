@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SQL, fixture, loadBrowser, newPage, openApp, openProject, startApp } from './helpers.mjs';
+import { SQL, fixture, loadBrowser, newPage, newProfilePage, openApp, openProject, startApp } from './helpers.mjs';
 
 /** Opens a sidebar view by its name (English or Persian); looking by name keeps the tests working when views are added or reordered. */
 async function goView(page, name) {
@@ -39,7 +39,9 @@ const t = (name, opts, fn) => {
   if (typeof opts === 'function') { fn = opts; opts = {}; }
   test(name, opts, async (ctx) => {
     if (!browser) return ctx.skip('no browser / no build');
-    const page = await newPage(browser, opts.page);
+    // a test that crashed the browser must not take the ones after it down
+    if (!browser.isConnected()) browser = await loadBrowser();
+    const page = opts.profile ? await newProfilePage() : await newPage(browser, opts.page);
     try { await fn(page); assert.deepEqual(page.errors, [], 'the page threw JavaScript errors'); } finally { await page.context().close(); }
   });
 };
@@ -893,7 +895,7 @@ t('project tab: Share opens the shared-project dialog from any page', async (pag
   await page.locator('[data-testid="share-dialog"]').waitFor();
 });
 
-t('shared project: after a reload, Reconnect goes back to the same folder', async (page) => {
+t('shared project: after a reload, Reconnect goes back to the same folder', { profile: true }, async (page) => {
   // the folder picker cannot be clicked in a test: hand out a folder of the browser's private storage instead
   await page.addInitScript(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('e2e-shared', { create: true }); });
   const unlock = async (first) => {
