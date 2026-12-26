@@ -41,7 +41,7 @@ Target: **up to ~25 simultaneous editors** per project (a design target for a fo
 * Content key K (256-bit) encrypts every transaction with AES-GCM; nothing readable is stored in the shared folder.
 * K is wrapped per member with ECDH (admin ↔ member). Nobody types or e-mails the project key.
 * Every transaction is **signed** by its author (ECDSA P-256); readers ignore transactions from non-members, viewers, revoked members (after the revocation point) or with a bad signature / changed bytes. Bad files are listed, not fatal.
-* The member list is **signed by the admin**; the admin's key fingerprint is pinned by whoever joins (given in the invitation, compare by phone). A forged or rolled-back member list is refused.
+* The member list is **signed by the admin**; the admin's key is remembered by whoever joins (trusted on first use, no code to exchange). A forged or rolled-back member list is refused. The trade-off: someone who can write to the folder could replace the project *before* a person first joins, or send a join request under a colleague's name, so restrict who can write to the folder.
 * Private keys stay on each person's computer, sealed with their password (PBKDF2 → AES-GCM).
 * Roles: `admin` (manages members), `editor` (reads and writes), `viewer` (reads), `revoked`.
 

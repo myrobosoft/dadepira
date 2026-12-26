@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { canShareFolder, pickFolder } from '../../core/collab/fsDir';
 import { httpDir, pingServer } from '../../core/collab/httpDir';
-import { fingerprint, rotateKey, newIdentity, openIdentity, openProject, pendingJoins, requestJoin, setMember, createProject, sealIdentity } from '../../core/collab/secure';
+import { rotateKey, newIdentity, openIdentity, openProject, pendingJoins, requestJoin, setMember, createProject, sealIdentity } from '../../core/collab/secure';
 import type { Dir, Identity, Role } from '../../core/collab/secure';
 import { lastLamportOf, collabSession, reapplyRejected, dismissRejected, setCollabSession, startCollab, stopCollab, syncNow, useCollab } from '../../store/collab';
 import { askConfirm, toast } from '../../store/actions';
@@ -14,6 +14,10 @@ import { getState } from '../../store/store';
 import { useSx } from './sxText';
 
 const KEY = 'dadepira.collab.identity';
+// the admin of a project seen on this device: a different one later means the folder was tampered with
+const pinKey = (project: string) => 'dadepira.collab.admin.' + project;
+const readPin = (project: string): string | null => { try { return localStorage.getItem(pinKey(project)); } catch { return null; } };
+const savePin = (project: string, fp: string) => { try { localStorage.setItem(pinKey(project), fp); } catch { /* private mode */ } };
 const load = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
 let unlocked: Identity | null = null;
 
@@ -98,7 +102,6 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const s = useSx();
   const cv = useCollab();
   const [me, setMe] = useState<Identity | null>(unlocked);
-  const [myFp, setMyFp] = useState('');
   const [name, setName] = useState('');
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
@@ -107,13 +110,11 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const [srvUrl, setSrvUrl] = useState('');
   const [srvTok, setSrvTok] = useState('');
   const [project, setProject] = useState('');
-  const [adminFp, setAdminFp] = useState('');
   const [waiting, setWaiting] = useState(false);
   const [pend, setPend] = useState<{ id: string; name: string; fingerprint: string }[]>([]);
   const [, bump] = useState(0);
   const sess = collabSession();
 
-  useEffect(() => { if (me) void fingerprint(me.signPub).then(setMyFp); }, [me]);
   useEffect(() => {
     if (!cv.active || !sess || sess.role !== 'admin') { setPend([]); return; }
     let live = true;
@@ -158,17 +159,20 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const join = () => run(async () => {
     if (!folder || !me) return;
     let sn;
-    try { sn = await openProject(folder.dir, me, adminFp.trim()); }
+    try { sn = await openProject(folder.dir, me, ''); }
     catch (e) {
       const code = (e as { code?: string }).code ?? '';
       if (code === 'not-member') { await requestJoin(folder.dir, me); setWaiting(true); return; }
+      if (code === 'no-project') throw new Error(s('There is no shared project in this folder yet.', 'در این پوشه هنوز پروژهٔ مشترکی نیست.'));
       throw e;
     }
+    const pin = readPin(sn.manifest.project);
+    if (pin && pin !== sn.adminFp) throw new Error(s('The admin of this project is not the one you joined before. Someone may have changed the folder; ask the admin.', 'مدیر این پروژه همان کسی نیست که قبلاً به او پیوسته بودید. شاید کسی پوشه را دست‌کاری کرده باشد؛ از مدیر بپرسید.'));
     askConfirm({
       title: s('Join shared project', 'پیوستن به پروژهٔ مشترک'),
       message: s('Everything in your current project (sheets, data tables, queries, dashboards, reports, presentations and the rest) will be replaced by the shared project. Save your own work to a file first if you need it.', 'همهٔ چیزهای پروژهٔ فعلی شما (برگه‌ها، جدول‌ها، پرسمان‌ها، داشبوردها، گزارش‌ها، ارائه‌ها و بقیه) با پروژهٔ مشترک جایگزین می‌شود. اگر کار خودتان را لازم دارید، اول در یک فایل ذخیره کنید.'),
       confirmLabel: s('Join', 'پیوستن'),
-      onConfirm: () => { void startCollab(sn, false, sn.manifest.name).catch((e) => toast('error', String(e.message || e))); },
+      onConfirm: () => { savePin(sn.manifest.project, sn.adminFp); void startCollab(sn, false, sn.manifest.name).catch((e) => toast('error', String(e.message || e))); },
     });
   });
 
@@ -198,7 +202,6 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
 
         {me && !cv.active && (
           <div className="stack">
-            <p className="hint">{s('Your fingerprint (give it to the project admin to compare):', 'اثرانگشت شما (برای مقایسه به مدیر پروژه بدهید):')} <code data-testid="share-myfp">{myFp}</code></p>
             <div className="row"><button className="btn" onClick={() => void pick()} disabled={busy || !canShareFolder()} data-testid="share-pick">{folder ? '📁 ' + folder.name : s('Choose shared folder…', 'انتخاب پوشهٔ مشترک…')}</button></div>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
               <input data-testid="share-srv-url" style={{ minWidth: 220 }} placeholder={s('or a server address, e.g. http://192.168.1.10:8787', 'یا نشانی سرور، مثلاً http://192.168.1.10:8787')} value={srvUrl} onChange={(e) => setSrvUrl(e.target.value)} />
@@ -209,12 +212,11 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
               <>
                 <fieldset><legend>{s('Create a new project here', 'ساخت پروژهٔ جدید در این پوشه')}</legend>
                   <input placeholder={s('Project name', 'نام پروژه')} value={project} onChange={(e) => setProject(e.target.value)} />
-                  <button className="btn primary" disabled={busy} onClick={() => void create()} data-testid="share-create">{s('Create and share this workbook', 'ساخت و اشتراک این کتاب')}</button>
+                  <button className="btn primary" disabled={busy} onClick={() => void create()} data-testid="share-create">{s('Create and share this project', 'ساخت و اشتراک این پروژه')}</button>
                 </fieldset>
                 <fieldset><legend>{s('Join an existing project', 'پیوستن به پروژهٔ موجود')}</legend>
-                  <input data-testid="share-adminfp" placeholder={s("Admin's fingerprint", 'اثرانگشت مدیر')} value={adminFp} onChange={(e) => setAdminFp(e.target.value)} />
-                  <button className="btn" disabled={busy || !adminFp.trim()} onClick={() => void join()} data-testid="share-join">{waiting ? s('Check approval', 'بررسی تأیید') : s('Join', 'پیوستن')}</button>
-                  {waiting && <p className="hint" data-testid="share-waiting">{s('Request sent. Ask the admin to approve you (they will compare your fingerprint above), then press the button again.', 'درخواست فرستاده شد. از مدیر بخواهید شما را تأیید کند (اثرانگشت بالا را مقایسه می‌کند) و دوباره دکمه را بزنید.')}</p>}
+                  <button className="btn" disabled={busy} onClick={() => void join()} data-testid="share-join">{waiting ? s('Check approval', 'بررسی تأیید') : s('Join', 'پیوستن')}</button>
+                  {waiting && <p className="hint" data-testid="share-waiting">{s('Request sent. Ask the admin to approve you, then press the button again.', 'درخواست فرستاده شد. از مدیر بخواهید شما را تأیید کند و دوباره دکمه را بزنید.')}</p>}
                 </fieldset>
               </>
             )}
@@ -224,7 +226,6 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
         {me && cv.active && (
           <div className="stack">
             <p><b>{cv.project}</b> · <span data-testid="share-role">{cv.role}</span> · <span data-testid="share-status">{cv.status}</span> {cv.error && <span className="err">{cv.error}</span>}</p>
-            <p className="hint">{s('Admin fingerprint (give to people who join):', 'اثرانگشت مدیر (به افراد پیوسته بدهید):')} <code>{sess?.adminFp}</code></p>
             <div className="row"><button className="btn" onClick={() => void syncNow()}>{s('Sync now', 'همگام‌سازی اکنون')}</button><button className="btn" onClick={() => { stopCollab(); }} data-testid="share-stop">{s('Stop sharing on this device', 'توقف اشتراک روی این دستگاه')}</button></div>
 
             <p className="hint" data-testid="share-here">{cv.here.length ? s('Here now: ', 'اکنون حاضر: ') + cv.here.map((h) => `${h.name}${h.sheet ? ' — ' + h.sheet + (h.cell ? '!' + h.cell : '') : ''}`).join('، ') : s('Nobody else is here right now.', 'اکنون کس دیگری حاضر نیست.')}</p>
@@ -233,12 +234,12 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
               <fieldset data-testid="share-pending"><legend>{s('Join requests', 'درخواست‌های پیوستن')}</legend>
                 {pend.map((p) => (
                   <div key={p.id} className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                    <b>{p.name}</b> <code>{p.fingerprint}</code>
+                    <b>{p.name}</b>
                     <button className="btn" onClick={() => void act(p.id, 'editor')}>{s('Approve as editor', 'تأیید به‌عنوان ویرایشگر')}</button>
                     <button className="btn" onClick={() => void act(p.id, 'viewer')}>{s('Approve as viewer', 'تأیید به‌عنوان بیننده')}</button>
                   </div>
                 ))}
-                <p className="hint">{s('Approve only if the fingerprint equals the one the person told you.', 'فقط وقتی تأیید کنید که اثرانگشت با آنچه فرد به شما گفته یکی باشد.')}</p>
+                <p className="hint">{s('Approve only people you are expecting.', 'فقط کسانی را تأیید کنید که منتظرشان هستید.')}</p>
               </fieldset>
             )}
 

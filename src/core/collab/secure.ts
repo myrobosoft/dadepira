@@ -11,7 +11,7 @@
 //    an ECDH shared secret between the admin and that member, so nobody types or sends the project key.
 //  * Every transaction is signed (ECDSA P-256) by its author. Readers check the signature against the member list and
 //    ignore transactions from non-members, from viewers, or with a bad signature / changed bytes. The member list is
-//    signed by the admin; the admin's key fingerprint is pinned by whoever opens the project.
+//    signed by the admin; the admin's key is remembered by whoever joins (trusted on first use).
 //  * A viewer can read (has K) but their transactions are never accepted. Roles: admin, editor, viewer, revoked.
 //  * Files are written to a temporary name and renamed, and a log file is never overwritten: readers never see half files,
 //    and a crash cannot damage earlier work. Corrupt files are reported and skipped, not fatal.
@@ -193,7 +193,7 @@ export async function pendingJoins(s: Session): Promise<{ id: string; name: stri
   return out;
 }
 
-/** Admin only: adds a person (after checking their fingerprint with them by phone or in person) or changes a role. */
+/** Admin only: adds a person or changes a role. */
 export async function setMember(s: Session, id: string, role: Role, since?: number): Promise<Session> {
   if (s.role !== 'admin') throw new CollabError('not-admin');
   let members = [...s.manifest.members];
@@ -236,7 +236,8 @@ export async function rotateKey(s: Session): Promise<Session> {
   return { ...s, manifest: m, epoch, K, Kraw, keys: new Map([...s.keys, [epoch, K]]), raws: new Map([...s.raws, [epoch, Kraw]]) };
 }
 
-/** Opens a project. `adminFp` is the admin's fingerprint given when you were invited; anything signed by another key is refused. */
+/** Opens a project. With an `adminFp` (remembered from an earlier visit) a member list signed by another key is refused;
+ *  with '' the admin named in the folder is trusted (first visit) and returned in the session. */
 export async function openProject(dir: Dir, me: Identity, adminFp: string): Promise<Session> {
   const b = await dir.read('manifest.json');
   if (!b) throw new CollabError('no-project');
@@ -247,14 +248,15 @@ export async function openProject(dir: Dir, me: Identity, adminFp: string): Prom
   const { raws, keys } = await unwrapAll(m, me);
   const K = keys.get(epoch), Kraw = raws.get(epoch);
   if (!K || !Kraw) throw new CollabError('not-member', 'no key for the current epoch');
-  return { dir, me, Kraw, K, keys, raws, epoch, manifest: m, adminFp, role: mine.role };
+  const pinned = adminFp || (await fingerprint(m.members.find((x) => x.id === m.adminId)!.signPub));
+  return { dir, me, Kraw, K, keys, raws, epoch, manifest: m, adminFp: pinned, role: mine.role };
 }
 async function readManifest(b: Uint8Array, adminFp: string): Promise<Manifest> {
   let m: Manifest;
   try { m = JSON.parse(text(b)); } catch { throw new CollabError('bad-manifest'); }
   const admin = m.members?.find((x) => x.id === m.adminId);
   if (!admin || m.format !== 'dadepira-shared') throw new CollabError('bad-manifest');
-  if ((await fingerprint(admin.signPub)) !== adminFp) throw new CollabError('wrong-admin');
+  if (adminFp && (await fingerprint(admin.signPub)) !== adminFp) throw new CollabError('wrong-admin');
   const { sig, ...body } = m;
   if (!(await verify(admin.signPub, sig, manifestBody(body)))) throw new CollabError('bad-manifest', 'the member list was changed by someone other than the admin');
   return m;

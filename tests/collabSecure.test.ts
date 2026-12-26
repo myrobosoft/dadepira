@@ -104,6 +104,16 @@ test('half-written files are skipped now and read later; log files are never ove
   await assert.rejects(appendTxn(admin, t), /exists/);
 });
 
+test('joining without a fingerprint takes the admin from the folder, and still refuses a forged member list', async () => {
+  const { dir, bob, fp } = await team();
+  const s = await openProject(dir, bob, '');
+  assert.equal(s.adminFp, fp);
+  const m = JSON.parse(text(dir.files.get('manifest.json')!));
+  m.name = 'changed';
+  dir.files.set('manifest.json', bytes(JSON.stringify(m)));
+  await assert.rejects(openProject(dir, bob, ''), /changed by someone other than the admin/);
+});
+
 test('member list: forged manifest, wrong admin fingerprint and non-members are refused', async () => {
   const { dir, bob, fp, admin } = await team();
   const outsider = await newIdentity('Mallory');
