@@ -915,7 +915,8 @@ t('shared project: after a reload, Reconnect goes back to the same folder', { pr
   await page.waitForSelector('.sidebar nav button');
   await unlock(false);
   await page.locator('[data-testid="share-reconnect"]').click();
-  await page.getByRole('button', { name: /^(Join|پیوستن)$/ }).last().click();
+  // the button of the confirmation itself: the dialog under it has a "Join" button too, which exists sooner
+  await page.locator('.backdrop', { hasText: /Join shared project|پیوستن به پروژهٔ مشترک/ }).last().getByRole('button', { name: /^(Join|پیوستن)$/ }).click();
   await page.locator('[data-testid="share-status"]').waitFor();
   assert.equal(await page.locator('[data-testid="share-role"]').innerText(), 'admin');
 });
