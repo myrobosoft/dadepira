@@ -29,6 +29,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await app?.close(); });
 
+// on CI a missing build or browser must fail: skipped tests would otherwise look like a pass
+test('the browser tests can run', { skip: !process.env.E2E_REQUIRED }, () => {
+  assert.ok(app, 'no build to test');
+  assert.ok(browser, 'no browser');
+});
+
 const t = (name, opts, fn) => {
   if (typeof opts === 'function') { fn = opts; opts = {}; }
   test(name, opts, async (ctx) => {

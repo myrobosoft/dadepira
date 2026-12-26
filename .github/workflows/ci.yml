@@ -1,11 +1,12 @@
 name: CI
 on:
-  push: { branches: [main] }
+  push: { branches: [main, 'ci-**'] }   # a branch named ci-… runs the checks before it is merged
   pull_request:
 permissions: { contents: read }
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,3 +15,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:all
+      # Playwright is only needed here, so it is not a dependency of the app
+      - run: npm i --no-save --no-audit --no-fund playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env: { E2E_REQUIRED: '1' }
