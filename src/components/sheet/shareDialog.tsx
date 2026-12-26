@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { canShareFolder, pickFolder } from '../../core/collab/fsDir';
+import { forgetLastShare, loadLastShare, reopenShare, saveLastShare } from '../../core/collab/lastShare';
+import type { LastShare, ShareRef } from '../../core/collab/lastShare';
 import { httpDir, pingServer } from '../../core/collab/httpDir';
 import { rotateKey, newIdentity, openIdentity, openProject, pendingJoins, requestJoin, setMember, createProject, sealIdentity } from '../../core/collab/secure';
 import type { Dir, Identity, Role } from '../../core/collab/secure';
@@ -106,7 +108,8 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [folder, setFolder] = useState<{ name: string; dir: Dir } | null>(null);
+  const [folder, setFolder] = useState<{ name: string; dir: Dir; ref?: ShareRef } | null>(null);
+  const [last, setLast] = useState<LastShare | null>(null);
   const [srvUrl, setSrvUrl] = useState('');
   const [srvTok, setSrvTok] = useState('');
   const [project, setProject] = useState('');
@@ -123,6 +126,13 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
     const t = setInterval(go, 4000);
     return () => { live = false; clearInterval(t); };
   }, [cv.active, sess, cv.rev]);
+
+  useEffect(() => { void loadLastShare().then((l) => setLast(l ?? null)); }, [cv.active]);
+
+  const remember = (f: { name: string; ref?: ShareRef }) => {
+    const st = getState();
+    if (f.ref && st.autosaveOn && !st.protectedProject) void saveLastShare({ name: f.name, ref: f.ref });
+  };
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true); setErr('');
@@ -141,23 +151,40 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
     setMe(unlocked); setPw('');
   });
 
-  const pick = () => run(async () => { const f = await pickFolder(); if (f) setFolder(f); });
+  const pick = () => run(async () => { const f = await pickFolder(); if (f) setFolder({ name: f.name, dir: f.dir, ...(f.handle ? { ref: { kind: 'folder', handle: f.handle } } : {}) }); });
 
   const connect = () => run(async () => {
     const url = srvUrl.trim();
     if (!/^https?:\/\//.test(url)) throw new Error(s('The address must start with http:// or https://', 'نشانی باید با http:// یا https:// شروع شود'));
     await pingServer(url, srvTok);
-    setFolder({ name: url, dir: httpDir(url, srvTok) });
+    setFolder({ name: url, dir: httpDir(url, srvTok), ref: { kind: 'server', url } });
   });
 
   const create = () => run(async () => {
     if (!folder || !me) return;
     const sn = await createProject(folder.dir, me, project.trim() || folder.name);
+    savePin(sn.manifest.project, sn.adminFp);
     await startCollab(sn, true, sn.manifest.name);
+    remember(folder);
   });
 
-  const join = () => run(async () => {
-    if (!folder || !me) return;
+  const reconnect = () => run(async () => {
+    if (!last) return;
+    let dir: Dir;
+    try { dir = await reopenShare(last); }
+    catch {
+      if (last.ref.kind === 'server') setSrvUrl(last.ref.url);
+      throw new Error(s('Could not reach it again. Choose the folder (or enter the server address and token) below.', 'دسترسی دوباره ممکن نشد. پوشه را دوباره انتخاب کنید (یا نشانی و توکن سرور را بزنید).'));
+    }
+    const f = { name: last.name, dir, ref: last.ref };
+    setFolder(f);
+    await enter(f);
+  });
+
+  const join = () => run(async () => { if (folder) await enter(folder); });
+
+  const enter = async (folder: { name: string; dir: Dir; ref?: ShareRef }) => {
+    if (!me) return;
     let sn;
     try { sn = await openProject(folder.dir, me, ''); }
     catch (e) {
@@ -172,9 +199,9 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
       title: s('Join shared project', 'پیوستن به پروژهٔ مشترک'),
       message: s('Everything in your current project (sheets, data tables, queries, dashboards, reports, presentations and the rest) will be replaced by the shared project. Save your own work to a file first if you need it.', 'همهٔ چیزهای پروژهٔ فعلی شما (برگه‌ها، جدول‌ها، پرسمان‌ها، داشبوردها، گزارش‌ها، ارائه‌ها و بقیه) با پروژهٔ مشترک جایگزین می‌شود. اگر کار خودتان را لازم دارید، اول در یک فایل ذخیره کنید.'),
       confirmLabel: s('Join', 'پیوستن'),
-      onConfirm: () => { savePin(sn.manifest.project, sn.adminFp); void startCollab(sn, false, sn.manifest.name).catch((e) => toast('error', String(e.message || e))); },
+      onConfirm: () => { savePin(sn.manifest.project, sn.adminFp); void startCollab(sn, false, sn.manifest.name).then(() => remember(folder)).catch((e) => toast('error', String(e.message || e))); },
     });
-  });
+  };
 
   const members = sess?.manifest.members ?? [];
   const act = (id: string, role: Role) => run(async () => {
@@ -202,6 +229,12 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
 
         {me && !cv.active && (
           <div className="stack">
+            {last && (
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <button className="btn primary" disabled={busy} onClick={() => void reconnect()} data-testid="share-reconnect">{s('Reconnect to', 'اتصال دوباره به')} «{last.name}»</button>
+                <button className="btn" onClick={() => { void forgetLastShare().then(() => setLast(null)); }}>{s('Forget', 'فراموش کن')}</button>
+              </div>
+            )}
             <div className="row"><button className="btn" onClick={() => void pick()} disabled={busy || !canShareFolder()} data-testid="share-pick">{folder ? '📁 ' + folder.name : s('Choose shared folder…', 'انتخاب پوشهٔ مشترک…')}</button></div>
             <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
               <input data-testid="share-srv-url" style={{ minWidth: 220 }} placeholder={s('or a server address, e.g. http://192.168.1.10:8787', 'یا نشانی سرور، مثلاً http://192.168.1.10:8787')} value={srvUrl} onChange={(e) => setSrvUrl(e.target.value)} />

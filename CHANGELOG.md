@@ -2,6 +2,7 @@
 
 
 ## Unreleased
+- Shared projects: “Reconnect” goes straight back to the folder used last on this device (Chrome / Edge or a server address; the desktop app still asks for the folder).
 - Shared projects no longer ask for fingerprints: people press Join and the admin approves them by name; each device remembers the project's admin and warns if it changes. Only give the folder to people you trust.
 - Shared projects are now reachable from every page (Project tab ▸ Share), not only from Sheets. The question before joining now says that the whole project is replaced, not only the sheets.
 - Presentations: opening a PowerPoint file now keeps text colours (white text on dark slides stays readable); each text box also has its own colour picker.

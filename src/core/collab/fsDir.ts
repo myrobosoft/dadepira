@@ -55,13 +55,16 @@ export function handleDir(root: DirHandleLike): Dir {
   };
 }
 
+/** `handle` is only set in the browser, where it can be remembered; the desktop app asks for the folder each time. */
+export interface Picked { name: string; dir: Dir; handle?: DirHandleLike }
+
 export const canPickFolder = (): boolean => typeof (globalThis as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
 
 /** Asks the user for a folder (browser). Returns null when cancelled. */
-export async function pickBrowserFolder(): Promise<{ name: string; dir: Dir } | null> {
+export async function pickBrowserFolder(): Promise<Picked | null> {
   try {
     const h = await (globalThis as unknown as { showDirectoryPicker(o?: unknown): Promise<DirHandleLike> }).showDirectoryPicker({ mode: 'readwrite' });
-    return { name: h.name, dir: handleDir(h) };
+    return { name: h.name, dir: handleDir(h), handle: h };
   } catch (e) {
     if ((e as { name?: string }).name === 'AbortError') return null;
     throw e;
@@ -107,4 +110,4 @@ export async function pickTauriFolder(): Promise<{ name: string; dir: Dir } | nu
 }
 
 export const canShareFolder = (): boolean => canPickTauriFolder() || canPickFolder();
-export const pickFolder = (): Promise<{ name: string; dir: Dir } | null> => (canPickTauriFolder() ? pickTauriFolder() : pickBrowserFolder());
+export const pickFolder = (): Promise<Picked | null> => (canPickTauriFolder() ? pickTauriFolder() : pickBrowserFolder());

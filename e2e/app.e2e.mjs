@@ -886,3 +886,28 @@ t('project tab: Share opens the shared-project dialog from any page', async (pag
   await page.locator('[data-testid="share-open"]').click();
   await page.locator('[data-testid="share-dialog"]').waitFor();
 });
+
+t('shared project: after a reload, Reconnect goes back to the same folder', async (page) => {
+  // the folder picker cannot be clicked in a test: hand out a folder of the browser's private storage instead
+  await page.addInitScript(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('e2e-shared', { create: true }); });
+  const unlock = async (first) => {
+    await openTab(page, 'file');
+    await page.locator('[data-testid="share-open"]').click();
+    if (first) await page.locator('[data-testid="share-name"]').fill('Ada');
+    await page.locator('[data-testid="share-pw"]').fill('long password');
+    await page.locator('[data-testid="share-unlock"]').click();
+  };
+  await openApp(page, app.url);
+  await unlock(true);
+  await page.locator('[data-testid="share-pick"]').click();
+  await page.locator('[data-testid="share-create"]').click();
+  await page.locator('[data-testid="share-status"]').waitFor();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.waitForSelector('.sidebar nav button');
+  await unlock(false);
+  await page.locator('[data-testid="share-reconnect"]').click();
+  await page.getByRole('button', { name: /^(Join|پیوستن)$/ }).last().click();
+  await page.locator('[data-testid="share-status"]').waitFor();
+  assert.equal(await page.locator('[data-testid="share-role"]').innerText(), 'admin');
+});
