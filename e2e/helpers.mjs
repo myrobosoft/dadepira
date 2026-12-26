@@ -33,7 +33,9 @@ export async function startApp() {
 export async function loadBrowser() {
   let pw;
   try { pw = await import('playwright'); } catch { return null; }
-  return pw.chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  if (process.env.CHROME_PATH) return pw.chromium.launch({ executablePath: process.env.CHROME_PATH });
+  // E2E_CHANNEL=chromium: the full browser. The default "headless shell" crashes on the private folder used by the sharing test.
+  return pw.chromium.launch(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {});
 }
 
 /** A fresh page (own context) that collects JavaScript errors in page.errors. */
