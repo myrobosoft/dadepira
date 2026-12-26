@@ -220,7 +220,8 @@ export const dashArray = (d: ShapeStyle['dash'], sw: number): string | undefined
   d === 'dashed' ? `${sw * 3},${sw * 2}` : d === 'dotted' ? `${sw},${sw * 1.6}` : undefined;
 
 /** Self-contained SVG markup (for exports and HTML printing). */
-export function shapeSvgMarkup(st: ShapeStyle, w: number, h: number): string {
+export function shapeSvgMarkup(raw: ShapeStyle, w: number, h: number): string {
+  const st = safeShape(raw);
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
   const line = isLine(st.type);
   const sw = line ? Math.max(1, st.strokeW) : st.strokeW;
@@ -298,8 +299,39 @@ export function shade(c: string, k: number): string {
   return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('');
 }
 
+const COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,30}|(rgb|hsl)a?\([\d\s.,%/+-]+\)|var\(--[\w-]+(\s*,\s*(#[0-9a-f]{3,8}|[a-z]{3,30}))?\))$/i;
+const color = (c: unknown, d: string): string => (typeof c === 'string' && COLOR.test(c.trim()) ? c : d);
+const num = (v: unknown, d: number): number => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+const opt = (v: unknown): number | undefined => (v === undefined ? undefined : num(v, 0));
+const oneOf = <T,>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
+const typeOf = (v: unknown): ShapeType => (Object.prototype.hasOwnProperty.call(SHAPE_NAMES, String(v)) ? (v as ShapeType) : 'rect');
+
+/** A shape style read from a file, reduced to values that are safe to write into SVG markup. */
+export function safeShape(st: ShapeStyle): ShapeStyle {
+  return {
+    ...st,
+    type: typeOf(st.type),
+    fill: color(st.fill, 'none'),
+    stroke: color(st.stroke, 'none'),
+    fill2: st.fill2 === undefined ? undefined : color(st.fill2, '#ffffff'),
+    textColor: st.textColor === undefined ? undefined : color(st.textColor, '#fff'),
+    strokeW: num(st.strokeW, 0),
+    opacity: num(st.opacity, 1),
+    rotate: opt(st.rotate),
+    angle: opt(st.angle),
+    textSize: opt(st.textSize),
+    fillAlpha: st.fillAlpha === undefined ? undefined : num(st.fillAlpha, 1),
+    dash: st.dash === undefined ? undefined : oneOf(st.dash, ['solid', 'dashed', 'dotted'] as const, 'solid'),
+    fx: st.fx === undefined ? undefined : oneOf(st.fx, FILL_FX, 'solid'),
+    metal: st.metal === undefined ? undefined : oneOf(st.metal, METALS, 'gold'),
+    op: st.op === undefined ? undefined : oneOf(st.op, ['union', 'combine', 'intersect', 'subtract'] as const, 'union'),
+    parts: Array.isArray(st.parts) ? st.parts.map((q) => ({ type: typeOf(q?.type), x: num(q?.x, 0), y: num(q?.y, 0), w: num(q?.w, 1), h: num(q?.h, 1), rotate: num(q?.rotate, 0) })) : undefined,
+  };
+}
+
 /** Complete body of a shape (fill effects, merge, outline) as SVG markup in a w×h box. */
-export function shapeBody(st: ShapeStyle, w: number, h: number, esc: (s: string) => string = (x) => x): string {
+export function shapeBody(raw: ShapeStyle, w: number, h: number, esc: (s: string) => string = (x) => x): string {
+  const st = safeShape(raw); // the result is inserted as markup: nothing from a file goes in unchecked
   const line = isLine(st.type);
   const sw = line ? Math.max(1, st.strokeW) : st.strokeW;
   const da = dashArray(st.dash, sw);

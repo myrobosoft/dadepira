@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Security: a crafted project file could run code through the colours or numbers of a shape (slides, sheets). Shape values are now checked before they are drawn.
 - Android: a new version published on Google Play is offered inside the app; the GitHub update check is not shown there (the version number still is, under About).
 - A full privacy policy page (privacy.html), linked from the Privacy dialog. The Android app id is now `app.dadepira` (it installs as a new app beside the old test build).
 - Android: the app no longer sits under the status bar, navigation bar or keyboard; it uses the DadePira icon; libraries are 16 KB-page aligned; with your own signing key the build also produces an .aab for Google Play.
