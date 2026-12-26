@@ -952,3 +952,12 @@ t('a screen that fails to draw shows a message instead of a blank page, and the 
   await goView(page, /^\s*(data|داده)/i);
   assert.equal(await box.count(), 0, 'another page opens normally');
 });
+
+t('about lists the components of others with their licence texts', async (page) => {
+  await openApp(page, app.url);
+  await page.locator('[data-testid="about-open"]').click();
+  const box = page.locator('[data-testid="about-notices"]');
+  await box.locator('summary').click();
+  const text = await box.locator('pre').innerText();
+  for (const name of ['react ', 'sql.js ', '@fontsource-variable/vazirmatn ']) assert.ok(text.includes(`== ${name}`), name);
+});

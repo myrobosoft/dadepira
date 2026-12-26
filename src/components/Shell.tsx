@@ -102,6 +102,10 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
           <dd dir="ltr"><a href="https://github.com/myrobosoft/dadepira" target="_blank" rel="noopener noreferrer" data-testid="about-github">github.com/myrobosoft/dadepira</a></dd>
         </dl>
         <UpdateBox />
+        <details className="about-notices" data-testid="about-notices">
+          <summary>{t('about.notices')}</summary>
+          <pre dir="ltr">{__THIRD_PARTY__}</pre>
+        </details>
       </div>
     </Modal>
   );

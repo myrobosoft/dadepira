@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- About now lists the open-source components built into the app with their licence texts.
 - A screen that fails to draw now shows a message with Save, Try again and Reload, instead of a blank page.
 - Security: a crafted project file could run code through the colours or numbers of a shape (slides, sheets). Shape values are now checked before they are drawn.
 - Android: a new version published on Google Play is offered inside the app; the GitHub update check is not shown there (the version number still is, under About).

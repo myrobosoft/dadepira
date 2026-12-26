@@ -58,6 +58,7 @@ export const fa: Record<keyof typeof en, string> = {
   'about.github': 'گیت‌هاب (کد منبع و دانلودها)',
   'about.contact': 'تماس',
   'about.close': 'بستن',
+  'about.notices': 'اجزای متن‌باز دیگران و مجوزهایشان',
   'about.version': 'نسخه',
   'update.android': 'اگر برنامه را از Google Play نصب کرده باشید، وقتی نسخهٔ تازه منتشر شود همین‌جا خبر می‌دهد و با تأیید شما نصب می‌شود.',
   'update.check': 'بررسی به‌روزرسانی',

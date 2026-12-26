@@ -56,6 +56,7 @@ export const en = {
   'about.github': 'GitHub',
   'about.contact': 'Contact',
   'about.close': 'Close',
+  'about.notices': 'Open-source components and their licences',
   'about.version': 'Version',
   'update.android': 'If you installed the app from Google Play, it tells you when a new version is out and installs it when you agree.',
   'update.check': 'Check for updates',
