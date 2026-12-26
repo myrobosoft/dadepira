@@ -3314,3 +3314,8 @@ div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); backgrou
 .slide-strip > .btn { flex: none; }
 .slide-strip-row { display: flex; gap: 6px; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: none; padding-block: 2px; }
 .slide-strip-row > .btn { flex: none; min-height: 36px; white-space: nowrap; }
+/* keyboard open (or phone on its side): leave room for the field being edited */
+@media (max-height: 560px) {
+  .pres-body.phone .pres-stage-inner > :first-child { max-width: 45vh; }
+  .pres-body.phone:has(.pres-props :is(textarea, input[type='text'], input[type='number'], input:not([type])):focus) .slide-strip { display: none; }
+}
