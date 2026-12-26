@@ -104,6 +104,7 @@ t('live app: the entry form applies the table rules, marks the fields and shows 
   const f = page.frameLocator('[data-testid="app-frame"]');
   const frm = f.locator('.frm');
   await frm.waitFor();
+  await page.waitForTimeout(800); // as above: let the preview finish its second draw
   assert.deepEqual(await frm.locator('small.hint').allInnerTexts(), ['First and last name'], 'the column description is shown under its field');
   const send = async () => { await frm.locator('button.btn').click(); await page.waitForTimeout(500); };
   const fill = (label, v) => frm.locator('label.fld', { hasText: label }).locator('input').first().fill(v);
@@ -131,6 +132,7 @@ t('live app: the entry form formats the text while typing when the column has an
   await page.locator('[data-testid="ab-run"]').click();
   const frm = page.frameLocator('[data-testid="app-frame"]').locator('.frm');
   await frm.waitFor();
+  await page.waitForTimeout(800); // the preview draws once more when it reports ready; typing before that is wiped
   const name = frm.locator('label.fld', { hasText: 'Name' }).locator('input').first();
   assert.equal(await name.getAttribute('placeholder'), 'AA 12', 'the example of the mask is shown');
   await name.pressSequentially('ab12', { delay: 30 });
