@@ -6,6 +6,9 @@ import '@fontsource-variable/vazirmatn';
 import './styles/themes.css';
 import './styles/app.css';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorScreen';
+import { PasswordModal } from './components/PasswordModal';
+import { Toasts } from './components/Shell';
 import { loadPreferences, startPersistence, startUdfSync } from './store/persistence';
 import { migrateLegacyKeys } from './core/migrateBrand';
 
@@ -32,6 +35,9 @@ startAutoUpdateCheck();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* last resort: even when the menus fail, the project can still be saved (the dialog and messages saving needs come along) */}
+    <ErrorBoundary extra={<><PasswordModal /><Toasts /></>}>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

@@ -929,3 +929,15 @@ t('presentations on a phone: the slide is wide and elements are picked from the 
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(over <= 1, `page is ${over}px wider than the screen`);
 });
+
+t('a screen that fails to draw shows a message instead of a blank page, and the rest keeps working', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('broken-view.json')); // a dashboard without its list of widgets
+  await goView(page, /dashboard|داشبورد/i);
+  const box = page.locator('[data-testid="error-screen"]');
+  await box.waitFor();
+  assert.equal(await box.locator('[data-testid="error-save"]').count(), 1);
+  assert.ok((await page.$$('.sidebar nav button')).length >= 8, 'the menu is still there');
+  await goView(page, /^\s*(data|داده)/i);
+  assert.equal(await box.count(), 0, 'another page opens normally');
+});

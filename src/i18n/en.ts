@@ -69,6 +69,14 @@ export const en = {
   'update.error': 'Could not check ({msg}). Are you online?',
   'update.unconfigured': 'The update source is not set for this build.',
   'update.toast': 'DadePira {v} is available — see About.',
+  'crash.title': 'This screen could not be shown',
+  'crash.kept': 'Your work is still stored on this device. Save a copy to a file, then try again or reload.',
+  'crash.notKept': 'Automatic saving is off for this project. Save it to a file first: reloading loses the changes you have not saved.',
+  'crash.kiosk': 'Try again, or reload the page.',
+  'crash.save': 'Save to a file',
+  'crash.retry': 'Try again',
+  'crash.reload': 'Reload',
+  'crash.details': 'Error details (for reporting the problem)',
   'update.reload': 'A new version of DadePira is ready. Press Reload to use it.',
 
   // themes

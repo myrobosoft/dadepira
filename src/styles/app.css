@@ -3319,3 +3319,10 @@ div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); backgrou
   .pres-body.phone .pres-stage-inner > :first-child { max-width: 45vh; }
   .pres-body.phone:has(.pres-props :is(textarea, input[type='text'], input[type='number'], input:not([type])):focus) .slide-strip { display: none; }
 }
+
+/* shown instead of a blank page when a screen fails to draw */
+.error-screen { max-width: 560px; margin: 0 auto; padding: 32px 16px; display: flex; flex-direction: column; gap: 14px; }
+.error-screen h2 { margin: 0; font-size: 1.2rem; }
+.error-screen p { margin: 0; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.error-screen pre { white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 12px; color: var(--text-2); }

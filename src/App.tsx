@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { keyOf } from './core/keys';
+import { ErrorBoundary } from './components/ErrorScreen';
 import { PanelToggle, usePanelClasses } from './components/PanelToggle';
 import { PageTip } from './components/PageTip';
 import { ConfirmDialog, DropZone, Sidebar, Toasts, Topbar } from './components/Shell';
@@ -78,7 +79,10 @@ export function App() {
           <Ribbon />
           <PageTip />
           <main className="content">
+            {/* keyed by view: going to another page leaves the error behind */}
+            <ErrorBoundary key={view}>
             {hydrated && (view === 'data' ? <DataView /> : view === 'relations' ? <RelationsView /> : view === 'dashboard' ? <DashboardView /> : view === 'present' ? <PresentationView /> : view === 'report' ? <ReportView /> : view === 'forms' ? <FormView /> : view === 'apps' ? <AppView /> : view === 'sheets' ? <SheetView /> : view === 'surveys' ? <SurveyView /> : view === 'analysis' ? <AnalysisView /> : view === 'decision' ? <DecisionView /> : <QueryView />)}
+            </ErrorBoundary>
           </main>
         </div>
         </RibbonProvider>
