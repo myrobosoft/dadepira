@@ -2,6 +2,8 @@
 
 
 ## Unreleased
+
+- Android: the app no longer sits under the status bar, navigation bar or keyboard; it uses the DadePira icon; libraries are 16 KB-page aligned; with your own signing key the build also produces an .aab for Google Play.
 - Data analyst plugin updated from 1.18 to 1.23 (Analysis engine and the report editor): size histograms with a Lilliefors test, Le Bail whole-pattern fit for hexagonal XRD lattices, and a fix for peaks counted twice.
 - Shared projects: “Reconnect” goes straight back to the folder used last on this device (Chrome / Edge or a server address; the desktop app still asks for the folder).
 - Shared projects no longer ask for fingerprints: people press Join and the admin approves them by name; each device remembers the project's admin and warns if it changes. Only give the folder to people you trust.

@@ -21,7 +21,7 @@ on:
         default: ''
 permissions: { contents: write }
 env:
-  NDK_VERSION: 26.1.10909125
+  NDK_VERSION: 28.2.13676358   # r28+ links 16 KB-page aligned libraries, which Google Play requires
 jobs:
   apk:
     runs-on: ubuntu-22.04
@@ -42,7 +42,7 @@ jobs:
           echo "$(dirname "$SDKM")" >> "$GITHUB_PATH"
           java -version; echo "$SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" "ndk;${NDK_VERSION}"
+          "$SDKM" --install "platforms;android-34" "build-tools;35.0.0" "ndk;${NDK_VERSION}"
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: 'aarch64-linux-android,armv7-linux-androideabi' }
       - uses: swatinem/rust-cache@v2
@@ -52,10 +52,14 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           [ -d src-tauri/gen/android ] || npx tauri android init --ci
+      - name: App icon and screen insets
+        run: |
+          npx tauri icon src-tauri/icons/icon.png
+          node scripts/android-prepare.mjs
       - name: Build
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          npx tauri android build --apk --target aarch64 --target armv7
+          npx tauri android build --apk --aab --target aarch64 --target armv7
       - name: Sign and align
         shell: bash
         env:
@@ -64,7 +68,7 @@ jobs:
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          BT="$ANDROID_HOME/build-tools/34.0.0"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=$(find src-tauri/gen/android -name '*unsigned*.apk' | head -n1)
           [ -n "$APK" ] || { echo "no APK found"; find src-tauri/gen/android -name '*.apk'; exit 1; }
           if [ -n "${KS_B64:-}" ]; then
@@ -74,11 +78,19 @@ jobs:
             keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dadepira -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DadePira debug"
             KS=debug.jks; PASS=android; ALIAS=dadepira
           fi
-          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          "$BT/zipalign" -f -P 16 4 "$APK" aligned.apk
           "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$ALIAS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out DadePira.apk aligned.apk
           "$BT/apksigner" verify DadePira.apk
+          # the bundle for Google Play: only with your own key (Play will not take the throw-away one as an upload key)
+          if [ -n "${KS_B64:-}" ]; then
+            AAB=$(find src-tauri/gen/android -name '*.aab' | head -n1)
+            [ -n "$AAB" ] || { echo "no AAB found"; exit 1; }
+            jarsigner -keystore release.jks -storepass:env KS_PASS -keypass:env KS_PASS -sigalg SHA256withRSA -digestalg SHA-256 -signedjar DadePira.aab "$AAB" "$KS_ALIAS"
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: DadePira-apk, path: DadePira.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: DadePira-aab, path: DadePira.aab, if-no-files-found: ignore }
       - uses: softprops/action-gh-release@v2
         if: ${{ inputs.tag != '' || startsWith(github.ref, 'refs/tags/') }}
         with:
