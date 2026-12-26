@@ -32,6 +32,7 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
     <Modal title={t('privacy.title')} narrow onClose={onClose} footer={<button className="btn" onClick={onClose}>{t('about.close')}</button>}>
       <div className="privacy" data-testid="privacy">
         <p>{t('privacy.desc')}</p>
+        <p><a href="https://myrobosoft.github.io/dadepira/privacy.html" target="_blank" rel="noopener noreferrer" data-testid="privacy-policy">{fa ? 'متن کامل سیاست حریم خصوصی' : 'Full privacy policy'}</a></p>
         <label className="check-row">
           <input type="checkbox" data-testid="privacy-autosave" checked={on} disabled={protectedFile} onChange={(e) => void setAutosave(e.target.checked)} />
           <span>{t('privacy.autosave')}</span>

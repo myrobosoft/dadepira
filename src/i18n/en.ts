@@ -102,7 +102,7 @@ export const en = {
   'project.replaceConfirm': 'Replace',
   'privacy.link': 'Privacy',
   'privacy.title': 'Privacy on this device',
-  'privacy.desc': 'Nothing is sent anywhere. While you work, DadePira keeps a copy of this project in this browser (IndexedDB) so a crash or a closed tab loses nothing. Your language and theme are kept in the browser too; no cookies are used.',
+  'privacy.desc': 'Nothing is sent to the makers of the app; only online features you switch on or use yourself (such as AI) connect to the outside. While you work, DadePira keeps a copy of this project in this browser (IndexedDB) so a crash or a closed tab loses nothing. Your language and theme are kept in the browser too; no cookies are used.',
   'privacy.autosave': 'Keep an auto-saved copy in this browser',
   'privacy.autosaveOn': 'Recommended on your own computer. On a shared computer, turn it off or clear the copy when you finish.',
   'privacy.autosaveOff': 'Off: nothing of this project stays in the browser. Save the file yourself (the square next to the name turns green) — closing without saving loses the changes.',
