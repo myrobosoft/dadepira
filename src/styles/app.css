@@ -3295,3 +3295,22 @@ div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); backgrou
 
 /* colour sample next to a colour choice in the sort dialog */
 .sx-swatch { display: inline-block; width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-strong, var(--border)); flex: none; }
+
+/* Presentations on a phone: one column. The slide and its element buttons stay on top while the settings scroll under them. */
+.pres-body.phone { display: flex; flex-direction: column; overflow: auto; gap: 8px; }
+.pres-body.phone > * { flex: none; }
+.pres-body.phone > .phone-nav { order: 0; display: flex; align-items: center; gap: 8px; }
+.pres-body.phone > .pres-thumbs { order: 1; flex-direction: row; align-items: center; overflow-x: auto; }
+.pres-body.phone > .pres-thumbs > * { flex: none; }
+.pres-body.phone.no-thumbs > .pres-thumbs { display: none; }
+.pres-body.phone > .pres-stage { display: contents; }
+.pres-body.phone .pres-stage-inner { order: 2; position: sticky; top: 0; z-index: 5; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+/* never taller than about 40% of the screen, also when the phone lies on its side */
+.pres-body.phone .pres-stage-inner > :first-child { width: 100%; max-width: 71vh; margin-inline: auto; }
+.pres-body.phone > .pres-props, .pres-body.phone > .pres-props.split { order: 3; overflow: visible; max-height: none; align-self: stretch; }
+.pres-body.phone .pres-notes { order: 4; }
+.pres-body.phone > .pres-sorter, .pres-body.phone > .outline { order: 2; overflow: visible; }
+.slide-strip { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.slide-strip > .btn { flex: none; }
+.slide-strip-row { display: flex; gap: 6px; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: none; padding-block: 2px; }
+.slide-strip-row > .btn { flex: none; min-height: 36px; white-space: nowrap; }
