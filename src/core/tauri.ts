@@ -11,6 +11,9 @@ const api = (): TauriGlobal | undefined => (window as unknown as { __TAURI__?: T
 
 export const isTauri = (): boolean => !!api()?.dialog && !!api()?.fs;
 
+/** The installed Android app (not the web app opened on an Android phone). */
+export const isAndroidApp = (): boolean => !!(globalThis as { __TAURI__?: unknown }).__TAURI__ && /Android/i.test(globalThis.navigator?.userAgent ?? '');
+
 export const baseName = (p: string): string => p.split(/[\\/]/).pop() || p;
 
 const extOf = (name: string): string => (name.includes('.') ? name.split('.').pop()! : '');

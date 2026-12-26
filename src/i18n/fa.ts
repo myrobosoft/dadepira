@@ -59,6 +59,7 @@ export const fa: Record<keyof typeof en, string> = {
   'about.contact': 'تماس',
   'about.close': 'بستن',
   'about.version': 'نسخه',
+  'update.android': 'اگر برنامه را از Google Play نصب کرده باشید، وقتی نسخهٔ تازه منتشر شود همین‌جا خبر می‌دهد و با تأیید شما نصب می‌شود.',
   'update.check': 'بررسی به‌روزرسانی',
   'update.checking': 'در حال بررسی…',
   'update.auto': 'بررسی خودکار روزی یک‌بار',

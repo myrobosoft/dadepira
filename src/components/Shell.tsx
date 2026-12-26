@@ -2,7 +2,7 @@ import { ProjectHealthDialog } from './ProjectHealthDialog';
 import { ProjectHomeDialog } from './ProjectHomeDialog';
 import { ShareDialog } from './sheet/shareDialog';
 import { undoData } from '../store/undo';
-import { isTauri } from '../core/tauri';
+import { isTauri, isAndroidApp } from '../core/tauri';
 import { onlineOn, setOnline } from '../core/online';
 import { csvSafe, setCsvSafe } from '../core/exporters';
 import { AiSettings } from './AiSettings';
@@ -50,6 +50,7 @@ function UpdateBox() {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<UpdateResult | null>(null);
   const [auto, setAuto] = useState(autoUpdateEnabled());
+  if (isAndroidApp()) return <p className="update-privacy" data-testid="update-android">{t('update.android')}</p>;
   if (!updateConfigured()) return null;
   const run = () => {
     setBusy(true);

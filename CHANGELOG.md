@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Android: a new version published on Google Play is offered inside the app; the GitHub update check is not shown there (the version number still is, under About).
 - A full privacy policy page (privacy.html), linked from the Privacy dialog. The Android app id is now `app.dadepira` (it installs as a new app beside the old test build).
 - Android: the app no longer sits under the status bar, navigation bar or keyboard; it uses the DadePira icon; libraries are 16 KB-page aligned; with your own signing key the build also produces an .aab for Google Play.
 - Data analyst plugin updated from 1.18 to 1.23 (Analysis engine and the report editor): size histograms with a Lilliefors test, Le Bail whole-pattern fit for hexagonal XRD lattices, and a fix for peaks counted twice.

@@ -57,6 +57,7 @@ export const en = {
   'about.contact': 'Contact',
   'about.close': 'Close',
   'about.version': 'Version',
+  'update.android': 'If you installed the app from Google Play, it tells you when a new version is out and installs it when you agree.',
   'update.check': 'Check for updates',
   'update.checking': 'Checking…',
   'update.auto': 'Check automatically once a day',

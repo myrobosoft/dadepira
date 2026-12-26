@@ -1,6 +1,7 @@
 // Opt-in update check (GitHub Releases). Nothing is requested unless the user presses "Check" or switches the daily check on.
 import { tr } from '../i18n';
 import { APP_VERSION, UPDATE_REPO, checkForUpdate, shouldAutoCheck, type UpdateResult } from '../core/version';
+import { isAndroidApp } from '../core/tauri';
 import { toast } from './actions';
 import { getState } from './store';
 
@@ -12,7 +13,8 @@ const put = (k: string, v: string): void => { try { localStorage.setItem(k, v); 
 
 export const autoUpdateEnabled = (): boolean => get(K_AUTO) === '1';
 export const setAutoUpdate = (on: boolean): void => put(K_AUTO, on ? '1' : '0');
-export const updateConfigured = (): boolean => !!UPDATE_REPO;
+/** Not in the Android app: Google Play forbids updating from elsewhere, and the app asks Play itself (scripts/android-prepare.mjs). */
+export const updateConfigured = (): boolean => !!UPDATE_REPO && !isAndroidApp();
 
 export async function runUpdateCheck(): Promise<UpdateResult> {
   const r = await checkForUpdate({ repo: UPDATE_REPO, current: APP_VERSION, fetchFn: (u, init) => fetch(u, init as RequestInit) });
@@ -22,7 +24,7 @@ export async function runUpdateCheck(): Promise<UpdateResult> {
 
 /** Called once at start: when switched on (and online) checks at most once a day and shows one toast per new version. */
 export function startAutoUpdateCheck(): void {
-  if (!UPDATE_REPO || typeof navigator === 'undefined' || navigator.onLine === false) return;
+  if (!updateConfigured() || typeof navigator === 'undefined' || navigator.onLine === false) return;
   if (!shouldAutoCheck(autoUpdateEnabled(), Number(get(K_LAST)), Date.now())) return;
   setTimeout(() => {
     void runUpdateCheck().then((r) => {
