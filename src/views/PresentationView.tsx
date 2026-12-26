@@ -5,7 +5,8 @@ import { alignBoxes, arrange, breakApart, isLine, mergeCandidates, mergeShapes }
 import type { AlignOp, ArrangeOp, MergeOp, ShapeType } from '../core/shapes';
 import { keyOf } from '../core/keys';
 import { useEffect, useRef, useState } from 'react';
-import { PanelToggle, usePanelClasses } from '../components/PanelToggle';
+import { PanelToggle, usePanel, usePanelClasses } from '../components/PanelToggle';
+import { SlideStrip, useNarrow } from '../components/SlideStrip';
 import { COLOR_VARIANTS, allThemes, newCustomTheme, resolveTheme, themeVariant } from '../core/deckThemes';
 import { uid } from '../core/ids';
 import { DiagramEditor } from '../components/DiagramView';
@@ -49,6 +50,8 @@ function placeholders(t: ReturnType<typeof useT>) {
 
 export function PresentationView() {
   const pc = usePanelClasses(['thumbs', 'pprops']);
+  const phone = useNarrow();
+  const [thumbsHidden, toggleThumbs] = usePanel('thumbs');
   const lang = useStore((s) => s.lang);
   const t = useT();
   const sx = useSx();
@@ -355,9 +358,22 @@ export function PresentationView() {
         </RibbonGroup>
       </RibbonTab>
 
-      <div className={`pres-body ${pc}`}>
-        <PanelToggle id="thumbs" side="start" label={lang === 'fa' ? 'جمع/باز کردن لیست اسلایدها' : 'Toggle slide list'} />
-        <PanelToggle id="pprops" side="end" label={lang === 'fa' ? 'جمع/باز کردن ویژگی‌ها' : 'Toggle properties'} />
+      {/* on a phone everything is one column: slide on top, element buttons, then the settings */}
+      <div className={`pres-body ${phone ? `phone${thumbsHidden ? ' no-thumbs' : ''}` : pc}`}>
+        {phone ? (
+          <div className="phone-nav">
+            <button type="button" className="btn sm" data-testid="phone-slides" aria-expanded={!thumbsHidden} onClick={toggleThumbs}>☰ {sx('Slides', 'اسلایدها')}</button>
+            <span className="spacer" />
+            <button type="button" className="btn sm" data-testid="phone-prev" disabled={cur === 0} aria-label={sx('Previous slide', 'اسلاید قبلی')} onClick={() => setIndex(cur - 1)}>{lang === 'fa' ? '›' : '‹'}</button>
+            <b dir="ltr">{cur + 1} / {count}</b>
+            <button type="button" className="btn sm" data-testid="phone-next" disabled={cur >= count - 1} aria-label={sx('Next slide', 'اسلاید بعدی')} onClick={() => setIndex(cur + 1)}>{lang === 'fa' ? '‹' : '›'}</button>
+          </div>
+        ) : (
+          <>
+            <PanelToggle id="thumbs" side="start" label={lang === 'fa' ? 'جمع/باز کردن لیست اسلایدها' : 'Toggle slide list'} />
+            <PanelToggle id="pprops" side="end" label={lang === 'fa' ? 'جمع/باز کردن ویژگی‌ها' : 'Toggle properties'} />
+          </>
+        )}
         <aside className="pres-thumbs" aria-label={t('slide.slides')}>
           <div className="thumb-tools" role="toolbar" aria-label={t('slide.slides')}>
             <button className="btn sm icon-only" disabled={cur === 0} title={`${t('slide.moveUp')} (Alt+↑)`} aria-label={t('slide.moveUp')} data-testid="slide-up" onClick={() => moveSlide(cur, cur - 1)}><Icon name="chevronUp" size={14} /></button>
@@ -431,6 +447,7 @@ export function PresentationView() {
                 else if (!add && id && extra.length > 0 && (id === selected || extra.includes(id))) return; // dragging one of several selected elements
                 else { setSelected(id); setExtra([]); }
               }} />
+            {phone && <SlideStrip elements={slide.elements} selected={selected} fa={lang === 'fa'} onSelect={(id) => { setSelected(id); setExtra([]); }} onAddText={addText} />}
           </div>
           <div className="pres-notes">
             <label className="label" htmlFor="notes">{t('slide.notes')}</label>

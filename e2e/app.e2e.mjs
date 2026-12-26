@@ -911,3 +911,21 @@ t('shared project: after a reload, Reconnect goes back to the same folder', asyn
   await page.locator('[data-testid="share-status"]').waitFor();
   assert.equal(await page.locator('[data-testid="share-role"]').innerText(), 'admin');
 });
+
+t('presentations on a phone: the slide is wide and elements are picked from the buttons under it', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('deck.json'));
+  await goView(page, /^\s*(presentations?|ارائه)/i);
+  await page.setViewportSize({ width: 390, height: 800 }); // the menu is picked while its names are still shown
+  const strip = page.locator('[data-testid="slide-strip"]');
+  await strip.waitFor();
+  const slide = await page.locator('.pres-stage-inner > :first-child').boundingBox();
+  assert.ok(slide.width > 250, `the slide is only ${slide.width}px wide`);
+  await page.locator('[data-testid="strip-next"]').click();
+  assert.equal(await strip.locator('[aria-pressed="true"]').count(), 1);
+  assert.notEqual(await strip.locator('[aria-pressed="true"]').getAttribute('data-testid'), 'strip-slide');
+  await page.locator('[data-testid="strip-slide"]').click();
+  assert.equal(await page.locator('[data-testid="strip-slide"]').getAttribute('aria-pressed'), 'true');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 1, `page is ${over}px wider than the screen`);
+});
