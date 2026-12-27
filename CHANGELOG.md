@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- From Tools ▸ Monthly report: besides the report, make a live dashboard (month filter, forecast beside actual, percent achieved), a set of slides for the month, or an app that shows forecast and actual month by month.
+- App filters can start on the newest value.
 - Monthly report and Monthly results are laid out as Forecast (quantity, amount) beside Actual (quantity, amount), with percent achieved.
 - Plan vs actual now carries money beside work: a monthly budget (0 or more) and the cost spent for every item, whatever its unit. Year grid and Monthly results enter them, the monthly report shows spending beside work done, and older plans get the columns with “Add budget and cost” in the year grid.
 - A number typed with thousands separators (1,500) is no longer read as a decimal (1.5).

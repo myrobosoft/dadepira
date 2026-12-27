@@ -26,6 +26,7 @@ import type { ImputeMethod, OutlierAction, OutlierMethod } from '../core/dataPre
 import { surveyDashboard } from '../core/surveyDash';
 import { surveyReportHtml } from '../core/surveyReport';
 import { monthName, monthlyMonths, monthlyReportHtml } from '../core/monthlyReport';
+import { monthlyDeck, planApp, planDashboard } from '../core/planViews';
 import { buildResultTables, resultLabels, sameTable } from '../core/surveyIo';
 import { uid, uniqueName } from '../core/ids';
 import { coerce } from '../core/typeDetect';
@@ -1462,6 +1463,48 @@ export function createMonthlyReport(month: number): boolean {
   const id = newReport(uniqueName(base, st.reports.map((r) => r.name)));
   updateReport(id, { html: monthlyReportHtml(st.tables, month, st.lang, st.projectName) });
   setState({ view: 'report', activeReportId: id });
+  return true;
+}
+
+/** The dashboard of forecast and actual (live), with its month filter on `month`. */
+export function createPlanDashboard(month: number): boolean {
+  const st = getState();
+  const made = planDashboard(st.tables, month, st.lang);
+  if (!made) return false;
+  // queries made before under the same name are brought up to date instead of piling up
+  const remap = new Map<string, string>();
+  const queries = [...st.queries];
+  for (const q of made.queries) {
+    const at = queries.findIndex((x) => x.name === q.name);
+    if (at >= 0) { remap.set(q.id, queries[at].id); queries[at] = { ...q, id: queries[at].id }; } else queries.push(q);
+  }
+  const widgets = made.dashboard.widgets.map((w) => ({ ...w, queryId: w.queryId ? (remap.get(w.queryId) ?? w.queryId) : null }));
+  const dash = { ...made.dashboard, name: uniqueName(made.dashboard.name, st.dashboards.map((d) => d.name)), widgets };
+  setState((s) => ({ queries, dashboards: [...s.dashboards, dash], activeDashboardId: dash.id, view: 'dashboard' }));
+  return true;
+}
+
+/** Slides of one month's forecast and actual. */
+export function createMonthlyPresentation(month: number): boolean {
+  const st = getState();
+  const m = monthlyMonths(st.tables).months.find((x) => x.no === month);
+  if (!m) return false;
+  const base = st.lang === 'fa' ? `ارائهٔ ماهانه — ${monthName(m.label)}` : `Monthly slides — ${monthName(m.label)}`;
+  newPresentationFromDeck(uniqueName(base, st.presentations.map((p) => p.name)), { slides: monthlyDeck(st.tables, month, st.lang, st.projectName), master: [] });
+  setState({ view: 'present' });
+  return true;
+}
+
+/** An app showing forecast beside actual, month by month. */
+export function createPlanApp(): boolean {
+  const st = getState();
+  const made = planApp(st.tables, st.lang, st.projectName);
+  if (!made) return false;
+  const [q] = made.queries;
+  const old = st.queries.find((x) => x.name === q.name);
+  const queries = old ? st.queries.map((x) => (x.id === old.id ? { ...q, id: old.id } : x)) : [...st.queries, q];
+  const app = { ...made.app, name: uniqueName(made.app.name, st.apps.map((a) => a.name)), sources: made.app.sources.map((s) => ({ ...s, ref: old?.id ?? q.id })) };
+  setState((s) => ({ queries, apps: [...s.apps, app], activeAppId: app.id, view: 'apps' }));
   return true;
 }
 

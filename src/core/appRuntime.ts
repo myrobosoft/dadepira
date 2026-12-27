@@ -366,6 +366,7 @@ R.filter=function(b){var s=S(b.p.source),i=s?ci(s,b.p.col):-1;if(i<0)return el('
  var w=el('div','k-filter-in',''),l=el('label','',b.p.label||b.p.col),sel=el('select');w.className='';w.style.display='flex';w.style.gap='8px';w.style.alignItems='center';w.style.flexWrap='wrap';
  var o=el('option','',T.all);o.value='';sel.appendChild(o);
  vals.slice(0,500).forEach(function(v){var o=el('option','',labelOf(s,i,v));o.value=v;sel.appendChild(o)});
+ if(b.p.start==='last'&&q.f[b.p.col]===undefined&&vals.length&&!EDIT)q.f[b.p.col]=vals[Math.min(vals.length,500)-1];
  sel.value=q.f[b.p.col]||'';sub(b.p.source,function(){},w);sel.addEventListener('change',function(){q.f[b.p.col]=sel.value;q.pg=1;emit(b.p.source)});
  w.appendChild(l);w.appendChild(sel);return w};
 function agg(vals,op){var nums=[];vals.forEach(function(v){if(isNum(v))nums.push(v)});if(!nums.length)return null;

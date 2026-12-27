@@ -142,37 +142,26 @@ export const monthName = (label: string) => label.replace(/^\s*[0-9۰-۹]+\s*[-.
 export const OVER_FROM = 200 - GREEN_FROM;
 const overBudget = (i: ItemFigures) => !!i.money && (i.money.pct !== null ? i.money.pct > OVER_FROM : i.money.cumCost > 0);
 
+/** items that belong in the "causes and actions" table */
+export const needsExplaining = (i: ItemFigures) => i.cumStatus === 'red' || i.cumStatus === 'yellow' || i.status === 'red' || i.status === 'missing' || overBudget(i);
+
 const COLORS: Record<Status, string> = { green: '#2e8b57', yellow: '#c98a00', red: '#c0392b', missing: '#888888', noPlan: '#888888' };
 
-export function monthlyReportHtml(tables: Table[], month: number, lang: string, title: string, date = new Date()): string {
+/** The report's summary as plain sentences. */
+export function monthlySummary(tables: Table[], month: number, lang: string): string[] {
   const fa = lang === 'fa';
   const s = (en: string, f: string) => (fa ? f : en);
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 1 });
   const n = (x: number | null) => (x === null ? '—' : nf.format(x));
   const pc = (x: number | null) => (x === null ? '—' : s(`${n(x)}%`, `${n(x)}٪`));
-  const STATUS: Record<Status, string> = {
-    green: s('🟢 on track', '🟢 مطابق برنامه'), yellow: s('🟡 slightly behind', '🟡 کمی عقب'), red: s('🔴 behind', '🔴 عقب'),
-    missing: s('⚪ not reported', '⚪ ثبت نشده'), noPlan: s('— no plan', '— برنامه‌ای ندارد'),
-  };
-  const list = (xs: string[]) => esc(xs.join(s(', ', '، ')));
-  const table = (head: string[], body: string[][]) => `<table><tbody><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${body.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table><p><br></p>`;
-  const h = (level: 1 | 2 | 3, x: string) => `<h${level}>${esc(x)}</h${level}>`;
-  const p = (x: string) => `<p>${x}</p>`;
-
-  const months = monthlyMonths(tables).months;
-  const name = monthName(months.find((m) => m.no === month)?.label ?? String(month));
+  const list = (xs: string[]) => xs.join(s(', ', '، '));
+  const name = monthName(monthlyMonths(tables).months.find((m) => m.no === month)?.label ?? String(month));
   const { plans, budgets } = monthlyFigures(tables, month);
-  const out: string[] = [`<div dir="${fa ? 'rtl' : 'ltr'}">`];
-  out.push(h(1, s(`Monthly report — ${name}`, `گزارش ماهانه — ${name}`)));
-  out.push(p(esc(`${title} · ${s('prepared on', 'تاریخ تهیه')} ${date.toLocaleDateString(fa ? 'fa-IR' : 'en-GB')}`)));
-
-  // ------------------------------------------------------------ summary in sentences
-  out.push(h(2, s('Summary', 'خلاصه')));
   const bullets: string[] = [];
   for (const pl of plans) {
-    const prefix = plans.length > 1 ? `${esc(pl.table)}: ` : '';
+    const prefix = plans.length > 1 ? `${pl.table}: ` : '';
     const of = (st: Status) => pl.items.filter((i) => i.cumStatus === st).map((i) => i.item);
-    if (pl.overall !== null) bullets.push(prefix + s(`Overall, ${pc(pl.overall)} of the plan up to the end of ${esc(name)} is done (weighted).`, `از برنامهٔ تا پایان ${esc(name)} در مجموع ${pc(pl.overall)} انجام شده است (با وزن قلم‌ها).`));
+    if (pl.overall !== null) bullets.push(prefix + s(`Overall, ${pc(pl.overall)} of the plan up to the end of ${name} is done (weighted).`, `از برنامهٔ تا پایان ${name} در مجموع ${pc(pl.overall)} انجام شده است (با وزن قلم‌ها).`));
     else bullets.push(prefix + s('No result has been entered yet.', 'هنوز هیچ عملکردی ثبت نشده است.'));
     if (of('green').length) bullets.push(prefix + s(`On track: ${list(of('green'))}.`, `مطابق برنامه: ${list(of('green'))}.`));
     if (of('yellow').length) bullets.push(prefix + s(`Slightly behind: ${list(of('yellow'))}.`, `کمی عقب: ${list(of('yellow'))}.`));
@@ -192,11 +181,37 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
   for (const b of budgets) {
     const t = b.total;
     bullets.push(t.cumTarget > 0
-      ? s(`${esc(b.table)}: up to ${esc(name)}, ${esc(b.actualName)} is ${n(t.cumActual)} against ${esc(b.targetName)} ${n(t.cumTarget)} (${pc((100 * t.cumActual) / t.cumTarget)}).`, `${esc(b.table)}: تا پایان ${esc(name)}، ${esc(b.actualName)} ${n(t.cumActual)} در برابر ${esc(b.targetName)} ${n(t.cumTarget)} است (${pc((100 * t.cumActual) / t.cumTarget)}).`)
-      : s(`${esc(b.table)}: no amount has been entered yet.`, `${esc(b.table)}: هنوز مبلغی ثبت نشده است.`));
-    if (t.missing) bullets.push(s(`${esc(b.table)}: ${n(t.missing)} line(s) have no amount for this month.`, `${esc(b.table)}: برای ${n(t.missing)} سطر، مبلغ این ماه ثبت نشده است.`));
+      ? s(`${b.table}: up to ${name}, ${b.actualName} is ${n(t.cumActual)} against ${b.targetName} ${n(t.cumTarget)} (${pc((100 * t.cumActual) / t.cumTarget)}).`, `${b.table}: تا پایان ${name}، ${b.actualName} ${n(t.cumActual)} در برابر ${b.targetName} ${n(t.cumTarget)} است (${pc((100 * t.cumActual) / t.cumTarget)}).`)
+      : s(`${b.table}: no amount has been entered yet.`, `${b.table}: هنوز مبلغی ثبت نشده است.`));
+    if (t.missing) bullets.push(s(`${b.table}: ${n(t.missing)} line(s) have no amount for this month.`, `${b.table}: برای ${n(t.missing)} سطر، مبلغ این ماه ثبت نشده است.`));
   }
-  out.push(`<ul>${bullets.map((x) => `<li>${x}</li>`).join('')}</ul>`);
+  return bullets;
+}
+
+export function monthlyReportHtml(tables: Table[], month: number, lang: string, title: string, date = new Date()): string {
+  const fa = lang === 'fa';
+  const s = (en: string, f: string) => (fa ? f : en);
+  const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 1 });
+  const n = (x: number | null) => (x === null ? '—' : nf.format(x));
+  const pc = (x: number | null) => (x === null ? '—' : s(`${n(x)}%`, `${n(x)}٪`));
+  const STATUS: Record<Status, string> = {
+    green: s('🟢 on track', '🟢 مطابق برنامه'), yellow: s('🟡 slightly behind', '🟡 کمی عقب'), red: s('🔴 behind', '🔴 عقب'),
+    missing: s('⚪ not reported', '⚪ ثبت نشده'), noPlan: s('— no plan', '— برنامه‌ای ندارد'),
+  };
+  const table = (head: string[], body: string[][]) => `<table><tbody><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${body.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table><p><br></p>`;
+  const h = (level: 1 | 2 | 3, x: string) => `<h${level}>${esc(x)}</h${level}>`;
+  const p = (x: string) => `<p>${x}</p>`;
+
+  const months = monthlyMonths(tables).months;
+  const name = monthName(months.find((m) => m.no === month)?.label ?? String(month));
+  const { plans, budgets } = monthlyFigures(tables, month);
+  const out: string[] = [`<div dir="${fa ? 'rtl' : 'ltr'}">`];
+  out.push(h(1, s(`Monthly report — ${name}`, `گزارش ماهانه — ${name}`)));
+  out.push(p(esc(`${title} · ${s('prepared on', 'تاریخ تهیه')} ${date.toLocaleDateString(fa ? 'fa-IR' : 'en-GB')}`)));
+
+  // ------------------------------------------------------------ summary in sentences
+  out.push(h(2, s('Summary', 'خلاصه')));
+  out.push(`<ul>${monthlySummary(tables, month, lang).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
 
   // ------------------------------------------------------------ plan vs actual: forecast beside actual, quantity and amount
   for (const pl of plans) {
@@ -244,7 +259,7 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
   }
 
   // ------------------------------------------------------------ causes and actions, to be filled in by the writer
-  const behind = plans.flatMap((pl) => pl.items.filter((i) => i.cumStatus === 'red' || i.cumStatus === 'yellow' || i.status === 'red' || i.status === 'missing' || overBudget(i)));
+  const behind = plans.flatMap((pl) => pl.items.filter(needsExplaining));
   out.push(`<h2 data-part="causes">${esc(s('Causes and corrective actions', 'علت‌ها و اقدام‌های اصلاحی'))}</h2>`);
   if (behind.length) {
     // the three blank columns get most of the width: that is where people write

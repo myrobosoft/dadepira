@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { monthName, monthlyMonths } from '../core/monthlyReport';
-import { createMonthlyReport } from '../store/actions';
+import { findPlanTables } from '../core/planItem';
+import { createMonthlyPresentation, createMonthlyReport, createPlanApp, createPlanDashboard } from '../store/actions';
 import { useStore } from '../store/store';
 import { Modal } from './ui';
 import { useSx } from './sheet/sxText';
@@ -11,6 +12,8 @@ export function MonthlyReportDialog({ onClose }: { onClose: () => void }) {
   const tables = useStore((x) => x.tables);
   const { months, latest } = useMemo(() => monthlyMonths(tables), [tables]);
   const [month, setMonth] = useState(latest ?? 1);
+  const hasPlan = useMemo(() => findPlanTables(tables).plan.length > 0, [tables]);
+  const make = (ok: boolean) => { if (ok) onClose(); };
   return (
     <Modal title={s('Monthly report', 'گزارش ماهانه')} onClose={onClose}>
       <div data-testid="monthly">
@@ -21,9 +24,13 @@ export function MonthlyReportDialog({ onClose }: { onClose: () => void }) {
             {months.map((m) => <option key={m.no} value={m.no}>{monthName(m.label)}</option>)}
           </select>
         </label>
-        <button className="btn primary" data-testid="monthly-make" onClick={() => { if (createMonthlyReport(month)) onClose(); }}>
-          {s('Make the report', 'ساختن گزارش')}
-        </button>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          <button className="btn primary" data-testid="monthly-make" onClick={() => make(createMonthlyReport(month))}>{s('Make the report', 'ساختن گزارش')}</button>
+          {hasPlan && <button className="btn" data-testid="monthly-dash" onClick={() => make(createPlanDashboard(month))}>{s('Dashboard', 'داشبورد')}</button>}
+          {hasPlan && <button className="btn" data-testid="monthly-slides" onClick={() => make(createMonthlyPresentation(month))}>{s('Presentation', 'ارائه')}</button>}
+          {hasPlan && <button className="btn" data-testid="monthly-app" onClick={() => make(createPlanApp())}>{s('App', 'اپ')}</button>}
+        </div>
+        {hasPlan && <p className="hint">{s('The dashboard and the app follow your data as it changes; the report and the slides keep today’s numbers.', 'داشبورد و اپ همراه با داده‌ها به‌روز می‌شوند؛ گزارش و ارائه عددهای امروز را نگه می‌دارند.')}</p>}
       </div>
     </Modal>
   );

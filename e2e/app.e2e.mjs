@@ -1042,3 +1042,22 @@ t('monthly results: forecast beside actual, quantity and amount are typed and sa
   assert.equal(await page.locator('input[data-testid^="res-in-"]').first().inputValue(), '9');
   assert.equal(await page.locator('input[data-testid^="res-c-"]').first().inputValue(), '2500');
 });
+
+for (const [button, ready] of [
+  ['monthly-dash', (page) => page.locator('.widget-table').first().waitFor()],
+  ['monthly-slides', (page) => page.waitForFunction(() => /(Monthly report|گزارش ماهانه) — /.test(document.body.textContent ?? ''))],
+  ['monthly-app', (page) => page.frameLocator('[data-testid="app-frame"]').getByRole('heading', { name: /This month|این ماه/ }).waitFor()],
+]) {
+  t(`monthly views: ${button} opens with the plan's figures`, async (page) => {
+    await openApp(page, app.url);
+    await openProject(page, fixture('plan.json'));
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openTab(page, 'tools');
+    await page.locator('[data-testid="monthly-open"]').click();
+    await page.locator(`[data-testid="${button}"]`).click();
+    await page.locator('[data-testid="monthly"]').waitFor({ state: 'detached' });
+    await ready(page);
+    assert.deepEqual(errors, []);
+  });
+}
