@@ -981,3 +981,23 @@ t('monthly report: pick a month in Tools and get a report on the Reports page', 
   await page.waitForFunction(() => /Monthly report|گزارش ماهانه/.test(document.querySelector('.wd-edwrap [contenteditable]')?.textContent ?? ''));
   assert.ok(await page.locator('.wd-edwrap [contenteditable] img[src^="data:image/svg+xml"]').count(), 'the chart is in the report');
 });
+
+t('year grid: paste a block of results, save, and the plan table has them', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await goView(page, /^\s*(data|داده)/i);
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-yeargrid"]').click();
+  const first = page.locator('[data-testid="yg-0-11"]');
+  await first.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', '1,500\t7\n3\t4\n');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  assert.equal(await page.locator('[data-testid="yg-1-12"]').inputValue(), '4');
+  await page.locator('[data-testid="yg-save"]').click();
+  await page.locator('[data-testid="yg"]').waitFor({ state: 'detached' });
+  await page.locator('[data-testid="data-yeargrid"]').click();
+  assert.equal(await page.locator('[data-testid="yg-0-11"]').inputValue(), '1500');
+  assert.equal(await page.locator('[data-testid="yg-0-12"]').inputValue(), '7');
+});

@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Year grid for plan vs actual (Data page ▸ Design ▸ Year grid): items as rows and months as columns, for typing the plan or the results of a whole year, with Enter/arrow keys and pasting a block of cells from Excel.
 - Monthly report with one click (Tools tab ▸ Monthly report): pick a month and get an editable, printable report of plan vs actual, budget and income, with a summary in sentences, charts and a blank table for causes and actions.
 - Charts in survey reports no longer cut off the percentage next to a long bar.
 - Faint text (hints, captions, chart axis labels) is easier to read in all five themes.

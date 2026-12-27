@@ -4,6 +4,8 @@ import { insertColumn } from '../core/dateTools';
 import { applyClusters } from '../core/fuzzy';
 import type { Cluster } from '../core/fuzzy';
 import { recordMonth } from '../core/planMonth';
+import { applyGrid } from '../core/planGrid';
+import type { GridEdit } from '../core/planGrid';
 import { addPlanItem } from '../core/planItem';
 import { addCheckin } from '../core/okr';
 import type { DataCf } from '../core/condFormat';
@@ -593,6 +595,15 @@ export function recordResultsAction(planName: string, values: Record<number, num
   const t = getState().tables.find((x) => x.name === planName);
   if (!t) return 0;
   const r = recordMonth(t, values, weights);
+  if (r.changed) mapTable(planName, (tb) => ({ ...tb, rows: r.rows }));
+  return r.changed;
+}
+
+/** Saves the year grid (plan and results of many months) as one change. */
+export function saveYearGridAction(planName: string, edits: GridEdit[]): number {
+  const t = getState().tables.find((x) => x.name === planName);
+  if (!t) return 0;
+  const r = applyGrid(t, edits);
   if (r.changed) mapTable(planName, (tb) => ({ ...tb, rows: r.rows }));
   return r.changed;
 }

@@ -50,6 +50,7 @@ import type { NewFile } from '../core/attachments';
 import { useStore } from '../store/store';
 import { openGuide } from '../components/GuideDialog';
 import { ColumnMenu, FilterBar, FindReplaceDialog, PasteDialog, ReshapeDialog, RecipeDialog, useRecorder, ValidateDialog, VersionsDialog, PlanItemDialog, ResultsDialog, CheckinDialog, TaskProgressDialog, RiskDialog, BudgetEntryDialog, ColorsDialog, ProfileDrawer, dedupeAction } from '../components/DataTools';
+import { YearGridDialog } from '../components/YearGridDialog';
 import { rowMatches } from '../core/dataTools';
 import type { ColFilter } from '../core/dataTools';
 import { useSx } from '../components/sheet/sxText';
@@ -299,6 +300,7 @@ function Datasheet({ table }: { table: Table }) {
   useEffect(() => { setSubOpen(new Set()); }, [table.name]);
   const [piOpen, setPiOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
+  const [ygOpen, setYgOpen] = useState(false);
   const [ckOpen, setCkOpen] = useState(false);
   const [tpOpen, setTpOpen] = useState(false);
   const [rkOpen, setRkOpen] = useState(false);
@@ -497,6 +499,7 @@ function Datasheet({ table }: { table: Table }) {
               {hasTasks && <RibbonBtn icon="check" label={sx('Update progress…', 'به‌روزرسانی پیشرفت…')} data-testid="data-taskprog" onClick={() => setTpOpen(true)} />}
               {hasOkr && <RibbonBtn icon="kpi" label={sx('Check-in…', 'ثبت پیشرفت…')} data-testid="data-checkin" onClick={() => setCkOpen(true)} />}
               {hasPlan && <RibbonBtn icon="chartBar" label={sx('Monthly results…', 'نتایج ماهانه…')} data-testid="data-results" onClick={() => setResOpen(true)} />}
+              {hasPlan && <RibbonBtn icon="table" label={sx('Year grid…', 'جدول سالانه…')} data-testid="data-yeargrid" title={sx('Plan and results of the whole year in one grid; paste from Excel', 'برنامه و عملکرد کل سال در یک جدول؛ چسباندن از اکسل')} onClick={() => setYgOpen(true)} />}
               {hasPlan && <RibbonBtn icon="note" label={sx('Plan item…', 'قلم برنامه…')} data-testid="data-planitem" onClick={() => setPiOpen(true)} />}
             </RibbonGroup>
           )}
@@ -517,6 +520,7 @@ function Datasheet({ table }: { table: Table }) {
         {tpOpen && <TaskProgressDialog tables={allTables} onClose={() => setTpOpen(false)} />}
         {ckOpen && <CheckinDialog tables={allTables} onClose={() => setCkOpen(false)} />}
         {resOpen && <ResultsDialog tables={allTables} onClose={() => setResOpen(false)} />}
+        {ygOpen && <YearGridDialog tables={allTables} onClose={() => setYgOpen(false)} />}
         {piOpen && <PlanItemDialog tables={allTables} onClose={() => setPiOpen(false)} />}
         {vdOpen && <ValidateDialog table={table} onClose={() => setVdOpen(false)} onGoto={(row) => setGoto(row)} />}
         {verOpen && <VersionsDialog tables={allTables} table={table} onClose={() => setVerOpen(false)} />}
