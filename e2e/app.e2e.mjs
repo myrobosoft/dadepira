@@ -1015,7 +1015,7 @@ t('plan money: add budget and cost to an old plan, type a cost, and the monthly 
   await page.locator('[data-testid="data-yeargrid"]').click();
   await page.locator('[data-testid="yg-cost"]').click();
   assert.equal(await page.locator('[data-testid="yg-0-1"]').inputValue(), '1234');
-  await page.locator('[data-testid="yg"]').locator('xpath=ancestor::*[contains(@class,"modal")][1]').getByRole('button', { name: /Cancel|انصراف/ }).click();
+  await page.locator('.modal').filter({ has: page.locator('[data-testid="yg"]') }).getByRole('button', { name: /Cancel|انصراف/ }).click();
   await openTab(page, 'tools');
   await page.locator('[data-testid="monthly-open"]').click();
   await page.locator('[data-testid="monthly-make"]').click();
