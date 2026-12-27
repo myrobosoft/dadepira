@@ -6,7 +6,7 @@ import { addPlanItem } from '../src/core/planItem';
 import { createNodeDriver } from './nodeDriver';
 import type { Cell } from '../src/core/types';
 
-const KEYS = ['qMatrixActual', 'qMatrixPlan', 'status', 'stGreen', 'stYellow', 'stRed', 'stNone', 'actual', 'plan', 'qMonth', 'qItem', 'qTotalMonth', 'qTotalYear', 'qUnit', 'pctMonth', 'pctCum', 'yearPlan', 'doneToDate', 'planToDate', 'pctYear', 'pctTrack', 'simpleMonth', 'weightedMonth', 'simpleCum', 'weightedCum', 'simpleYear', 'weightedYear', 'simpleTrack', 'weightedTrack'];
+const KEYS = ['qMatrixActual', 'qMatrixPlan', 'status', 'stGreen', 'stYellow', 'stRed', 'stNone', 'actual', 'plan', 'qMonth', 'qItem', 'qTotalMonth', 'qTotalYear', 'qUnit', 'qMoney', 'yearBudget', 'budgetToDate', 'costToDate', 'pctBudget', 'pctMonth', 'pctCum', 'yearPlan', 'doneToDate', 'planToDate', 'pctYear', 'pctTrack', 'simpleMonth', 'weightedMonth', 'simpleCum', 'weightedCum', 'simpleYear', 'weightedYear', 'simpleTrack', 'weightedTrack'];
 const tr = Object.fromEntries(KEYS.map((k) => [k, `T_${k}`]));
 const num = (v: Cell) => v as number;
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -16,7 +16,7 @@ test('record weight 0 leaves a record out; 1 equals no weight; 0.5 counts half',
   const q = Object.fromEntries(planQueries(names, tr).map((d) => [d.key, d.sql]));
   const run = (p: typeof plan, k: string) => new Engine(() => createNodeDriver()).run(q[k], [items, p, settings], 1);
   const first = String(items.rows[0][0]);
-  const setW = (f: (r: Cell[]) => number) => ({ ...plan, rows: plan.rows.map((r) => (r[0] === first ? [r[0], r[1], r[2], r[3], r[4], f(r)] : r)) });
+  const setW = (f: (r: Cell[]) => number) => ({ ...plan, rows: plan.rows.map((r) => (r[0] === first ? [...r.slice(0, 5), f(r), ...r.slice(6)] : r)) });
   const itemRow = async (p: typeof plan) => (await run(p, 'qItem')).rows[0];
   const base = await itemRow(setW(() => 1));
   // all weights equal (any value) give the same percentages as weight 1
@@ -43,7 +43,7 @@ test('record weight 0 leaves a record out; 1 equals no weight; 0.5 counts half',
   assert.ok(year.every((v) => typeof v === 'number'));
   // an empty weight cell counts as 1
   const empty = await itemRow(setW(() => 1));
-  const noW = await itemRow({ ...plan, rows: plan.rows.map((r) => (r[0] === first ? [r[0], r[1], r[2], r[3], r[4], null] : r)) });
+  const noW = await itemRow({ ...plan, rows: plan.rows.map((r) => (r[0] === first ? [...r.slice(0, 5), null, ...r.slice(6)] : r)) });
   assert.deepEqual(noW, empty);
 });
 
@@ -51,5 +51,5 @@ test('a new plan item gets weight 1 on its twelve records', () => {
   const { items, plan } = buildPlanTables('en');
   const r = addPlanItem(items, plan, { name: 'New', unit: 'u', weight: 1, target: 120, season: null, whole: true });
   assert.ok('plan' in r);
-  if ('plan' in r) { const mine = r.plan.rows.filter((x) => x[0] === 'New'); assert.equal(mine.length, 12); assert.ok(mine.every((x) => x.length === 6 && x[5] === 1)); }
+  if ('plan' in r) { const mine = r.plan.rows.filter((x) => x[0] === 'New'); assert.equal(mine.length, 12); assert.ok(mine.every((x) => x.length === 8 && x[5] === 1 && x[6] === 0 && x[7] === null)); }
 });
