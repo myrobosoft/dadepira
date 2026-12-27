@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { appInsertRow, updateCell } from '../../store/actions';
+import { appEditRow, appInsertRow, updateCell } from '../../store/actions';
 import { engine } from '../../core/appEngine';
 import { getState } from '../../store/store';
 import { buildAppHtml, buildConfig } from '../../core/appBuilder';
@@ -67,7 +67,7 @@ export function AppFrame({
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.source !== ref.current?.contentWindow) return;
-      const d = e.data as { sql?: string; dd?: string; id?: string; rid?: number; source?: string; values?: string[]; row?: number; col?: string; value?: string };
+      const d = e.data as { sql?: string; dd?: string; id?: string; rid?: number; source?: string; values?: string[] | Record<string, string>; row?: number; col?: string; value?: string; before?: Record<string, string> };
       if (!d || typeof d !== 'object') return;
       const reply = (r: { ok: boolean; error?: string; fields?: string[]; warn?: boolean; columns?: string[]; rows?: unknown[][] }) => ref.current?.contentWindow?.postMessage({ dd: 'result', rid: d.rid, ...r }, '*');
       const app: AppDef = latest.current.app;
@@ -88,6 +88,9 @@ export function AppFrame({
         const ci = data ? data.cols.indexOf(d.col ?? '') : -1;
         if (src?.kind !== 'table' || ci < 0 || typeof d.row !== 'number') return reply({ ok: false, error: 'Only table rows can be changed.' });
         reply({ ok: updateCell(src.ref, d.row, ci, String(d.value ?? '')) });
+      } else if (d.dd === 'edit' && latest.current.live) {
+        if (src?.kind !== 'table' || typeof d.row !== 'number' || !d.values || Array.isArray(d.values)) return reply({ ok: false, error: 'Only table rows can be changed.' });
+        reply(appEditRow(src.ref, d.row, d.values, d.before ?? {}, (d as { force?: boolean }).force === true));
       } else if (d.dd === 'tables' && latest.current.live) {
         reply({ ok: true, columns: ['name'], rows: getState().tables.map((t) => [t.name]) });
       } else if (d.dd === 'query' && latest.current.live) {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { monthName, monthlyMonths } from '../core/monthlyReport';
 import { findPlanTables } from '../core/planItem';
-import { createMonthlyPresentation, createMonthlyReport, createPlanApp, createPlanDashboard } from '../store/actions';
+import { createMonthlyPresentation, createMonthlyReport, createPlanApp, createPlanEntryApp, createPlanDashboard } from '../store/actions';
 import { useStore } from '../store/store';
 import { Modal } from './ui';
 import { useSx } from './sheet/sxText';
@@ -29,6 +29,7 @@ export function MonthlyReportDialog({ onClose }: { onClose: () => void }) {
           {hasPlan && <button className="btn" data-testid="monthly-dash" onClick={() => make(createPlanDashboard(month))}>{s('Dashboard', 'داشبورد')}</button>}
           {hasPlan && <button className="btn" data-testid="monthly-slides" onClick={() => make(createMonthlyPresentation(month))}>{s('Presentation', 'ارائه')}</button>}
           {hasPlan && <button className="btn" data-testid="monthly-app" onClick={() => make(createPlanApp())}>{s('App', 'اپ')}</button>}
+          {hasPlan && <button className="btn" data-testid="monthly-entry" onClick={() => make(createPlanEntryApp(month))}>{s('Result entry form', 'فرم ورود عملکرد')}</button>}
         </div>
         {hasPlan && <p className="hint">{s('The dashboard and the app follow your data as it changes; the report and the slides keep today’s numbers.', 'داشبورد و اپ همراه با داده‌ها به‌روز می‌شوند؛ گزارش و ارائه عددهای امروز را نگه می‌دارند.')}</p>}
       </div>

@@ -26,7 +26,8 @@ import type { ImputeMethod, OutlierAction, OutlierMethod } from '../core/dataPre
 import { surveyDashboard } from '../core/surveyDash';
 import { surveyReportHtml } from '../core/surveyReport';
 import { monthName, monthlyMonths, monthlyReportHtml } from '../core/monthlyReport';
-import { monthlyDeck, planApp, planDashboard } from '../core/planViews';
+import { monthlyDeck, planApp, planDashboard, planEntryApp } from '../core/planViews';
+import { editRow } from '../core/rowEdit';
 import { buildResultTables, resultLabels, sameTable } from '../core/surveyIo';
 import { uid, uniqueName } from '../core/ids';
 import { coerce } from '../core/typeDetect';
@@ -1312,6 +1313,34 @@ export function appInsertRow(table: string, values: string[], force = false): { 
   mapTable(table, (tb) => ({ ...tb, rows: [...tb.rows, final] }));
   void afterRecordAdded(table, final);
   return { ok: true };
+}
+
+/** Several cells of one row typed in a live app, as one undo step. */
+export function appEditRow(table: string, row: number, values: Record<string, string>, before: Record<string, string>, force = false): { ok: true } | { ok: false; error: string; fields?: string[]; warn?: boolean } {
+  const st = getState();
+  const r = editRow(st.tables, st.relations, table, row, values, before, st.lang === 'fa', force);
+  if (!r.ok) return r;
+  if (r.changed) mapTable(table, (tb) => ({ ...tb, rows: tb.rows.map((x, i) => (i === row ? r.row : x)) }));
+  return { ok: true };
+}
+
+/** An app that should open running rather than in the designer. */
+let runNext = '';
+export function takeRunApp(id: string): boolean {
+  if (runNext !== id) return false;
+  runNext = '';
+  return true;
+}
+
+/** A live app over the plan table itself, to type the results of a month. */
+export function createPlanEntryApp(month: number): boolean {
+  const st = getState();
+  const made = planEntryApp(st.tables, month, st.lang, st.projectName);
+  if (!made) return false;
+  const app = { ...made, name: uniqueName(made.name, st.apps.map((a) => a.name)) };
+  runNext = app.id;
+  setState((s) => ({ apps: [...s.apps, app], activeAppId: app.id, view: 'apps' }));
+  return true;
 }
 
 export function updateApp(id: string, patch: Partial<Omit<AppDef, 'id'>>): void {

@@ -124,6 +124,35 @@ export function planApp(tables: Table[], lang: 'fa' | 'en', title: string): { qu
   return { queries: [src], app };
 }
 
+/**
+ * A live app over the plan table itself: the chosen month is filtered in and a click on a row opens a small form
+ * for the results. It runs inside DadePira, so what is typed goes straight into the table.
+ */
+export function planEntryApp(tables: Table[], month: number, lang: 'fa' | 'en', title: string): AppDef | null {
+  const plan = findPlanTables(tables).plan[0];
+  if (!plan) return null;
+  const w = words(lang);
+  const [item, , period, forecast, actual] = plan.columns.map((c) => c.name);
+  const money = hasMoney(plan) ? [plan.columns[6].name, plan.columns[7].name] : [];
+  const label = String(plan.rows.find((r) => r[1] === month)?.[2] ?? '');
+  const name = w.s('Enter results', 'ورود عملکرد');
+  const app = emptyApp(uid('app'), name, lang, 'live', { id: 's1', kind: 'table', ref: plan.name, name: plan.name });
+  const mk = (type: Block['type'], p: Block['p']) => { const b = newBlock(type, 's1', lang); b.p = { ...b.p, ...p }; return b; };
+  const cols = [item, period, forecast, actual, ...money];
+  app.page = {
+    header: [mk('heading', { text: `${title} — ${name}`, level: 'h1' })],
+    body: [
+      mk('filter', { col: period, label: period, start: 'value', startValue: label }),
+      mk('filter', { col: item, label: item }),
+      mk('text', { text: w.s('Press a row, type the result and save.', 'روی هر ردیف بزنید، عملکرد را بنویسید و ذخیره کنید.') }),
+      mk('records', { layout: 'table', cols: [item, forecast, actual, ...money], detailCols: cols, editCols: money.length ? [actual, money[1]] : [actual], pageSize: 100, detail: 'fields', titleCol: item }),
+    ],
+    footer: [mk('text', { text: w.s('Made with DadePira', 'ساخته‌شده با داده‌پیرا'), align: 'center', size: 's' })],
+    style: { ...defaultStyle(), printBtn: false },
+  };
+  return app;
+}
+
 const ROWS_PER_SLIDE = 8;
 
 /** Slides of one month: title, summary, the two tables, a chart and causes with actions. */

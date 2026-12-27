@@ -247,6 +247,7 @@ return a value / rows / text to show it under the button`}</pre>
           {number('pageSize', s('Rows per page', 'ردیف در هر صفحه'), 5, 100)}
           <label className="check"><input type="checkbox" checked={p.canExport === true} onChange={(e) => onPatch({ canExport: e.target.checked })} /><span>{s('Show a CSV export button', 'دکمهٔ خروجی CSV')}</span></label>
           {linkSection()}
+          {app.mode === 'live' && str('detail') === 'fields' && app.sources.find((x) => x.id === src)?.kind === 'table' && colChips('editCols', s('Columns that can be edited', 'ستون‌های قابل ویرایش'), s('A click on a row opens a form to change these.', 'با کلیک روی ردیف، فرمی برای تغییر این‌ها باز می‌شود.'))}
           {app.mode === 'live' && <label className="check"><input type="checkbox" checked={p.canDelete === true} onChange={(e) => onPatch({ canDelete: e.target.checked })} /><span>{s('Allow deleting rows (tables only)', 'اجازهٔ حذف ردیف (فقط جدول)')}</span></label>}
         </>
       )}

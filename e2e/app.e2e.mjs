@@ -1061,3 +1061,22 @@ for (const [button, ready] of [
     assert.deepEqual(errors, []);
   });
 }
+
+t('result entry app: press a row, type the actual, save, and it is in the table', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'tools');
+  await page.locator('[data-testid="monthly-open"]').click();
+  await page.locator('[data-testid="monthly-entry"]').click();
+  const frame = page.frameLocator('[data-testid="app-frame"]');
+  const row = frame.locator('tbody tr').first();
+  await row.click();
+  const input = frame.locator('.dlg input.in').first();
+  await input.fill('abc');
+  await frame.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
+  await frame.locator('.dlg .msg.err').waitFor();
+  await input.fill('۱٬۲۳۴');
+  await frame.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
+  await frame.locator('.dlg').waitFor({ state: 'detached' });
+  await frame.locator('tbody tr').first().getByText(/1,234|۱٬۲۳۴|1234/).waitFor();
+});

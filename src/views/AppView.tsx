@@ -15,7 +15,7 @@ import { dashboardBlocks, presentationBlocks } from '../core/appFromProject';
 import { downloadText, safeFileName } from '../core/exporters';
 import { allThemes } from '../core/deckThemes';
 import type { AppDef, AppMode, AppPage, AppPageStyle, AppSource, BlockProps, BlockType } from '../core/types';
-import { askConfirm, deleteApp, setActiveApp, toast, updateApp } from '../store/actions';
+import { askConfirm, deleteApp, setActiveApp, takeRunApp, toast, updateApp } from '../store/actions';
 import { useStore } from '../store/store';
 import { pickableTables } from '../core/surveyIo';
 import { useT } from '../i18n';
@@ -58,6 +58,7 @@ export function AppView() {
   const [dlg, setDlg] = useState<AppMode | null>(null);
 
   const create = (mode: AppMode) => setDlg(mode);
+  useEffect(() => { if (app && takeRunApp(app.id)) { setRun(true); setSel(''); } }, [app?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const created = () => { setDlg(null); setSel(''); setRun(false); setTab('blocks'); };
   const dialog = dlg ? <NewAppDialog initialMode={dlg} onClose={() => setDlg(null)} onCreated={created} /> : null;
 

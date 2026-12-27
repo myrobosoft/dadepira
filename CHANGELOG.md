@@ -2,6 +2,8 @@
 
 
 ## Unreleased
+- Live apps can edit rows: choose the columns in the records block, press a row, change and save. All fields are checked together, as one undo step.
+- Monthly report window: "Result entry form" makes a live app over the plan table, opened on the chosen month.
 
 - From Tools ▸ Monthly report: besides the report, make a live dashboard (month filter, forecast beside actual, percent achieved), a set of slides for the month, or an app that shows forecast and actual month by month.
 - App filters can start on the newest value.

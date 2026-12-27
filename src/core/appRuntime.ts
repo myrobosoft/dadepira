@@ -122,7 +122,7 @@ h1,h2,h3,h4{font-family:var(--hfont,var(--font))}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text2)}
 .fld input[type=checkbox]{width:20px;height:20px}
 .k-form .act{grid-column:1/-1;display:flex;gap:12px;align-items:center}
-.msg{font-size:13px}.msg.ok{color:#0f9d68}.msg.err{color:#dc2626}.msg.warn{color:#b45309}
+.dlg .in{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:calc(var(--r) - 3px);padding:8px 10px;width:100%;min-width:0;font:inherit}.dlg input[type=checkbox].in{width:20px;height:20px}.dlg .msg{display:block;margin-top:10px}.msg{font-size:13px}.msg.ok{color:#0f9d68}.msg.err{color:#dc2626}.msg.warn{color:#b45309}
 .k-form .frm .stp{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.stepno{font-size:12px;color:var(--text2);margin-inline-end:auto}
 .fld small.hint{font-size:12px;color:var(--text2);opacity:.85}.fld.bad>input,.fld.bad>select,.fld.bad .dd-sel>button{border-color:#dc2626}
 .k-records .cnt{display:flex;align-items:center;gap:10px}
@@ -198,7 +198,7 @@ dd .pic,.formdoc .pic{height:auto;max-height:220px;max-width:100%}
 .edit .blk.k-records .item,.edit .blk.k-records tr{pointer-events:none}
 @media (max-width:640px){.k-columns .grid:not(.keep){grid-template-columns:1fr!important}.dlg dl{grid-template-columns:1fr}.k-stats .v{font-size:23px}}
 .dd-sel{position:relative;display:inline-block;max-width:100%}.dd-sel>select{display:none}
-.dd-sel>button{font:inherit;color:var(--text);border:1px solid var(--border);background:var(--surface);border-radius:calc(var(--r) - 3px);padding:8px 28px 8px 10px;min-width:90px;max-width:100%;text-align:start;cursor:pointer;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-sel>button{font:inherit;color:var(--text);border:1px solid var(--border);background:var(--surface);border-radius:calc(var(--r) - 3px);padding:8px 10px;padding-inline-end:28px;min-width:90px;max-width:100%;text-align:start;cursor:pointer;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-sel>button::after{content:"\25BE";position:absolute;inset-inline-end:9px;top:50%;transform:translateY(-50%);color:var(--text3)}
 .dd-pop{position:fixed;z-index:9999;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:calc(var(--r) - 2px);box-shadow:0 10px 30px rgba(0,0,0,.3);max-height:260px;overflow:auto;padding:4px}
 .dd-pop div{padding:7px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}.dd-pop div:hover,.dd-pop div.on{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
@@ -232,7 +232,7 @@ var FA=C.lang==='fa',EDIT=!!C.edit,LIVE=!!C.live,SEL='',st={},subs={},rid=0,wait
 var IMG=/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i;
 var IDLIKE=/(^|[^a-z])(id|code|no)([^a-z]|$)|شناسه|کد|شماره/i;
 var FMT=null;try{FMT=new Intl.NumberFormat(FA?'fa-IR':'en',{maximumFractionDigits:2})}catch(e){}
-var T={all:FA?'همه':'All',of:FA?'از':'of',rec:FA?'رکورد':'records',none:FA?'موردی پیدا نشد':'Nothing found',prev:FA?'قبلی':'Previous',next:FA?'بعدی':'Next',close:FA?'بستن':'Close',del:FA?'حذف':'Delete',sure:FA?'مطمئنید؟ دوباره بزنید':'Sure? Click again',nodata:FA?'منبع داده انتخاب نشده':'No data source selected',liveonly:FA?'فرم ثبت داده فقط در اپ «زنده» کار می‌کند.':'Entry forms work in live apps only.',nohost:FA?'این اپ باید داخل داده‌پیرا اجرا شود.':'This app must run inside DadePira.',step:FA?'مرحلهٔ':'Step',warn:FA?'هشدار: ':'Warning: ',again:FA?'اگر مطمئنید، دوباره «ذخیره» را بزنید.':'If you are sure, press Save again.',req:FA?'پر کردن این فیلدها لازم است: ':'Required: ',pickfirst:FA?'ابتدا یک رکورد را در لیست مرتبط انتخاب کنید':'Select a record in the linked list first',csv:'CSV',move:FA?'انتقال':'Move',other:FA?'سایر':'Other',empty:FA?'(خالی)':'(empty)'};
+var T={all:FA?'همه':'All',of:FA?'از':'of',rec:FA?'رکورد':'records',none:FA?'موردی پیدا نشد':'Nothing found',prev:FA?'قبلی':'Previous',next:FA?'بعدی':'Next',close:FA?'بستن':'Close',del:FA?'حذف':'Delete',save:FA?'ذخیره':'Save',sure:FA?'مطمئنید؟ دوباره بزنید':'Sure? Click again',nodata:FA?'منبع داده انتخاب نشده':'No data source selected',liveonly:FA?'فرم ثبت داده فقط در اپ «زنده» کار می‌کند.':'Entry forms work in live apps only.',nohost:FA?'این اپ باید داخل داده‌پیرا اجرا شود.':'This app must run inside DadePira.',step:FA?'مرحلهٔ':'Step',warn:FA?'هشدار: ':'Warning: ',again:FA?'اگر مطمئنید، دوباره «ذخیره» را بزنید.':'If you are sure, press Save again.',req:FA?'پر کردن این فیلدها لازم است: ':'Required: ',pickfirst:FA?'ابتدا یک رکورد را در لیست مرتبط انتخاب کنید':'Select a record in the linked list first',csv:'CSV',move:FA?'انتقال':'Move',other:FA?'سایر':'Other',empty:FA?'(خالی)':'(empty)'};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function S(id){return C.sources[id]||null}
 function ss(id){return st[id]||(st[id]={q:'',qc:[],f:{},pg:1,sc:'',sd:'asc'})}
@@ -366,7 +366,7 @@ R.filter=function(b){var s=S(b.p.source),i=s?ci(s,b.p.col):-1;if(i<0)return el('
  var w=el('div','k-filter-in',''),l=el('label','',b.p.label||b.p.col),sel=el('select');w.className='';w.style.display='flex';w.style.gap='8px';w.style.alignItems='center';w.style.flexWrap='wrap';
  var o=el('option','',T.all);o.value='';sel.appendChild(o);
  vals.slice(0,500).forEach(function(v){var o=el('option','',labelOf(s,i,v));o.value=v;sel.appendChild(o)});
- if(b.p.start==='last'&&q.f[b.p.col]===undefined&&vals.length&&!EDIT)q.f[b.p.col]=vals[Math.min(vals.length,500)-1];
+ if(q.f[b.p.col]===undefined&&vals.length&&!EDIT){if(b.p.start==='last')q.f[b.p.col]=vals[Math.min(vals.length,500)-1];else if(b.p.start==='value'&&vals.indexOf(String(b.p.startValue))>=0)q.f[b.p.col]=String(b.p.startValue)}
  sel.value=q.f[b.p.col]||'';sub(b.p.source,function(){},w);sel.addEventListener('change',function(){q.f[b.p.col]=sel.value;q.pg=1;emit(b.p.source)});
  w.appendChild(l);w.appendChild(sel);return w};
 function agg(vals,op){var nums=[];vals.forEach(function(v){if(isNum(v))nums.push(v)});if(!nums.length)return null;
@@ -505,11 +505,24 @@ function modal(title,body,bar){var ov=el('div','ov'),d=el('div','dlg');d.setAttr
  function off(){document.removeEventListener('keydown',kd);if(ov.parentNode)ov.parentNode.removeChild(ov)}
  function kd(e){if(e.key==='Escape')off()}
  cl.addEventListener('click',off);ov.addEventListener('click',function(e){if(e.target===ov)off()});document.addEventListener('keydown',kd);document.body.appendChild(ov);cl.focus();return off}
+/* One input of the edit dialog; images are left to the table itself. */
+function editor(s,i,v,col){var ty=(s.types&&s.types[i])||'text';if(ty==='image')return null;var was=v===null||v===undefined?'':String(v),inp,get=function(){return inp.value};
+ if(s.look&&s.look[col]){inp=el('select');var o0=el('option','','—');o0.value='';inp.appendChild(o0);s.look[col].forEach(function(p){var o=el('option','',p[1]);o.value=p[0];inp.appendChild(o)});inp.value=was}
+ else if(ty==='boolean'){inp=el('input');inp.type='checkbox';var on=v===true||v===1||was==='1'||was==='true',first=on;inp.checked=on;get=function(){return inp.checked===first?was:(inp.checked?'1':'0')}}
+ else{inp=el('input');inp.type='text';if(ty==='integer'||ty==='real'){inp.inputMode='decimal';inp.dir='ltr'}inp.value=was}
+ inp.className='in';inp.setAttribute('aria-label',col);return{col:col,inp:inp,was:was,get:get}}
 function detail(b,s,r){if(EDIT)return;var body,title=null;
+ var editable=(LIVE&&b.p.editCols)||[],fields=[],msg=el('div','msg'),save=null;
  var ti=ci(s,b.p.titleCol);if(ti<0)ti=0;title=fmt(s.rows[r][ti],s,ti);
  if(b.p.detail==='form'&&C.det&&C.det[b.id]&&C.det[b.id][r]!==undefined){body=el('div','formdoc');body.innerHTML=C.det[b.id][r];title=null}
- else{body=el('dl');var cols=(b.p.detailCols&&b.p.detailCols.length)?b.p.detailCols:s.cols;cols.forEach(function(c){var i=ci(s,c);if(i<0)return;body.appendChild(el('dt','',c));var dd2=el('dd');dd2.appendChild(vnode(s,i,s.rows[r][i]));body.appendChild(dd2)})}
- modal(title,body,function(br){if(LIVE&&b.p.canDelete){var d=el('button','btn danger',T.del),armed=false;d.type='button';d.addEventListener('click',function(){if(!armed){armed=true;d.textContent=T.sure;d.classList.add('sure');return}d.disabled=true;host({dd:'delete',source:b.p.source,row:r}).then(function(){var ov=document.querySelector('.ov');if(ov&&ov.parentNode)ov.parentNode.removeChild(ov)})});br.appendChild(d)}})}
+ else{body=el('dl');var cols=(b.p.detailCols&&b.p.detailCols.length)?b.p.detailCols:s.cols;cols.forEach(function(c){var i=ci(s,c);if(i<0)return;body.appendChild(el('dt','',c));var dd2=el('dd');var x=editable.indexOf(c)>=0?editor(s,i,s.rows[r][i],c):null;if(x){fields.push(x);dd2.appendChild(x.inp)}else dd2.appendChild(vnode(s,i,s.rows[r][i]));body.appendChild(dd2)})}
+ var holder=body;if(editable.length){holder=el('div');holder.appendChild(body);holder.appendChild(msg)}
+ var off=modal(title,holder,function(br){if(fields.length){save=el('button','btn',T.save);save.type='button';var force=false;
+   fields.forEach(function(f){f.inp.addEventListener('input',function(){force=false;msg.textContent=''});f.inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();save.click()}})});
+   save.addEventListener('click',function(){var values={},before={};fields.forEach(function(f){values[f.col]=f.get();before[f.col]=f.was});save.disabled=true;
+    host({dd:'edit',source:b.p.source,row:r,values:values,before:before,force:force}).then(function(res){save.disabled=false;if(res.ok){off();return}force=!!res.warn;msg.className=res.warn?'msg warn':'msg err';msg.textContent=res.warn?T.warn+res.error+' '+T.again:(res.error||'Error')})});br.appendChild(save)}
+  if(LIVE&&b.p.canDelete){var d=el('button','btn danger',T.del),armed=false;d.type='button';d.addEventListener('click',function(){if(!armed){armed=true;d.textContent=T.sure;d.classList.add('sure');return}d.disabled=true;host({dd:'delete',source:b.p.source,row:r}).then(function(){var ov=document.querySelector('.ov');if(ov&&ov.parentNode)ov.parentNode.removeChild(ov)})});br.appendChild(d)}});
+ if(fields.length){fields[0].inp.focus();if(fields[0].inp.select)fields[0].inp.select()}}
 function csvOf(s,rows,cols){var q=function(v){v=v===null||v===undefined?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};var out=[cols.map(q).join(',')];rows.forEach(function(r){out.push(cols.map(function(c){var i=ci(s,c);return q(i<0?'':fmt(s.rows[r][i],s,i))}).join(','))});return '\ufeff'+out.join('\r\n')}
 function badge(txt){var h=0;for(var i=0;i<txt.length;i++)h=(h*31+txt.charCodeAt(i))%360;var e=el('span','badge',txt);e.style.background='hsl('+h+' 70% 45% / .16)';e.style.color='hsl('+h+' 60% 32%)';return e}
 R.records=function(b){var s=S(b.p.source);if(!s)return el('div','note',T.nodata);var q=ss(b.p.source),box=el('div'),sortC=b.p.sortCol||'',sortD=b.p.sortDir==='desc'?'desc':'asc',bc=b.p.badgeCols||[];
