@@ -1,11 +1,14 @@
 // The year grid of a plan-vs-actual table: items as rows, months as columns, for typing or pasting a whole year at once.
 import { parseResult } from './planMonth';
+import { hasMoney } from './planMoney';
 import type { Cell, Table } from './types';
 
 export interface GridMonth { no: number; label: string }
-export interface GridCell { /** rows of the plan table behind this cell; more than one = read only */ rows: number[]; plan: number | null; actual: number | null }
+export interface GridCell { /** rows of the plan table behind this cell; more than one = read only */ rows: number[]; plan: number | null; actual: number | null; budget: number | null; cost: number | null }
 export interface Grid { items: string[]; months: GridMonth[]; cell: (item: string, month: number) => GridCell }
-export interface GridEdit { item: string; month: number; field: 'plan' | 'actual'; value: number | null }
+export type GridField = 'plan' | 'actual' | 'budget' | 'cost';
+const COLUMN: Record<GridField, number> = { plan: 3, actual: 4, budget: 6, cost: 7 };
+export interface GridEdit { item: string; month: number; field: GridField; value: number | null }
 
 const key = (item: string, month: number) => `${month}\u0000${item}`;
 
@@ -35,8 +38,10 @@ export function buildGrid(plan: Table, extraItems: string[] = []): Grid {
     const v = rows.map((i) => plan.rows[i][col]).filter((x): x is number => typeof x === 'number');
     return v.length ? v.reduce((a, b) => a + b, 0) : null;
   };
-  return { items, months, cell: (item, month) => { const rows = cells.get(key(item, month)) ?? []; return { rows, plan: sum(rows, 3), actual: sum(rows, 4) }; } };
+  return { items, months, cell: (item, month) => { const rows = cells.get(key(item, month)) ?? []; return { rows, plan: sum(rows, 3), actual: sum(rows, 4), budget: sum(rows, 6), cost: sum(rows, 7) }; } };
 }
+
+export const parseAmount = parseResult;
 
 /** Writes the typed values into the plan table; a month without a row gets one as soon as it has a value. */
 export function applyGrid(plan: Table, edits: GridEdit[]): { rows: Cell[][]; changed: number } {
@@ -45,7 +50,8 @@ export function applyGrid(plan: Table, edits: GridEdit[]): { rows: Cell[][]; cha
   const added = new Map<string, Cell[]>();
   let changed = 0;
   for (const e of edits) {
-    const col = e.field === 'plan' ? 3 : 4;
+    const col = COLUMN[e.field];
+    if (col >= plan.columns.length) continue;
     const k = key(e.item, e.month);
     const at = cells.get(k) ?? [];
     if (at.length > 1) continue;
@@ -58,7 +64,7 @@ export function applyGrid(plan: Table, edits: GridEdit[]): { rows: Cell[][]; cha
       if (e.value === null) continue;
       let row = added.get(k);
       if (!row) {
-        row = [e.item, e.month, labelOfMonth(labels, e.month), null, null, ...(plan.columns.length === 6 ? [1] : [])];
+        row = [e.item, e.month, labelOfMonth(labels, e.month), null, null, ...(plan.columns.length >= 6 ? [1] : []), ...(hasMoney(plan) ? [null, null] : [])];
         added.set(k, row);
       }
       row[col] = e.value;
@@ -66,12 +72,6 @@ export function applyGrid(plan: Table, edits: GridEdit[]): { rows: Cell[][]; cha
     changed++;
   }
   return { rows: [...rows, ...added.values()], changed };
-}
-
-/** Like parseResult, but also reads grouped thousands ("1,500", "۱٬۵۰۰") as copied from a spreadsheet. */
-export function parseAmount(text: string): number | null | 'bad' {
-  const t = text.trim().replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  return parseResult(/^\d{1,3}([,٬]\d{3})+([.٫]\d+)?$/.test(t) ? t.replace(/[,٬]/g, '') : t);
 }
 
 /** A copied range of cells (tabs and new lines); null for a single value. */

@@ -1001,3 +1001,23 @@ t('year grid: paste a block of results, save, and the plan table has them', asyn
   assert.equal(await page.locator('[data-testid="yg-0-11"]').inputValue(), '1500');
   assert.equal(await page.locator('[data-testid="yg-0-12"]').inputValue(), '7');
 });
+
+t('plan money: add budget and cost to an old plan, type a cost, and the monthly report shows both', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-yeargrid"]').click();
+  await page.locator('[data-testid="yg-addmoney"]').click();
+  await page.locator('[data-testid="yg-cost"]').click();
+  await page.locator('[data-testid="yg-0-1"]').fill('1,234');
+  await page.locator('[data-testid="yg-save"]').click();
+  await page.locator('[data-testid="yg"]').waitFor({ state: 'detached' });
+  await page.locator('[data-testid="data-yeargrid"]').click();
+  await page.locator('[data-testid="yg-cost"]').click();
+  assert.equal(await page.locator('[data-testid="yg-0-1"]').inputValue(), '1234');
+  await page.locator('[data-testid="yg"]').locator('xpath=ancestor::*[contains(@class,"modal")][1]').getByRole('button', { name: /Cancel|انصراف/ }).click();
+  await openTab(page, 'tools');
+  await page.locator('[data-testid="monthly-open"]').click();
+  await page.locator('[data-testid="monthly-make"]').click();
+  await page.waitForFunction(() => /Budget and cost|بودجه و هزینه/.test(document.querySelector('.wd-edwrap [contenteditable]')?.textContent ?? ''));
+});

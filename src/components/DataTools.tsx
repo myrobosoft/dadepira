@@ -16,6 +16,7 @@ import { findProjectTables, openTasks } from '../core/projectTasks';
 import { findRiskTables, riskRows, statusOptions } from '../core/riskRegister';
 import { currentState, findOkrTables, nextLabel, parseValue } from '../core/okr';
 import { hasRecordWeight, monthRows, monthsOf, parseResult, parseWeight, suggestMonth } from '../core/planMonth';
+import { hasMoney } from '../core/planMoney';
 import { findPlanTables } from '../core/planItem';
 import { DATE_PARTS, dateColumn, dateDiffColumn } from '../core/dateTools';
 import type { DatePart } from '../core/dateTools';
@@ -730,6 +731,8 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
   const unitOf = useMemo(() => { const m = new Map<string, string>(); for (const t of f.items) for (const r of t.rows) m.set(String(r[0]), String(r[1] ?? '')); return m; }, [f.items]);
   const [text, setText] = useState<Record<number, string>>({});
   const [wtext, setWtext] = useState<Record<number, string>>({});
+  const [ctext, setCtext] = useState<Record<number, string>>({});
+  const money = !!plan && hasMoney(plan);
   const hasW = plan ? hasRecordWeight(plan) : false;
   const shown = (i: number, cur: unknown) => (i in text ? text[i] : cur === null || cur === undefined ? '' : String(cur));
   const setting = f.settings[0];
@@ -737,7 +740,13 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
   const save = () => {
     const values: Record<number, number | null> = {};
     const weights: Record<number, number> = {};
+    const costs: Record<number, number | null> = {};
     for (const r of rows) {
+      if (money && r.rowIndex in ctext) {
+        const c = parseResult(ctext[r.rowIndex]);
+        if (c === 'bad') { toast('error', `${r.item}: ${s('enter a number (0 or more) or leave it empty.', 'عدد (۰ یا بیشتر) وارد کنید یا خالی بگذارید.')}`); return; }
+        costs[r.rowIndex] = c;
+      }
       if (r.rowIndex in text) {
         const v = parseResult(text[r.rowIndex]);
         if (v === 'bad') { toast('error', `${r.item}: ${s('enter a number (0 or more) or leave it empty.', 'عدد (۰ یا بیشتر) وارد کنید یا خالی بگذارید.')}`); return; }
@@ -749,7 +758,7 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
         if (w !== null) weights[r.rowIndex] = w;
       }
     }
-    const n = recordResultsAction(pl, values, weights);
+    const n = recordResultsAction(pl, values, weights, costs);
     toast(n ? 'success' : 'info', n ? `${fmt(n)} ${s('results saved', 'نتیجه ذخیره شد')}` : s('Nothing changed.', 'تغییری نبود.'));
     if (n) onClose();
   };
@@ -762,8 +771,8 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
     <Modal title={s('Enter monthly results', 'ثبت نتایج ماهانه')} onClose={onClose} footer={<><button className="btn" onClick={onClose}>{s('Cancel', 'انصراف')}</button><button className="btn primary" data-testid="rs-save" onClick={save}>{s('Save results', 'ذخیرهٔ نتایج')}</button></>}>
       <div className="sx-fc-body col" style={{ gap: 8 }}>
         <div className="row" style={{ gap: 8 }}>
-          {f.plan.length > 1 && <select className="select" aria-label={s('Plan table', 'جدول برنامه')} value={pl} onChange={(e) => { setPl(e.target.value); setText({}); setWtext({}); }}>{f.plan.map((t) => <option key={t.name}>{t.name}</option>)}</select>}
-          <select className="select" data-testid="res-month" aria-label={s('Month', 'ماه')} value={month} onChange={(e) => { setMonth(Number(e.target.value)); setText({}); setWtext({}); }}>{months.map((m) => <option key={m.no} value={m.no}>{m.label}</option>)}</select>
+          {f.plan.length > 1 && <select className="select" aria-label={s('Plan table', 'جدول برنامه')} value={pl} onChange={(e) => { setPl(e.target.value); setText({}); setWtext({}); setCtext({}); }}>{f.plan.map((t) => <option key={t.name}>{t.name}</option>)}</select>}
+          <select className="select" data-testid="res-month" aria-label={s('Month', 'ماه')} value={month} onChange={(e) => { setMonth(Number(e.target.value)); setText({}); setWtext({}); setCtext({}); }}>{months.map((m) => <option key={m.no} value={m.no}>{m.label}</option>)}</select>
         </div>
         <div className="col" style={{ gap: 6 }}>
           {rows.map((r) => (
@@ -771,6 +780,7 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
               <span style={{ flex: 1 }} dir="auto">{r.item}{unitOf.get(r.item) ? <span className="hint"> ({unitOf.get(r.item)})</span> : null}</span>
               <span className="hint" style={{ minWidth: 90 }}>{s('Plan', 'برنامه')}: {r.plan === null ? '—' : fmt(r.plan)}</span>
               <input className="input" inputMode="decimal" dir="ltr" style={{ width: 110 }} data-testid={`res-in-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual', 'عملکرد')}`} value={shown(r.rowIndex, r.actual)} onChange={(e) => setText((t) => ({ ...t, [r.rowIndex]: e.target.value }))} />
+              {money && <input className="input" inputMode="decimal" dir="ltr" style={{ width: 110 }} data-testid={`res-c-${r.rowIndex}`} aria-label={`${r.item} — ${s('Cost', 'هزینه')}`} placeholder={s('Cost', 'هزینه')} value={r.rowIndex in ctext ? ctext[r.rowIndex] : r.cost === null ? '' : String(r.cost)} onChange={(e) => setCtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} />}
               {hasW && <input className="input" inputMode="decimal" dir="ltr" style={{ width: 70 }} data-testid={`res-w-${r.rowIndex}`} aria-label={`${r.item} — ${plan?.columns[5]?.name ?? s('Weight', 'وزن')}`} placeholder={String(r.weight)} value={r.rowIndex in wtext ? wtext[r.rowIndex] : ''} onChange={(e) => setWtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} />}
             </label>
           ))}

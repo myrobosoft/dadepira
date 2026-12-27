@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import { findPlanTables } from '../core/planItem';
 import { buildGrid, parseAmount, parseBlock } from '../core/planGrid';
-import type { GridEdit } from '../core/planGrid';
+import type { GridEdit, GridField as Field } from '../core/planGrid';
+import { hasMoney } from '../core/planMoney';
 import { monthName } from '../core/monthlyReport';
-import { askConfirm, saveYearGridAction, toast } from '../store/actions';
+import { addPlanMoneyAction, askConfirm, saveYearGridAction, toast } from '../store/actions';
 import type { Table } from '../core/types';
 import { useFmt } from '../i18n';
 import { Modal } from './ui';
 import { useSx } from './sheet/sxText';
 
-type Field = 'plan' | 'actual';
 const id = (field: Field, row: number, month: number) => `${field}:${row}:${month}`;
 
 /** A whole year at once: items are rows, months are columns. Type, move with Enter and arrows, or paste from a spreadsheet. */
@@ -26,6 +26,18 @@ export function YearGridDialog({ tables, onClose }: { tables: Table[]; onClose: 
   const [field, setField] = useState<Field>('actual');
   const [text, setText] = useState<Record<string, string>>({});
   const dirty = Object.keys(text).length > 0;
+  const money = !!plan && hasMoney(plan);
+  const unitOf = useMemo(() => new Map(f.items.flatMap((t) => t.rows.map((r) => [String(r[0]), String(r[1] ?? '')] as const))), [f]);
+  const FIELDS: [Field, string][] = [['plan', s('Plan', 'برنامه')], ['actual', s('Actual', 'عملکرد')], ...(money ? [['budget', s('Budget', 'بودجه')], ['cost', s('Cost', 'هزینه')]] as [Field, string][] : [])];
+  const HINT: Record<Field, string> = {
+    plan: s('You are entering the planned quantity, in each item’s own unit.', 'در حال وارد کردن مقدار برنامه هستید، هر قلم با واحد خودش.'),
+    actual: s('You are entering the quantity done. Empty = not reported yet, 0 = reported as zero. The small grey number is the plan.', 'در حال وارد کردن مقدار انجام‌شده هستید. خالی = هنوز ثبت نشده، ۰ = صفر ثبت شده. عدد خاکستری کوچک، برنامه است.'),
+    budget: s('You are entering the monthly budget (money). 0 = no budget.', 'در حال وارد کردن بودجهٔ هر ماه (مبلغ) هستید. ۰ = بدون بودجه.'),
+    cost: s('You are entering the money spent. Empty = not reported yet. The small grey number is the budget.', 'در حال وارد کردن مبلغ هزینه‌شده هستید. خالی = هنوز ثبت نشده. عدد خاکستری کوچک، بودجه است.'),
+  };
+  // the small grey number under a cell: what the typed value is measured against
+  const reference: Partial<Record<Field, 'plan' | 'budget'>> = { actual: 'plan', cost: 'budget' };
+  const totals: [Field, string][] = field === 'budget' || field === 'cost' ? [['budget', s('Year budget', 'بودجهٔ سال')], ['cost', s('Total cost', 'جمع هزینه')]] : [['plan', s('Year plan', 'برنامهٔ سال')], ['actual', s('Total actual', 'جمع عملکرد')]];
 
   const close = () => {
     if (!dirty) return onClose();
@@ -97,19 +109,17 @@ export function YearGridDialog({ tables, onClose }: { tables: Table[]; onClose: 
       <div className="col" style={{ gap: 8 }} data-testid="yg">
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {f.plan.length > 1 && <select className="select" aria-label={s('Plan table', 'جدول برنامه')} value={pl} onChange={(e) => { const next = e.target.value; const go = () => { setPl(next); setText({}); }; if (dirty) askConfirm({ title: s('Change the table?', 'جدول عوض شود؟'), message: s('What you typed and did not save will be lost.', 'چیزهایی که نوشته و ذخیره نکرده‌اید از بین می‌رود.'), confirmLabel: s('Change', 'عوض شود'), danger: true, onConfirm: go }); else go(); }}>{f.plan.map((t) => <option key={t.name}>{t.name}</option>)}</select>}
-          <button className={`btn ${field === 'plan' ? 'primary' : ''}`} aria-pressed={field === 'plan'} data-testid="yg-plan" onClick={() => setField('plan')}>{s('Plan', 'برنامه')}</button>
-          <button className={`btn ${field === 'actual' ? 'primary' : ''}`} aria-pressed={field === 'actual'} data-testid="yg-actual" onClick={() => setField('actual')}>{s('Actual', 'عملکرد')}</button>
+          {FIELDS.map(([k, label]) => <button key={k} className={`btn ${field === k ? 'primary' : ''}`} aria-pressed={field === k} data-testid={`yg-${k}`} onClick={() => setField(k)}>{label}</button>)}
+          {!money && <button className="btn" data-testid="yg-addmoney" onClick={() => addPlanMoneyAction(pl)}>{s('Add budget and cost', 'افزودن بودجه و هزینه')}</button>}
         </div>
-        <p className="hint">{field === 'actual'
-          ? s('You are entering results. Empty = not reported yet, 0 = reported as zero. The small grey number is the plan.', 'در حال وارد کردن عملکرد هستید. خالی = هنوز ثبت نشده، ۰ = صفر ثبت شده. عدد خاکستری کوچک، برنامه است.')
-          : s('You are entering the plan.', 'در حال وارد کردن برنامه هستید.')}{' '}{s('Enter and the arrow keys move up and down. You can copy a block of cells in Excel and paste it here.', 'با Enter و کلیدهای بالا و پایین جابه‌جا شوید. می‌توانید یک محدوده را از اکسل کپی کنید و اینجا بچسبانید.')}</p>
+        <p className="hint">{HINT[field]}{' '}{s('Enter and the arrow keys move up and down. You can copy a block of cells in Excel and paste it here.', 'با Enter و کلیدهای بالا و پایین جابه‌جا شوید. می‌توانید یک محدوده را از اکسل کپی کنید و اینجا بچسبانید.')}</p>
         <div className="yg-scroll">
           <table className="yg">
-            <thead><tr><th scope="col">{s('Item', 'قلم')}</th>{grid.months.map((m) => <th scope="col" key={m.no}>{monthName(m.label)}</th>)}<th scope="col">{s('Year plan', 'برنامهٔ سال')}</th><th scope="col">{s('Total actual', 'جمع عملکرد')}</th></tr></thead>
+            <thead><tr><th scope="col">{s('Item', 'قلم')}</th>{grid.months.map((m) => <th scope="col" key={m.no}>{monthName(m.label)}</th>)}{totals.map(([k, label]) => <th scope="col" key={k}>{label}</th>)}</tr></thead>
             <tbody>
               {grid.items.map((item, row) => (
                 <tr key={item}>
-                  <th scope="row" dir="auto">{item}</th>
+                  <th scope="row" dir="auto">{item}{unitOf.get(item) && <span className="yg-ref">{unitOf.get(item)}</span>}</th>
                   {grid.months.map((m) => {
                     const cell = grid.cell(item, m.no);
                     const many = cell.rows.length > 1;
@@ -118,12 +128,11 @@ export function YearGridDialog({ tables, onClose }: { tables: Table[]; onClose: 
                       <td key={m.no}>
                         <input className="input" inputMode="decimal" dir="ltr" data-cell={`${row}:${m.no}`} data-testid={`yg-${row}-${m.no}`} aria-label={`${item} — ${monthName(m.label)}`} aria-invalid={parseAmount(value) === 'bad'} readOnly={many} title={many ? s('This month has more than one record: edit it in the table.', 'این ماه بیش از یک ثبت دارد: در خود جدول ویرایش کنید.') : undefined} value={value}
                           onChange={(e) => setText((t) => ({ ...t, [id(field, row, m.no)]: e.target.value }))} onKeyDown={(e) => onKey(e, row, m.no)} onPaste={(e) => onPaste(e, row, m.no)} />
-                        {field === 'actual' && <span className="yg-ref">{cell.plan === null ? '—' : fmt(cell.plan)}</span>}
+                        {reference[field] && <span className="yg-ref">{cell[reference[field]!] === null ? '—' : fmt(cell[reference[field]!]!)}</span>}
                       </td>
                     );
                   })}
-                  <td className="yg-total">{total(row, 'plan')}</td>
-                  <td className="yg-total">{total(row, 'actual')}</td>
+                  {totals.map(([k]) => <td className="yg-total" key={k}>{total(row, k)}</td>)}
                 </tr>
               ))}
             </tbody>

@@ -40,7 +40,7 @@ test('typed text', () => {
 
 test('record weights: shown, set together with the result, 0 allowed, invalid rejected', () => {
   const { plan } = buildPlanTables('en');
-  assert.equal(plan.columns.length, 6);
+  assert.equal(plan.columns.length, 8);
   const rows = monthRows(plan, 9);
   assert.ok(rows.every((r) => r.weight === 1));
   const r = recordMonth(plan, { [rows[0].rowIndex]: 5 }, { [rows[0].rowIndex]: 0.5, [rows[1].rowIndex]: 0 });

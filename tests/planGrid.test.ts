@@ -14,8 +14,8 @@ test('grid: items in order, at least twelve months with their labels', () => {
   assert.deepEqual(g.items, ['B', 'A', 'C']);
   assert.equal(g.months.length, 12);
   assert.deepEqual(g.months.slice(0, 3), [{ no: 1, label: 'one' }, { no: 2, label: 'two' }, { no: 3, label: '03' }]);
-  assert.deepEqual(g.cell('B', 2), { rows: [0], plan: 5, actual: null });
-  assert.deepEqual(g.cell('C', 1), { rows: [], plan: null, actual: null });
+  assert.deepEqual(g.cell('B', 2), { rows: [0], plan: 5, actual: null, budget: null, cost: null });
+  assert.deepEqual(g.cell('C', 1), { rows: [], plan: null, actual: null, budget: null, cost: null });
 });
 
 test('apply: changes existing rows, adds a missing month, ignores what did not change', () => {
@@ -34,7 +34,7 @@ test('apply: changes existing rows, adds a missing month, ignores what did not c
 
 test('apply: a month with two records is left alone', () => {
   const t = plan([['A', 1, 'one', 3, 1], ['A', 1, 'one', 2, 1]]);
-  assert.deepEqual(buildGrid(t).cell('A', 1), { rows: [0, 1], plan: 5, actual: 2 });
+  assert.deepEqual(buildGrid(t).cell('A', 1), { rows: [0, 1], plan: 5, actual: 2, budget: null, cost: null });
   assert.equal(applyGrid(t, [{ item: 'A', month: 1, field: 'plan', value: 9 }]).changed, 0);
 });
 

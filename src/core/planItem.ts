@@ -1,12 +1,13 @@
 // Adding an item to a plan-vs-actual project: one row in the items table and twelve monthly rows in the plan table.
+import { hasMoney, monthlyBudgets } from './planMoney';
 import type { Cell, Table } from './types';
 
 const isNum = (t: string) => t === 'integer' || t === 'real';
 
-/** Tables shaped like the template: items = (item, unit, weight[, budget]), plan = (item, month no, month, plan, actual[, record weight]). */
+/** Tables shaped like the template: items = (item, unit, weight[, budget]), plan = (item, month no, month, plan, actual[, record weight[, budget, cost]]). */
 export function findPlanTables(tables: Table[]): { items: Table[]; plan: Table[]; settings: Table[] } {
   const items = tables.filter((t) => (t.columns.length === 3 || (t.columns.length === 4 && isNum(t.columns[3].type))) && t.columns[0].type === 'text' && t.columns[1].type === 'text' && isNum(t.columns[2].type));
-  const plan = tables.filter((t) => (t.columns.length === 5 || (t.columns.length === 6 && isNum(t.columns[5].type))) && t.columns[0].type === 'text' && t.columns[1].type === 'integer' && isNum(t.columns[3].type) && isNum(t.columns[4].type));
+  const plan = tables.filter((t) => (t.columns.length === 5 || ((t.columns.length === 6 || t.columns.length === 8) && t.columns.slice(5).every((c) => isNum(c.type)))) && t.columns[0].type === 'text' && t.columns[1].type === 'integer' && isNum(t.columns[3].type) && isNum(t.columns[4].type));
   const settings = tables.filter((t) => t.columns.length === 2 && t.columns[0].type === 'text' && isNum(t.columns[1].type) && t.rows.length === 1 && (t.rows[0][1] === 0 || t.rows[0][1] === 1));
   return { items, plan, settings };
 }
@@ -37,6 +38,7 @@ export function addPlanItem(items: Table, plan: Table, o: PlanItemInput): { item
   const labels = new Map<number, Cell>();
   for (const r of plan.rows) if (typeof r[1] === 'number' && !labels.has(r[1])) labels.set(r[1], r[2]);
   const per = splitTarget(o.target, o.season, o.whole);
-  const rows: Cell[][] = per.map((p, i) => [name, i + 1, labels.get(i + 1) ?? String(i + 1).padStart(2, '0'), p, null, ...(plan.columns.length === 6 ? [1] : [])]);
+  const money = hasMoney(plan) ? monthlyBudgets(o.budget ?? 0, per) : null;
+  const rows: Cell[][] = per.map((p, i) => [name, i + 1, labels.get(i + 1) ?? String(i + 1).padStart(2, '0'), p, null, ...(plan.columns.length >= 6 ? [1] : []), ...(money ? [money[i], null] : [])]);
   return { items: { ...items, rows: [...items.rows, [name, o.unit.trim(), o.weight, ...(items.columns.length === 4 ? [o.budget ?? null] : [])]] }, plan: { ...plan, rows: [...plan.rows, ...rows] } };
 }

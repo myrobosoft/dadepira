@@ -4,12 +4,16 @@
 import { GREEN_FROM, YELLOW_FROM } from './behindPlan';
 import { findBudgetTables } from './budgetActual';
 import { findPlanTables } from './planItem';
+import { hasMoney } from './planMoney';
 import { esc } from './reportInsert';
 import { barChartImg } from './surveyReport';
 import type { Table } from './types';
 
 export type Status = 'green' | 'yellow' | 'red' | 'missing' | 'noPlan';
+/** pct = cost / budget over the months that have a cost; null without a budget */
+export interface ItemMoney { budget: number; cost: number | null; cumBudget: number; cumCost: number; pct: number | null }
 export interface ItemFigures {
+  money: ItemMoney | null;
   item: string; unit: string; weight: number;
   plan: number | null; actual: number | null; pct: number | null; status: Status;
   cumPlan: number | null; cumActual: number | null; cumPct: number | null; cumStatus: Status;
@@ -80,8 +84,15 @@ function planFigures(tables: Table[], month: number): PlanFigures[] {
       const pct = actual !== null && plan !== null && plan > 0 ? (100 * actual) / plan : null;
       const cum = toDate(rows, month);
       const plannedSoFar = rows.reduce((a, r) => a + ((r[1] as number) <= month && num(r[3]) ? r[3] : 0), 0);
+      let money: ItemMoney | null = null;
+      if (hasMoney(t)) {
+        const spent = rows.filter((r) => (r[1] as number) <= month && num(r[7]));
+        const total = (xs: Table['rows'], col: number) => xs.reduce((a, r) => a + (num(r[col]) ? (r[col] as number) : 0), 0);
+        const cumBudget = total(spent, 6), cumCost = total(spent, 7);
+        money = { budget: total(own, 6), cost: own.some((r) => num(r[7])) ? total(own, 7) : null, cumBudget, cumCost, pct: cumBudget > 0 ? (100 * cumCost) / cumBudget : null };
+      }
       return {
-        item, unit: info.get(item)?.unit ?? '', weight: info.get(item)?.weight ?? 1,
+        money, item, unit: info.get(item)?.unit ?? '', weight: info.get(item)?.weight ?? 1,
         plan, actual, pct, status: actual === null ? statusOf(null, plan) : statusOf(pct, null),
         cumPlan: cum.plan, cumActual: cum.actual, cumPct: cum.pct, cumStatus: statusOf(cum.pct, cum.actual === null ? plannedSoFar : null),
       };
@@ -127,6 +138,10 @@ export function monthlyFigures(tables: Table[], month: number): { plans: PlanFig
 /** "08 آبان" → "آبان" (the number in front only keeps the months in order). */
 export const monthName = (label: string) => label.replace(/^\s*[0-9۰-۹]+\s*[-.)]?\s*(?=\D)/, '');
 
+/** spending more than this share of the budget is called out (the mirror of "green from 95 % of the plan") */
+export const OVER_FROM = 200 - GREEN_FROM;
+const overBudget = (i: ItemFigures) => !!i.money && (i.money.pct !== null ? i.money.pct > OVER_FROM : i.money.cumCost > 0);
+
 const COLORS: Record<Status, string> = { green: '#2e8b57', yellow: '#c98a00', red: '#c0392b', missing: '#888888', noPlan: '#888888' };
 
 export function monthlyReportHtml(tables: Table[], month: number, lang: string, title: string, date = new Date()): string {
@@ -163,6 +178,15 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
     if (of('yellow').length) bullets.push(prefix + s(`Slightly behind: ${list(of('yellow'))}.`, `کمی عقب: ${list(of('yellow'))}.`));
     if (of('red').length) bullets.push(prefix + s(`Clearly behind (below ${n(YELLOW_FROM)}%): ${list(of('red'))}.`, `عقب (زیر ${n(YELLOW_FROM)}٪): ${list(of('red'))}.`));
     const lost = pl.items.filter((i) => i.status === 'missing').map((i) => i.item);
+    const spent = pl.items.filter((i) => i.money);
+    if (spent.length) {
+      const budget = spent.reduce((a, i) => a + i.money!.cumBudget, 0), cost = spent.reduce((a, i) => a + i.money!.cumCost, 0);
+      if (budget > 0 || cost > 0) bullets.push(prefix + s(`Spent ${n(cost)} against a budget of ${n(budget)}${budget > 0 ? ` (${pc((100 * cost) / budget)})` : ''}.`, `هزینه ${n(cost)} در برابر بودجهٔ ${n(budget)}${budget > 0 ? ` (${pc((100 * cost) / budget)})` : ''}.`));
+      const over = spent.filter((i) => i.money!.pct !== null && i.money!.pct > OVER_FROM).map((i) => i.item);
+      if (over.length) bullets.push(prefix + s(`Spending above the budget: ${list(over)}.`, `هزینه بیشتر از بودجه: ${list(over)}.`));
+      const unplanned = spent.filter((i) => i.money!.pct === null && i.money!.cumCost > 0).map((i) => i.item);
+      if (unplanned.length) bullets.push(prefix + s(`Spending without a budget: ${list(unplanned)}.`, `هزینه بدون بودجه: ${list(unplanned)}.`));
+    }
     if (lost.length) bullets.push(prefix + s(`No result for this month: ${list(lost)}. Months without a result are left out of the percentages.`, `عملکرد این ماه ثبت نشده: ${list(lost)}. ماه‌های ثبت‌نشده در درصدها حساب نشده‌اند.`));
   }
   for (const b of budgets) {
@@ -184,6 +208,16 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
     out.push(h(3, s(`To date (up to the end of ${name})`, `از ابتدا تا پایان ${name}`)));
     out.push(table([s('Item', 'قلم'), s('Unit', 'واحد'), s('Plan', 'برنامه'), s('Actual', 'عملکرد'), s('Percent', 'درصد'), s('Status', 'وضعیت')],
       pl.items.map((i) => [...cells(i), n(i.cumPlan), n(i.cumActual), pc(i.cumPct), STATUS[i.cumStatus]])));
+    const spent = pl.items.filter((i) => i.money);
+    if (spent.length) {
+      const sum = (k: 'budget' | 'cost' | 'cumBudget' | 'cumCost') => spent.reduce((a, i) => a + (i.money![k] ?? 0), 0);
+      const anyCost = spent.some((i) => i.money!.cost !== null);
+      out.push(h(3, s('Budget and cost', 'بودجه و هزینه')));
+      out.push(table([s('Item', 'قلم'), s('Budget (month)', 'بودجهٔ ماه'), s('Cost (month)', 'هزینهٔ ماه'), s('Budget (to date)', 'بودجه تا این ماه'), s('Cost (to date)', 'هزینه تا این ماه'), s('Budget used', 'مصرف بودجه'), s('Work done', 'پیشرفت کار')],
+        [...spent.map((i) => [esc(i.item), n(i.money!.budget), n(i.money!.cost), n(i.money!.cumBudget), n(i.money!.cumCost), pc(i.money!.pct), pc(i.cumPct)]),
+          [`<b>${s('Total', 'جمع')}</b>`, n(sum('budget')), n(anyCost ? sum('cost') : null), n(sum('cumBudget')), n(sum('cumCost')), pc(sum('cumBudget') > 0 ? (100 * sum('cumCost')) / sum('cumBudget') : null), pc(pl.overall)]]));
+      out.push(p(esc(s('“To date” compares only the months whose cost has been entered.', '«تا این ماه» فقط ماه‌هایی را مقایسه می‌کند که هزینه‌شان ثبت شده است.'))));
+    }
     const bars = pl.items.filter((i) => i.cumPct !== null).map((i) => ({ label: i.item, pct: i.cumPct!, color: COLORS[i.cumStatus] }));
     if (bars.length) out.push(h(3, s('Percent of plan to date', 'درصد انجام برنامه تا این ماه')), barChartImg(bars, { rtl: fa, fmt: (x) => n(x), alt: s('Percent of plan to date by item', 'درصد انجام برنامه به تفکیک قلم') }));
     if (pl.trend.length > 1) out.push(h(3, s('Overall percent, month by month', 'درصد کل، ماه به ماه')), barChartImg(pl.trend.map((x) => ({ label: monthName(x.label), pct: x.pct })), { rtl: fa, fmt: (x) => n(x), alt: s('Overall percent by month', 'درصد کل به تفکیک ماه') }));
@@ -199,7 +233,7 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
   }
 
   // ------------------------------------------------------------ causes and actions, to be filled in by the writer
-  const behind = plans.flatMap((pl) => pl.items.filter((i) => i.cumStatus === 'red' || i.cumStatus === 'yellow' || i.status === 'red' || i.status === 'missing'));
+  const behind = plans.flatMap((pl) => pl.items.filter((i) => i.cumStatus === 'red' || i.cumStatus === 'yellow' || i.status === 'red' || i.status === 'missing' || overBudget(i)));
   out.push(`<h2 data-part="causes">${esc(s('Causes and corrective actions', 'علت‌ها و اقدام‌های اصلاحی'))}</h2>`);
   if (behind.length) {
     // the three blank columns get most of the width: that is where people write

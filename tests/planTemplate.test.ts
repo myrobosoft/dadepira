@@ -5,7 +5,7 @@ import { buildPlanTables, planQueries } from '../scripts/samples/planSample';
 import { createNodeDriver } from './nodeDriver';
 import type { Cell } from '../src/core/types';
 
-const TR_KEYS = ['qMatrixActual', 'qMatrixPlan', 'status', 'stGreen', 'stYellow', 'stRed', 'stNone', 'actual', 'plan', 'qMonth', 'qItem', 'qTotalMonth', 'qTotalYear', 'qUnit', 'pctMonth', 'pctCum', 'yearPlan', 'doneToDate', 'planToDate', 'pctYear', 'pctTrack', 'simpleMonth', 'weightedMonth', 'simpleCum', 'weightedCum', 'simpleYear', 'weightedYear', 'simpleTrack', 'weightedTrack'];
+const TR_KEYS = ['qMatrixActual', 'qMatrixPlan', 'status', 'stGreen', 'stYellow', 'stRed', 'stNone', 'actual', 'plan', 'qMonth', 'qItem', 'qTotalMonth', 'qTotalYear', 'qUnit', 'qMoney', 'yearBudget', 'budgetToDate', 'costToDate', 'pctBudget', 'pctMonth', 'pctCum', 'yearPlan', 'doneToDate', 'planToDate', 'pctYear', 'pctTrack', 'simpleMonth', 'weightedMonth', 'simpleCum', 'weightedCum', 'simpleYear', 'weightedYear', 'simpleTrack', 'weightedTrack'];
 const tr = Object.fromEntries(TR_KEYS.map((k) => [k, `T_${k}`]));
 const num = (v: Cell) => (v as number);
 const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -65,6 +65,15 @@ for (const lang of ['en', 'fa'] as const) {
     const first = rows.filter((x) => x.it === names1[0]);
     assert.deepEqual(ma.rows[0].slice(1), first.map((x) => x.ac));
     assert.deepEqual((await run('qMatrixPlan')).rows[0].slice(1), first.map((x) => x.pl));
+    const money = (await run('qMoney')).rows;
+    money.forEach((r) => {
+      const own = plan.rows.filter((x) => x[0] === r[0]);
+      const spent = own.filter((x) => x[7] !== null);
+      const sum = (xs: Cell[][], c: number) => xs.reduce((a, x) => a + num(x[c]), 0);
+      assert.equal(num(r[2]), num(items.rows.find((x) => x[0] === r[0])![3]), 'monthly budgets add up to the yearly budget');
+      assert.equal(num(r[3]), sum(spent, 6)); assert.equal(num(r[4]), sum(spent, 7));
+      assert.equal(num(r[5]), r1((100 * sum(spent, 7)) / sum(spent, 6)));
+    });
     const unit = (await run('qUnit')).rows;
     assert.equal(unit.length, 4); // count, amount, hours, person-hours
     // yearly plans add up to the targets (120, 200, 400, 500, 24)

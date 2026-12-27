@@ -5,8 +5,9 @@ import { applyClusters } from '../core/fuzzy';
 import type { Cluster } from '../core/fuzzy';
 import { recordMonth } from '../core/planMonth';
 import { applyGrid } from '../core/planGrid';
+import { addPlanMoney } from '../core/planMoney';
 import type { GridEdit } from '../core/planGrid';
-import { addPlanItem } from '../core/planItem';
+import { addPlanItem, findPlanTables } from '../core/planItem';
 import { addCheckin } from '../core/okr';
 import type { DataCf } from '../core/condFormat';
 import { applyActuals } from '../core/budgetActual';
@@ -591,12 +592,22 @@ export function addPlanItemAction(itemsName: string, planName: string, o: PlanIt
 }
 
 /** Saves the typed results of one month; `values` is keyed by row index of the plan table. */
-export function recordResultsAction(planName: string, values: Record<number, number | null>, weights: Record<number, number> = {}): number {
+export function recordResultsAction(planName: string, values: Record<number, number | null>, weights: Record<number, number> = {}, costs: Record<number, number | null> = {}): number {
   const t = getState().tables.find((x) => x.name === planName);
   if (!t) return 0;
-  const r = recordMonth(t, values, weights);
+  const r = recordMonth(t, values, weights, costs);
   if (r.changed) mapTable(planName, (tb) => ({ ...tb, rows: r.rows }));
   return r.changed;
+}
+
+/** Gives a plan table monthly budget and cost columns (budget prefilled from the items' yearly budget). One undoable change. */
+export function addPlanMoneyAction(planName: string): void {
+  const st = getState();
+  const t = st.tables.find((x) => x.name === planName);
+  if (!t) return;
+  const fa = st.lang === 'fa';
+  const next = addPlanMoney(t, findPlanTables(st.tables).items, fa ? { weight: 'وزن ثبت', budget: 'بودجه', cost: 'هزینه' } : { weight: 'Record weight', budget: 'Budget', cost: 'Cost' });
+  if (next !== t) mapTable(planName, () => next);
 }
 
 /** Saves the year grid (plan and results of many months) as one change. */
