@@ -746,8 +746,17 @@ t('reports: the editor tabs live in the one shared ribbon and its menus still wo
   await page.locator('.wd-edwrap [contenteditable]').first().click();
   await page.keyboard.type('Title line');
   await page.keyboard.press('Control+A');
-  await page.locator('.ribbon .wd-ribbon button', { hasText: /Styles|سبک/ }).first().click();
-  await page.locator('.wd-pop').getByText(/^(Heading 1|عنوان ۱)$/).first().click();
+  // the editor lays its panel out again shortly after a width change, which closes an open menu: then open it again
+  const heading = page.locator('.wd-pop').getByText(/^(Heading 1|عنوان ۱)$/).filter({ visible: true }).first();
+  for (let tries = 1; ; tries++) {
+    if (!(await heading.isVisible())) await page.locator('.ribbon .wd-ribbon button', { hasText: /Styles|سبک/ }).first().click();
+    try {
+      await heading.click({ timeout: 3000 });
+      break;
+    } catch (e) {
+      if (tries === 4) throw e;
+    }
+  }
   assert.match(await page.locator('.wd-edwrap [contenteditable]').first().innerHTML(), /<h1/);
   // the app's own tab still shows its buttons; the editor's tabs come back after
   await openTab(page, 'report-home');
