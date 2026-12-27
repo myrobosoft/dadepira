@@ -1,7 +1,6 @@
 # Changelog
 
-
-## Unreleased
+## 0.10.0
 - Live apps can edit rows: choose the columns in the records block, press a row, change and save. All fields are checked together, as one undo step.
 - Monthly report window: "Result entry form" makes a live app over the plan table, opened on the chosen month.
 
