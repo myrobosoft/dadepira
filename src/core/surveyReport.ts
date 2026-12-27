@@ -11,11 +11,11 @@ import type { Table } from './types';
 const svgUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 /** A horizontal bar chart as an <img> (SVG data URI): it survives the editor, printing and Word export. */
-export function barChartImg(rows: { label: string; pct: number }[], o: { rtl: boolean; fmt: (x: number) => string; alt: string; color?: string }): string {
+export function barChartImg(rows: { label: string; pct: number; color?: string }[], o: { rtl: boolean; fmt: (x: number) => string; alt: string; color?: string }): string {
   const W = 560;
   const rowH = 30;
   const H = rows.length * rowH + 8;
-  const barMax = W - 190;
+  const barMax = W - 250; // leaves room for the value after a full-length bar
   const color = o.color ?? '#3b6fd4';
   const body = rows.map((r, i) => {
     const y = 4 + i * rowH;
@@ -23,8 +23,8 @@ export function barChartImg(rows: { label: string; pct: number }[], o: { rtl: bo
     const lab = r.label.length > 26 ? r.label.slice(0, 25) + '…' : r.label;
     const txt = `font-family="Vazirmatn, Inter, Arial, sans-serif" font-size="12" fill="#222"`;
     return o.rtl
-      ? `<text x="${W - 4}" y="${y + 17}" text-anchor="end" ${txt}>${esc(lab)}</text><rect x="${W - 180 - bw}" y="${y + 4}" width="${bw}" height="18" rx="3" fill="${color}"/><text x="${W - 186 - bw}" y="${y + 17}" text-anchor="end" ${txt}>${esc(o.fmt(r.pct))}%</text>`
-      : `<text x="4" y="${y + 17}" ${txt}>${esc(lab)}</text><rect x="180" y="${y + 4}" width="${bw}" height="18" rx="3" fill="${color}"/><text x="${186 + bw}" y="${y + 17}" ${txt}>${esc(o.fmt(r.pct))}%</text>`;
+      ? `<text x="${W - 4}" y="${y + 17}" text-anchor="end" ${txt}>${esc(lab)}</text><rect x="${W - 180 - bw}" y="${y + 4}" width="${bw}" height="18" rx="3" fill="${r.color ?? color}"/><text x="${W - 186 - bw}" y="${y + 17}" text-anchor="end" ${txt}>${esc(o.fmt(r.pct))}%</text>`
+      : `<text x="4" y="${y + 17}" ${txt}>${esc(lab)}</text><rect x="180" y="${y + 4}" width="${bw}" height="18" rx="3" fill="${r.color ?? color}"/><text x="${186 + bw}" y="${y + 17}" ${txt}>${esc(o.fmt(r.pct))}%</text>`;
   }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`;
   return `<p><img src="${svgUri(svg)}" alt="${esc(o.alt)}" width="${W}" height="${H}"></p>`;

@@ -22,6 +22,7 @@ import { findOutliers, imputeColumn, treatOutliers } from '../core/dataPrep';
 import type { ImputeMethod, OutlierAction, OutlierMethod } from '../core/dataPrep';
 import { surveyDashboard } from '../core/surveyDash';
 import { surveyReportHtml } from '../core/surveyReport';
+import { monthName, monthlyMonths, monthlyReportHtml } from '../core/monthlyReport';
 import { buildResultTables, resultLabels, sameTable } from '../core/surveyIo';
 import { uid, uniqueName } from '../core/ids';
 import { coerce } from '../core/typeDetect';
@@ -1428,6 +1429,18 @@ export function republishSurveys(): void {
     const b = setDerivedTable(built.summary);
     updateSurvey(sv.id, { published: { ...sv.published, results: a, summary: b, n: built.counts.valid.length, held: built.counts.all - built.counts.valid.length } });
   }
+}
+
+/** Creates the monthly report (plan vs actual, budget, income) of one month and opens it. */
+export function createMonthlyReport(month: number): boolean {
+  const st = getState();
+  const m = monthlyMonths(st.tables).months.find((x) => x.no === month);
+  if (!m) return false;
+  const base = st.lang === 'fa' ? `گزارش ماهانه — ${monthName(m.label)}` : `Monthly report — ${monthName(m.label)}`;
+  const id = newReport(uniqueName(base, st.reports.map((r) => r.name)));
+  updateReport(id, { html: monthlyReportHtml(st.tables, month, st.lang, st.projectName) });
+  setState({ view: 'report', activeReportId: id });
+  return true;
 }
 
 /** Creates a report from a survey's valid responses (summary, method, per-question results, group comparisons, reliability) and opens it. */

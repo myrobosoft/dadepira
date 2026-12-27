@@ -1,3 +1,5 @@
+import { MonthlyReportDialog } from '../components/MonthlyReportDialog';
+import { monthlyMonths } from '../core/monthlyReport';
 import { EditorUndoBar } from '../components/EditorUndoBar';
 import { reportConfig } from '../core/wordConfig';
 import { ShapeTools } from '../components/ShapeView';
@@ -44,6 +46,8 @@ export function ReportView() {
   const report = reports.find((r) => r.id === activeId) ?? reports[0] ?? null;
   const reportId = report?.id ?? null;
 
+  const hasMonthly = useStore((s) => monthlyMonths(s.tables).months.length > 0);
+  const [monthly, setMonthly] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<WdEditor | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -133,6 +137,8 @@ export function ReportView() {
         <button className="btn primary" data-testid="new-report" onClick={() => newReport(t('report.defaultName', { n: 1 }))}>
           <Icon name="plus" size={16} /> {t('report.new')}
         </button>
+        {hasMonthly && <button className="btn" data-testid="monthly-empty" onClick={() => setMonthly(true)}>{sx('Monthly report', 'گزارش ماهانه')}</button>}
+        {monthly && <MonthlyReportDialog onClose={() => setMonthly(false)} />}
       </div>
     );
   }

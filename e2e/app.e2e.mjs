@@ -970,3 +970,14 @@ t('about lists the components of others with their licence texts', async (page) 
   const text = await box.locator('pre').innerText();
   for (const name of ['react ', 'sql.js ', '@fontsource-variable/vazirmatn ']) assert.ok(text.includes(`== ${name}`), name);
 });
+
+t('monthly report: pick a month in Tools and get a report on the Reports page', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'tools');
+  await page.locator('[data-testid="monthly-open"]').click();
+  await page.locator('[data-testid="monthly-make"]').click();
+  await page.locator('[data-testid="monthly"]').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => /Monthly report|گزارش ماهانه/.test(document.querySelector('.wd-edwrap [contenteditable]')?.textContent ?? ''));
+  assert.ok(await page.locator('.wd-edwrap [contenteditable] img[src^="data:image/svg+xml"]').count(), 'the chart is in the report');
+});

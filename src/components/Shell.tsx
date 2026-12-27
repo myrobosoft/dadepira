@@ -34,6 +34,8 @@ import { MacroDialog } from './MacroDialog';
 import { StandaloneDialog } from './StandaloneDialog';
 import { RibbonBtn, RibbonGroup, RibbonTab } from './AppRibbon';
 import { BehindPlanDialog } from './BehindPlanDialog';
+import { MonthlyReportDialog } from './MonthlyReportDialog';
+import { monthlyMonths } from '../core/monthlyReport';
 import { behindPlan, hasBehindTables } from '../core/behindPlan';
 import { useSx } from './sheet/sxText';
 
@@ -203,8 +205,10 @@ export function Topbar() {
   const [hcOpen, setHcOpen] = useState(false);
   const [hmOpen, setHmOpen] = useState(false);
   const [bhOpen, setBhOpen] = useState(false);
+  const [mrOpen, setMrOpen] = useState(false);
   const allTables = useStore((s) => s.tables);
   const behind = useMemo(() => (hasBehindTables(allTables) ? behindPlan(allTables) : null), [allTables]);
+  const hasMonthly = useMemo(() => monthlyMonths(allTables).months.length > 0, [allTables]);
   const [sqlOpen, setSqlOpen] = useState(false);
   const [verOpen, setVerOpen] = useState(false);
   const [saOpen, setSaOpen] = useState(false);
@@ -284,6 +288,7 @@ export function Topbar() {
               {behind.length > 0 && <span className="badge" data-testid="behind-count" data-red={behind.filter((x) => x.level === 'red').length}>{behind.length}</span>}
             </RibbonBtn>
           )}
+          {hasMonthly && <RibbonBtn icon="file" label={sx('Monthly report', 'گزارش ماهانه')} data-testid="monthly-open" title={sx('A ready-to-print report of one month: plan, budget, income', 'گزارش آمادهٔ چاپ یک ماه: برنامه، بودجه، درآمد')} onClick={() => setMrOpen(true)} />}
           <RibbonBtn icon="check" label={sx('Check project', 'بررسی پروژه')} data-testid="health-open" title={sx('Check the whole project: formulas, tables, relations, queries', 'بررسی همهٔ پروژه: فرمول‌ها، جدول‌ها، رابطه‌ها، پرسمان‌ها')} onClick={() => setHcOpen(true)} />
         </RibbonGroup>
         <RibbonGroup label={sx('Extend', 'گسترش')}>
@@ -300,6 +305,7 @@ export function Topbar() {
       {hmOpen && <ProjectHomeDialog onClose={() => setHmOpen(false)} />}
       {shOpen && <ShareDialog onClose={() => setShOpen(false)} />}
       {bhOpen && <BehindPlanDialog onClose={() => setBhOpen(false)} />}
+      {mrOpen && <MonthlyReportDialog onClose={() => setMrOpen(false)} />}
       {acOpen && <AccessDialog onClose={() => setAcOpen(false)} />}
       {mgOpen && <MergeDialog onClose={() => setMgOpen(false)} />}
       {mcOpen && <MacroDialog onClose={() => setMcOpen(false)} />}
