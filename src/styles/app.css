@@ -3341,3 +3341,5 @@ div.sx-moveprev { position: absolute; border: 2px dashed var(--accent); backgrou
 .yg .input[aria-invalid="true"] { border-color: var(--danger); }
 .yg-ref { display: block; font-size: 11px; color: var(--text-3); }
 .yg-total { padding-top: 8px; font-weight: 600; }
+.yg.res { width: 100%; }
+.yg.res .input { width: 96px; }

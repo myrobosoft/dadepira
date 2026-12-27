@@ -198,26 +198,37 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
   }
   out.push(`<ul>${bullets.map((x) => `<li>${x}</li>`).join('')}</ul>`);
 
-  // ------------------------------------------------------------ plan vs actual
+  // ------------------------------------------------------------ plan vs actual: forecast beside actual, quantity and amount
   for (const pl of plans) {
-    const cells = (i: ItemFigures) => [esc(i.item), esc(i.unit)];
-    out.push(h(2, plans.length > 1 ? pl.table : s('Plan vs actual', 'برنامه در برابر عملکرد')));
+    const money = pl.items.some((i) => i.money);
+    const perGroup = money ? 2 : 1;
+    const groups = [s('Forecast', 'پیش‌بینی'), s('Actual', 'عملکرد'), s('Achieved', 'درصد تحقق')];
+    const sides = [s('Quantity', 'تعداد'), s('Amount', 'مبلغ')];
+    const head = money
+      ? `<tr><th rowspan="2">${esc(s('Item', 'قلم'))}</th><th rowspan="2">${esc(s('Unit', 'واحد'))}</th>${groups.map((g) => `<th colspan="2">${esc(g)}</th>`).join('')}<th rowspan="2">${esc(s('Status', 'وضعیت'))}</th></tr><tr>${groups.map(() => sides.map((x) => `<th>${esc(x)}</th>`).join('')).join('')}</tr>`
+      : `<tr>${[s('Item', 'قلم'), s('Unit', 'واحد'), ...groups, s('Status', 'وضعیت')].map((x) => `<th>${esc(x)}</th>`).join('')}</tr>`;
+    /** one value per group for the quantity, and one for the amount when the plan has money */
+    const pair = (quantity: string, amount: string) => [quantity, amount].slice(0, perGroup);
+    const block = (rows: string[][]) => `<table style="width:100%"><tbody>${head}${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table><p><br></p>`;
+    const used = (cost: number | null, budget: number) => (cost !== null && budget > 0 ? (100 * cost) / budget : null);
+    // quantities have different units, so the total line adds up money only
+    const total = (budget: number, cost: number | null, work: number | null) => [`<b>${esc(s('Total', 'جمع'))}</b>`, '', '—', n(budget), '—', n(cost), pc(work), pc(used(cost, budget)), ''];
+    const sum = (k: 'budget' | 'cost' | 'cumBudget' | 'cumCost') => pl.items.reduce((a, i) => a + (i.money?.[k] ?? 0), 0);
+    const anyCost = pl.items.some((i) => i.money && i.money.cost !== null);
+    const anyCum = pl.items.some((i) => i.money && (i.money.cumCost > 0 || i.money.cumBudget > 0));
+
+    out.push(h(2, plans.length > 1 ? pl.table : s('Forecast and actual', 'پیش‌بینی و عملکرد')));
     out.push(h(3, s(`This month (${name})`, `این ماه (${name})`)));
-    out.push(table([s('Item', 'قلم'), s('Unit', 'واحد'), s('Plan', 'برنامه'), s('Actual', 'عملکرد'), s('Percent', 'درصد'), s('Status', 'وضعیت')],
-      pl.items.map((i) => [...cells(i), n(i.plan), n(i.actual), pc(i.pct), STATUS[i.status]])));
+    out.push(block([
+      ...pl.items.map((i) => [esc(i.item), esc(i.unit), ...pair(n(i.plan), n(i.money?.budget ?? null)), ...pair(n(i.actual), n(i.money?.cost ?? null)), ...pair(pc(i.pct), pc(i.money ? used(i.money.cost, i.money.budget) : null)), STATUS[i.status]]),
+      ...(money ? [total(sum('budget'), anyCost ? sum('cost') : null, null)] : []),
+    ]));
     out.push(h(3, s(`To date (up to the end of ${name})`, `از ابتدا تا پایان ${name}`)));
-    out.push(table([s('Item', 'قلم'), s('Unit', 'واحد'), s('Plan', 'برنامه'), s('Actual', 'عملکرد'), s('Percent', 'درصد'), s('Status', 'وضعیت')],
-      pl.items.map((i) => [...cells(i), n(i.cumPlan), n(i.cumActual), pc(i.cumPct), STATUS[i.cumStatus]])));
-    const spent = pl.items.filter((i) => i.money);
-    if (spent.length) {
-      const sum = (k: 'budget' | 'cost' | 'cumBudget' | 'cumCost') => spent.reduce((a, i) => a + (i.money![k] ?? 0), 0);
-      const anyCost = spent.some((i) => i.money!.cost !== null);
-      out.push(h(3, s('Budget and cost', 'بودجه و هزینه')));
-      out.push(table([s('Item', 'قلم'), s('Budget (month)', 'بودجهٔ ماه'), s('Cost (month)', 'هزینهٔ ماه'), s('Budget (to date)', 'بودجه تا این ماه'), s('Cost (to date)', 'هزینه تا این ماه'), s('Budget used', 'مصرف بودجه'), s('Work done', 'پیشرفت کار')],
-        [...spent.map((i) => [esc(i.item), n(i.money!.budget), n(i.money!.cost), n(i.money!.cumBudget), n(i.money!.cumCost), pc(i.money!.pct), pc(i.cumPct)]),
-          [`<b>${s('Total', 'جمع')}</b>`, n(sum('budget')), n(anyCost ? sum('cost') : null), n(sum('cumBudget')), n(sum('cumCost')), pc(sum('cumBudget') > 0 ? (100 * sum('cumCost')) / sum('cumBudget') : null), pc(pl.overall)]]));
-      out.push(p(esc(s('“To date” compares only the months whose cost has been entered.', '«تا این ماه» فقط ماه‌هایی را مقایسه می‌کند که هزینه‌شان ثبت شده است.'))));
-    }
+    out.push(block([
+      ...pl.items.map((i) => [esc(i.item), esc(i.unit), ...pair(n(i.cumPlan), n(i.money ? i.money.cumBudget : null)), ...pair(n(i.cumActual), n(i.money ? i.money.cumCost : null)), ...pair(pc(i.cumPct), pc(i.money?.pct ?? null)), STATUS[i.cumStatus]]),
+      ...(money ? [total(sum('cumBudget'), anyCum ? sum('cumCost') : null, pl.overall)] : []),
+    ]));
+    if (money) out.push(p(esc(s('“To date” counts, for each column pair, only the months whose result (quantity) or cost (amount) has been entered. The status is that of the quantity.', 'در «از ابتدا»، برای تعداد فقط ماه‌هایی حساب شده‌اند که عملکردشان ثبت شده، و برای مبلغ فقط ماه‌هایی که هزینه‌شان ثبت شده است. ستون وضعیت بر اساس تعداد است.'))));
     const bars = pl.items.filter((i) => i.cumPct !== null).map((i) => ({ label: i.item, pct: i.cumPct!, color: COLORS[i.cumStatus] }));
     if (bars.length) out.push(h(3, s('Percent of plan to date', 'درصد انجام برنامه تا این ماه')), barChartImg(bars, { rtl: fa, fmt: (x) => n(x), alt: s('Percent of plan to date by item', 'درصد انجام برنامه به تفکیک قلم') }));
     if (pl.trend.length > 1) out.push(h(3, s('Overall percent, month by month', 'درصد کل، ماه به ماه')), barChartImg(pl.trend.map((x) => ({ label: monthName(x.label), pct: x.pct })), { rtl: fa, fmt: (x) => n(x), alt: s('Overall percent by month', 'درصد کل به تفکیک ماه') }));

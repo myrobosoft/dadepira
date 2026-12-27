@@ -1019,5 +1019,26 @@ t('plan money: add budget and cost to an old plan, type a cost, and the monthly 
   await openTab(page, 'tools');
   await page.locator('[data-testid="monthly-open"]').click();
   await page.locator('[data-testid="monthly-make"]').click();
-  await page.waitForFunction(() => /Budget and cost|بودجه و هزینه/.test(document.querySelector('.wd-edwrap [contenteditable]')?.textContent ?? ''));
+  await page.waitForFunction(() => /Amount|مبلغ/.test(document.querySelector('.wd-edwrap [contenteditable]')?.textContent ?? ''));
+  assert.ok(await page.locator('.wd-edwrap [contenteditable] th[colspan="2"]').count() >= 6, 'the grouped headings are kept by the editor');
+});
+
+t('monthly results: forecast beside actual, quantity and amount are typed and saved', async (page) => {
+  await openApp(page, app.url);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'data-design');
+  await page.locator('[data-testid="data-yeargrid"]').click();
+  await page.locator('[data-testid="yg-addmoney"]').click();
+  await page.locator('.modal').filter({ has: page.locator('[data-testid="yg"]') }).getByRole('button', { name: /Cancel|انصراف/ }).click();
+  await page.locator('[data-testid="data-results"]').click();
+  const quantity = page.locator('input[data-testid^="res-in-"]').first();
+  const amount = page.locator('input[data-testid^="res-c-"]').first();
+  await quantity.fill('9');
+  await amount.fill('2,500');
+  await page.locator('[data-testid="rs-save"]').click();
+  await page.locator('[data-testid="rs-save"]').waitFor({ state: 'detached' });
+  await page.locator('[data-testid="data-results"]').click();
+  await page.locator('[data-testid="res-month"]').selectOption('9');
+  assert.equal(await page.locator('input[data-testid^="res-in-"]').first().inputValue(), '9');
+  assert.equal(await page.locator('input[data-testid^="res-c-"]').first().inputValue(), '2500');
 });

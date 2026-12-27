@@ -73,10 +73,22 @@ test('report figures: cost is compared with the budget of the months that have a
 
 test('report html: money table with work progress beside spending, over-budget items in words and in the causes table', () => {
   const html = monthlyReportHtml(spend, 2, 'fa', 'x');
-  assert.match(html, /بودجه و هزینه/);
+  assert.match(html, /مبلغ/);
   assert.match(html, /هزینه بیشتر از بودجه: A/);
   assert.match(html, /هزینه بدون بودجه: B/);
   assert.match(html.slice(html.indexOf('data-part="causes"')), /<td>A<\/td>[\s\S]*<td>B<\/td>/);
   assert.doesNotMatch(html, /undefined|NaN|Infinity/);
-  assert.doesNotMatch(monthlyReportHtml([old, items], 1, 'fa', 'x'), /بودجه و هزینه/);
+  assert.doesNotMatch(monthlyReportHtml([old, items], 1, 'fa', 'x'), /مبلغ/);
+});
+
+test('report tables: forecast and actual side by side, each with quantity and amount', () => {
+  const html = monthlyReportHtml(spend, 1, 'fa', 'x');
+  assert.match(html, /<th colspan="2">پیش‌بینی<\/th><th colspan="2">عملکرد<\/th><th colspan="2">درصد تحقق<\/th>/);
+  // item A, month 1: forecast 10 / 100, actual 5 / 120
+  assert.match(html, /<td>A<\/td><td>hours<\/td><td>۱۰<\/td><td>۱۰۰<\/td><td>۵<\/td><td>۱۲۰<\/td><td>۵۰٪<\/td><td>۱۲۰٪<\/td>/);
+  // only money can be added up over different units
+  assert.match(html, /<b>جمع<\/b><\/td><td><\/td><td>—<\/td><td>۱۰۰<\/td><td>—<\/td><td>۱۲۸<\/td>/);
+  const plain = monthlyReportHtml([old, items], 1, 'fa', 'x');
+  assert.match(plain, /<th>پیش‌بینی<\/th><th>عملکرد<\/th><th>درصد تحقق<\/th>/);
+  assert.doesNotMatch(plain, /مبلغ/);
 });

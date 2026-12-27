@@ -28,16 +28,16 @@ export function YearGridDialog({ tables, onClose }: { tables: Table[]; onClose: 
   const dirty = Object.keys(text).length > 0;
   const money = !!plan && hasMoney(plan);
   const unitOf = useMemo(() => new Map(f.items.flatMap((t) => t.rows.map((r) => [String(r[0]), String(r[1] ?? '')] as const))), [f]);
-  const FIELDS: [Field, string][] = [['plan', s('Plan', 'برنامه')], ['actual', s('Actual', 'عملکرد')], ...(money ? [['budget', s('Budget', 'بودجه')], ['cost', s('Cost', 'هزینه')]] as [Field, string][] : [])];
+  const FIELDS: [Field, string][] = [['plan', s('Forecast quantity', 'پیش‌بینی تعداد')], ...(money ? [['budget', s('Forecast amount', 'پیش‌بینی مبلغ')]] as [Field, string][] : []), ['actual', s('Actual quantity', 'عملکرد تعداد')], ...(money ? [['cost', s('Actual amount', 'عملکرد مبلغ')]] as [Field, string][] : [])];
   const HINT: Record<Field, string> = {
-    plan: s('You are entering the planned quantity, in each item’s own unit.', 'در حال وارد کردن مقدار برنامه هستید، هر قلم با واحد خودش.'),
-    actual: s('You are entering the quantity done. Empty = not reported yet, 0 = reported as zero. The small grey number is the plan.', 'در حال وارد کردن مقدار انجام‌شده هستید. خالی = هنوز ثبت نشده، ۰ = صفر ثبت شده. عدد خاکستری کوچک، برنامه است.'),
-    budget: s('You are entering the monthly budget (money). 0 = no budget.', 'در حال وارد کردن بودجهٔ هر ماه (مبلغ) هستید. ۰ = بدون بودجه.'),
-    cost: s('You are entering the money spent. Empty = not reported yet. The small grey number is the budget.', 'در حال وارد کردن مبلغ هزینه‌شده هستید. خالی = هنوز ثبت نشده. عدد خاکستری کوچک، بودجه است.'),
+    plan: s('You are entering the forecast quantity, in each item’s own unit.', 'در حال وارد کردن پیش‌بینی تعداد هستید، هر قلم با واحد خودش.'),
+    actual: s('You are entering the actual quantity. Empty = not reported yet, 0 = reported as zero. The small grey number is the forecast.', 'در حال وارد کردن عملکرد تعداد هستید. خالی = هنوز ثبت نشده، ۰ = صفر ثبت شده. عدد خاکستری کوچک، پیش‌بینی است.'),
+    budget: s('You are entering the forecast amount (budget) of each month. 0 = no budget.', 'در حال وارد کردن پیش‌بینی مبلغ (بودجه) هر ماه هستید. ۰ = بدون بودجه.'),
+    cost: s('You are entering the actual amount (cost). Empty = not reported yet. The small grey number is the forecast.', 'در حال وارد کردن عملکرد مبلغ (هزینه) هستید. خالی = هنوز ثبت نشده. عدد خاکستری کوچک، پیش‌بینی است.'),
   };
   // the small grey number under a cell: what the typed value is measured against
   const reference: Partial<Record<Field, 'plan' | 'budget'>> = { actual: 'plan', cost: 'budget' };
-  const totals: [Field, string][] = field === 'budget' || field === 'cost' ? [['budget', s('Year budget', 'بودجهٔ سال')], ['cost', s('Total cost', 'جمع هزینه')]] : [['plan', s('Year plan', 'برنامهٔ سال')], ['actual', s('Total actual', 'جمع عملکرد')]];
+  const totals: [Field, string][] = field === 'budget' || field === 'cost' ? [['budget', s('Year forecast (amount)', 'پیش‌بینی سال (مبلغ)')], ['cost', s('Total actual (amount)', 'جمع عملکرد (مبلغ)')]] : [['plan', s('Year forecast (quantity)', 'پیش‌بینی سال (تعداد)')], ['actual', s('Total actual (quantity)', 'جمع عملکرد (تعداد)')]];
 
   const close = () => {
     if (!dirty) return onClose();

@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Monthly report and Monthly results are laid out as Forecast (quantity, amount) beside Actual (quantity, amount), with percent achieved.
 - Plan vs actual now carries money beside work: a monthly budget (0 or more) and the cost spent for every item, whatever its unit. Year grid and Monthly results enter them, the monthly report shows spending beside work done, and older plans get the columns with “Add budget and cost” in the year grid.
 - A number typed with thousands separators (1,500) is no longer read as a decimal (1.5).
 - Year grid for plan vs actual (Data page ▸ Design ▸ Year grid): items as rows and months as columns, for typing the plan or the results of a whole year, with Enter/arrow keys and pasting a block of cells from Excel.

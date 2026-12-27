@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { Modal } from './ui';
 import { CLEAN_OPS, FILTER_OPS, countMatches, parseTsv, profileColumn } from '../core/dataTools';
@@ -774,19 +774,33 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
           {f.plan.length > 1 && <select className="select" aria-label={s('Plan table', 'جدول برنامه')} value={pl} onChange={(e) => { setPl(e.target.value); setText({}); setWtext({}); setCtext({}); }}>{f.plan.map((t) => <option key={t.name}>{t.name}</option>)}</select>}
           <select className="select" data-testid="res-month" aria-label={s('Month', 'ماه')} value={month} onChange={(e) => { setMonth(Number(e.target.value)); setText({}); setWtext({}); setCtext({}); }}>{months.map((m) => <option key={m.no} value={m.no}>{m.label}</option>)}</select>
         </div>
-        <div className="col" style={{ gap: 6 }}>
-          {rows.map((r) => (
-            <label key={r.rowIndex} className="row" style={{ gap: 8, alignItems: 'center' }}>
-              <span style={{ flex: 1 }} dir="auto">{r.item}{unitOf.get(r.item) ? <span className="hint"> ({unitOf.get(r.item)})</span> : null}</span>
-              <span className="hint" style={{ minWidth: 90 }}>{s('Plan', 'برنامه')}: {r.plan === null ? '—' : fmt(r.plan)}</span>
-              <input className="input" inputMode="decimal" dir="ltr" style={{ width: 110 }} data-testid={`res-in-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual', 'عملکرد')}`} value={shown(r.rowIndex, r.actual)} onChange={(e) => setText((t) => ({ ...t, [r.rowIndex]: e.target.value }))} />
-              {money && <input className="input" inputMode="decimal" dir="ltr" style={{ width: 110 }} data-testid={`res-c-${r.rowIndex}`} aria-label={`${r.item} — ${s('Cost', 'هزینه')}`} placeholder={s('Cost', 'هزینه')} value={r.rowIndex in ctext ? ctext[r.rowIndex] : r.cost === null ? '' : String(r.cost)} onChange={(e) => setCtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} />}
-              {hasW && <input className="input" inputMode="decimal" dir="ltr" style={{ width: 70 }} data-testid={`res-w-${r.rowIndex}`} aria-label={`${r.item} — ${plan?.columns[5]?.name ?? s('Weight', 'وزن')}`} placeholder={String(r.weight)} value={r.rowIndex in wtext ? wtext[r.rowIndex] : ''} onChange={(e) => setWtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} />}
-            </label>
-          ))}
+        <div className="yg-scroll">
+          <table className="yg res">
+            <thead>
+              <tr>
+                <th scope="col" rowSpan={money ? 2 : 1}>{s('Item', 'قلم')}</th>
+                <th scope="colgroup" colSpan={money ? 2 : 1}>{s('Forecast', 'پیش‌بینی')}</th>
+                <th scope="colgroup" colSpan={money ? 2 : 1}>{s('Actual', 'عملکرد')}</th>
+                {hasW && <th scope="col" rowSpan={money ? 2 : 1}>{plan?.columns[5]?.name ?? s('Weight', 'وزن')}</th>}
+              </tr>
+              {money && <tr>{[0, 1].map((g) => <Fragment key={g}><th scope="col">{s('Quantity', 'تعداد')}</th><th scope="col">{s('Amount', 'مبلغ')}</th></Fragment>)}</tr>}
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.rowIndex}>
+                  <th scope="row" dir="auto">{r.item}{unitOf.get(r.item) ? <span className="yg-ref">{unitOf.get(r.item)}</span> : null}</th>
+                  <td className="yg-total">{r.plan === null ? '—' : fmt(r.plan)}</td>
+                  {money && <td className="yg-total">{r.budget === null ? '—' : fmt(r.budget)}</td>}
+                  <td><input className="input" inputMode="decimal" dir="ltr" data-testid={`res-in-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual quantity', 'عملکرد تعداد')}`} value={shown(r.rowIndex, r.actual)} onChange={(e) => setText((t) => ({ ...t, [r.rowIndex]: e.target.value }))} /></td>
+                  {money && <td><input className="input" inputMode="decimal" dir="ltr" data-testid={`res-c-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual amount', 'عملکرد مبلغ')}`} value={r.rowIndex in ctext ? ctext[r.rowIndex] : r.cost === null ? '' : String(r.cost)} onChange={(e) => setCtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} /></td>}
+                  {hasW && <td><input className="input" inputMode="decimal" dir="ltr" style={{ width: 60 }} data-testid={`res-w-${r.rowIndex}`} aria-label={`${r.item} — ${plan?.columns[5]?.name ?? s('Weight', 'وزن')}`} placeholder={String(r.weight)} value={r.rowIndex in wtext ? wtext[r.rowIndex] : ''} onChange={(e) => setWtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} /></td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
         <p className="hint">{s('Leave empty = not reported yet. 0 = reported as zero.', 'خالی = هنوز ثبت نشده. ۰ = صفر ثبت شده.')}</p>
-        {hasW && <p className="hint">{s('The small box after each result is the weight of this record (empty = unchanged, now shown inside the box): 1 counts fully, 0.5 counts half, 0 leaves the record out of the percentages.', 'کادر کوچک بعد از هر نتیجه، وزنِ همین ثبت است (خالی = بدون تغییر؛ مقدار فعلی داخل کادر دیده می‌شود): ۱ کامل حساب می‌شود، ۰٫۵ نیمه، و ۰ ثبت را از درصدها بیرون می‌گذارد.')}</p>}
+        {hasW && <p className="hint">{s('The box in the last column is the weight of this record (empty = unchanged, now shown inside the box): 1 counts fully, 0.5 counts half, 0 leaves the record out of the percentages.', 'کادر ستون آخر، وزنِ همین ثبت است (خالی = بدون تغییر؛ مقدار فعلی داخل کادر دیده می‌شود): ۱ کامل حساب می‌شود، ۰٫۵ نیمه، و ۰ ثبت را از درصدها بیرون می‌گذارد.')}</p>}
         {setting && <label className="check"><input type="checkbox" data-testid="res-zero" checked={zeroCounts} onChange={(e) => setPlanSettingAction(setting.name, e.target.checked ? 1 : 0)} />{s('Count a result of 0 as reported (otherwise it is treated like empty in all progress numbers)', 'عملکرد ۰ ثبت‌شده حساب شود (وگرنه در همهٔ درصدها مثل خالی حساب می‌شود)')}</label>}
       </div>
     </Modal>
