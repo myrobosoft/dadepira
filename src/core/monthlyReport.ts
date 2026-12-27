@@ -203,7 +203,7 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
     const money = pl.items.some((i) => i.money);
     const perGroup = money ? 2 : 1;
     const groups = [s('Forecast', 'پیش‌بینی'), s('Actual', 'عملکرد'), s('Achieved', 'درصد تحقق')];
-    const sides = [s('Quantity', 'تعداد'), s('Amount', 'مبلغ')];
+    const sides = [s('Quantity', 'مقدار'), s('Amount', 'مبلغ')];
     const head = money
       ? `<tr><th rowspan="2">${esc(s('Item', 'قلم'))}</th><th rowspan="2">${esc(s('Unit', 'واحد'))}</th>${groups.map((g) => `<th colspan="2">${esc(g)}</th>`).join('')}<th rowspan="2">${esc(s('Status', 'وضعیت'))}</th></tr><tr>${groups.map(() => sides.map((x) => `<th>${esc(x)}</th>`).join('')).join('')}</tr>`
       : `<tr>${[s('Item', 'قلم'), s('Unit', 'واحد'), ...groups, s('Status', 'وضعیت')].map((x) => `<th>${esc(x)}</th>`).join('')}</tr>`;
@@ -228,7 +228,7 @@ export function monthlyReportHtml(tables: Table[], month: number, lang: string, 
       ...pl.items.map((i) => [esc(i.item), esc(i.unit), ...pair(n(i.cumPlan), n(i.money ? i.money.cumBudget : null)), ...pair(n(i.cumActual), n(i.money ? i.money.cumCost : null)), ...pair(pc(i.cumPct), pc(i.money?.pct ?? null)), STATUS[i.cumStatus]]),
       ...(money ? [total(sum('cumBudget'), anyCum ? sum('cumCost') : null, pl.overall)] : []),
     ]));
-    if (money) out.push(p(esc(s('“To date” counts, for each column pair, only the months whose result (quantity) or cost (amount) has been entered. The status is that of the quantity.', 'در «از ابتدا»، برای تعداد فقط ماه‌هایی حساب شده‌اند که عملکردشان ثبت شده، و برای مبلغ فقط ماه‌هایی که هزینه‌شان ثبت شده است. ستون وضعیت بر اساس تعداد است.'))));
+    if (money) out.push(p(esc(s('“To date” counts, for each column pair, only the months whose result (quantity) or cost (amount) has been entered. The status is that of the quantity.', 'در «از ابتدا»، برای مقدار فقط ماه‌هایی حساب شده‌اند که عملکردشان ثبت شده، و برای مبلغ فقط ماه‌هایی که هزینه‌شان ثبت شده است. ستون وضعیت بر اساس مقدار است.'))));
     const bars = pl.items.filter((i) => i.cumPct !== null).map((i) => ({ label: i.item, pct: i.cumPct!, color: COLORS[i.cumStatus] }));
     if (bars.length) out.push(h(3, s('Percent of plan to date', 'درصد انجام برنامه تا این ماه')), barChartImg(bars, { rtl: fa, fmt: (x) => n(x), alt: s('Percent of plan to date by item', 'درصد انجام برنامه به تفکیک قلم') }));
     if (pl.trend.length > 1) out.push(h(3, s('Overall percent, month by month', 'درصد کل، ماه به ماه')), barChartImg(pl.trend.map((x) => ({ label: monthName(x.label), pct: x.pct })), { rtl: fa, fmt: (x) => n(x), alt: s('Overall percent by month', 'درصد کل به تفکیک ماه') }));

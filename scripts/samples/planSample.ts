@@ -18,14 +18,14 @@ const TX = {
     settings: 'Plan settings', settingName: 'Setting', settingValue: 'Value', zeroText: 'Count a zero result as reported (1 = yes, 0 = no, treat as not reported)',
     items: 'Plan items', plan: 'Plan and actual', item: 'Item', unit: 'Unit', weight: 'Weight', budget: 'Budget', monthNo: 'Month no', month: 'Month', planCol: 'Plan', actual: 'Actual', recWeight: 'Record weight', cost: 'Cost',
     months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    units: { count: 'count', amount: 'amount', hours: 'hours', pdh: 'person-hours' },
+    units: { count: 'count', amount: 'million', hours: 'hours', pdh: 'person-hours' },
     names: ['Items sold', 'Sales amount', 'Working hours', 'Training person-hours', 'New customers'],
   },
   fa: {
     settings: 'تنظیمات برنامه', settingName: 'تنظیم', settingValue: 'مقدار', zeroText: 'عملکرد صفر هم ثبت‌شده حساب شود (۱ = بله، ۰ = خیر، ثبت‌نشده فرض شود)',
     items: 'اقلام برنامه', plan: 'برنامه و عملکرد', item: 'قلم', unit: 'واحد', weight: 'وزن', budget: 'بودجه', monthNo: 'شمارهٔ ماه', month: 'ماه', planCol: 'برنامه', actual: 'عملکرد', recWeight: 'وزن ثبت', cost: 'هزینه',
     months: ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'],
-    units: { count: 'تعداد', amount: 'مبلغ', hours: 'ساعت', pdh: 'نفر-ساعت' },
+    units: { count: 'تعداد', amount: 'میلیون ریال', hours: 'ساعت', pdh: 'نفر-ساعت' },
     names: ['قلم جنس فروخته‌شده', 'مبلغ فروش', 'ساعت کار', 'نفر-ساعت آموزش', 'مشتری جدید'],
   },
 } as const;

@@ -783,7 +783,7 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
                 <th scope="colgroup" colSpan={money ? 2 : 1}>{s('Actual', 'عملکرد')}</th>
                 {hasW && <th scope="col" rowSpan={money ? 2 : 1}>{plan?.columns[5]?.name ?? s('Weight', 'وزن')}</th>}
               </tr>
-              {money && <tr>{[0, 1].map((g) => <Fragment key={g}><th scope="col">{s('Quantity', 'تعداد')}</th><th scope="col">{s('Amount', 'مبلغ')}</th></Fragment>)}</tr>}
+              {money && <tr>{[0, 1].map((g) => <Fragment key={g}><th scope="col">{s('Quantity', 'مقدار')}</th><th scope="col">{s('Amount', 'مبلغ')}</th></Fragment>)}</tr>}
             </thead>
             <tbody>
               {rows.map((r) => (
@@ -791,7 +791,7 @@ export function ResultsDialog({ tables, onClose }: { tables: Table[]; onClose: (
                   <th scope="row" dir="auto">{r.item}{unitOf.get(r.item) ? <span className="yg-ref">{unitOf.get(r.item)}</span> : null}</th>
                   <td className="yg-total">{r.plan === null ? '—' : fmt(r.plan)}</td>
                   {money && <td className="yg-total">{r.budget === null ? '—' : fmt(r.budget)}</td>}
-                  <td><input className="input" inputMode="decimal" dir="ltr" data-testid={`res-in-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual quantity', 'عملکرد تعداد')}`} value={shown(r.rowIndex, r.actual)} onChange={(e) => setText((t) => ({ ...t, [r.rowIndex]: e.target.value }))} /></td>
+                  <td><input className="input" inputMode="decimal" dir="ltr" data-testid={`res-in-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual quantity', 'عملکرد مقدار')}`} value={shown(r.rowIndex, r.actual)} onChange={(e) => setText((t) => ({ ...t, [r.rowIndex]: e.target.value }))} /></td>
                   {money && <td><input className="input" inputMode="decimal" dir="ltr" data-testid={`res-c-${r.rowIndex}`} aria-label={`${r.item} — ${s('Actual amount', 'عملکرد مبلغ')}`} value={r.rowIndex in ctext ? ctext[r.rowIndex] : r.cost === null ? '' : String(r.cost)} onChange={(e) => setCtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} /></td>}
                   {hasW && <td><input className="input" inputMode="decimal" dir="ltr" style={{ width: 60 }} data-testid={`res-w-${r.rowIndex}`} aria-label={`${r.item} — ${plan?.columns[5]?.name ?? s('Weight', 'وزن')}`} placeholder={String(r.weight)} value={r.rowIndex in wtext ? wtext[r.rowIndex] : ''} onChange={(e) => setWtext((m) => ({ ...m, [r.rowIndex]: e.target.value }))} /></td>}
                 </tr>
