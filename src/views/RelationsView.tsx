@@ -311,7 +311,7 @@ export function RelationsView() {
                         <span className="truncate grow" dir="auto">
                           {c.name}
                         </span>
-                        {showTypes && <span className="hint" style={{ fontSize: 10 }}>{c.type}</span>}
+                        {showTypes && <span className="hint" style={{ fontSize: 11 }}>{c.type}</span>}
                         <span className="port r" onPointerDown={(e) => onPortDown(e, tb.name, ci)} />
                       </div>
                     );

@@ -212,7 +212,7 @@ button {
 
 .soon {
   margin-inline-start: auto;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   border: 1px solid var(--border-strong);
   color: var(--text-3);
@@ -2348,7 +2348,7 @@ div.wd-app .wd-sheet, div.wd-app .wd-sheet * { --tx: #222; --tx2: #333; }
 .swatches button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; padding: 0; }
 .swatches button.on { box-shadow: 0 0 0 2px var(--accent); }
 .ab-src { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 8px; font-size: 12.5px; }
-.ab-src .tag { font-size: 10.5px; color: var(--text-3); text-transform: uppercase; }
+.ab-src .tag { font-size: 11px; color: var(--text-3); text-transform: uppercase; }
 .ab-top-modes { display: flex; gap: 8px; align-items: center; }
 .app-view { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; min-height: 0; }
 .app-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
@@ -2639,7 +2639,7 @@ div.sx-trace-dep { border-color: #f5a524; background: #f5a5241a; }
 .sql-comp { position: absolute; z-index: 30; margin: 0; padding: 4px; list-style: none; min-width: 200px; max-width: 360px; max-height: 240px; overflow: auto; background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: 8px; box-shadow: 0 8px 24px #0003; font: 12.5px var(--font-mono); direction: ltr; }
 .sql-comp li { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
 .sql-comp li.on { background: var(--accent-soft); color: var(--accent); }
-.sql-comp .ck { width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; background: var(--surface-3); color: var(--text-2); flex: none; }
+.sql-comp .ck { width: 16px; height: 16px; border-radius: 4px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-3); color: var(--text-2); flex: none; }
 .sql-comp .ck-table { background: #3b82f633; color: #3b82f6; } .sql-comp .ck-column { background: #30a46c33; color: #30a46c; } .sql-comp .ck-fn { background: #8e4ec633; color: #8e4ec6; }
 .sql-comp .cl { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .sql-comp .cd { color: var(--text-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
@@ -2752,7 +2752,7 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .sv-how ol { margin: 8px 0; padding-inline-start: 20px; line-height: 1.8; }
 .sv-note.warn { color: var(--danger); }
 .sv-words { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
-.sv-word small { color: var(--text-3); font-size: 10px; }
+.sv-word small { color: var(--text-3); font-size: 11px; }
 .sv-answers { margin: 8px 0 0; padding-inline-start: 18px; max-height: 240px; overflow: auto; font-size: 12.5px; }
 .sv-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sv-controls:has(select) { align-items: flex-end; }
@@ -3208,7 +3208,7 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
 .check-item b { font-weight: 600; }
 .check-item:disabled { cursor: default; }
 .check-snip { color: var(--text-2); font-style: normal; }
-.thumb-flag { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--warn, #d97706); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.thumb-flag { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--warn, #d97706); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
 .btn .badge { margin-inline-start: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 
 /* outline view */

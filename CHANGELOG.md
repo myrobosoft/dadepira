@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Easier reading: small labels are at least 11 px.
 - Behind plan also lists spending above the budget: plan items with money, and budget lines (income tables are not counted).
 
 ## 0.10.0
