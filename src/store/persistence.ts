@@ -78,16 +78,18 @@ export function applyDocument(lang: Lang, theme: ThemeId): void {
 export function loadPreferences(): void {
   let lang: Lang = navigator.language?.toLowerCase().startsWith('fa') ? 'fa' : 'en';
   let theme: ThemeId = 'light';
+  let simple = false;
   try {
     const l = localStorage.getItem(LANG_KEY);
     if (l === 'fa' || l === 'en') lang = l;
+    simple = localStorage.getItem('dadepira.simple') === '1';
     const t = localStorage.getItem(THEME_KEY) as ThemeId | null;
     if (t && THEMES.includes(t)) theme = t;
     else if (!t && window.matchMedia?.('(prefers-color-scheme: dark)').matches) theme = 'dark';
   } catch {
     /* storage unavailable */
   }
-  setState({ lang, theme });
+  setState({ lang, theme, simple });
   applyDocument(lang, theme);
 }
 

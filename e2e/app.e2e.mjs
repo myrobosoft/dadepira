@@ -51,6 +51,22 @@ t('the app opens and shows the main views', async (page) => {
   assert.ok((await page.$$('.sidebar nav button')).length >= 8);
 });
 
+t('simple mode leaves four pages in the menu, is remembered, and can be turned off', async (page) => {
+  await openApp(page, app.url);
+  const count = () => page.locator('.sidebar nav button').count();
+  const all = await count();
+  await page.locator('[data-testid="about-open"]').click();
+  await page.locator('[data-testid="about-simple"]').check();
+  await page.keyboard.press('Escape');
+  assert.equal(await count(), 4);
+  await page.reload();
+  await page.locator('[data-testid="simple-off"]').waitFor();
+  assert.equal(await count(), 4, 'still on after a reload');
+  await page.locator('[data-testid="simple-off"]').click();
+  assert.equal(await count(), all);
+  assert.equal(await page.locator('[data-testid="simple-off"]').count(), 0);
+});
+
 for (const [w, h] of [[390, 800], [768, 1024], [1024, 768], [1200, 800], [1366, 768]]) {
   t(`no sideways scrolling on a ${w}px wide screen`, { page: { viewport: { width: w, height: h }, hasTouch: true } }, async (page) => {
     await openApp(page, app.url);

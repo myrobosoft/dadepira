@@ -36,6 +36,8 @@ export type PasswordPrompt = { mode: 'encrypt'; as: 'json' | 'html' } | { mode: 
 export interface AppState {
   lang: Lang;
   theme: ThemeId;
+  /** the side menu lists only the everyday pages (kept in this browser, not in the project) */
+  simple: boolean;
   view: View;
   hydrated: boolean;
   /** Full-screen runner of a standalone page: only the opened item, no menus (Shift+click opens the workspace). Never saved. */
@@ -102,6 +104,7 @@ export interface AppState {
 export const initialState: AppState = {
   lang: 'fa',
   theme: 'light',
+  simple: false,
   view: 'data',
   hydrated: false,
   kiosk: false,

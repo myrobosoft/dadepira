@@ -14,7 +14,7 @@ import type { ThemeId } from '../core/types';
 import { THEMES } from '../core/types';
 import { useFmt, useT } from '../i18n';
 import type { Key } from '../i18n';
-import { closeConfirm, dismissToast, openPasswordPrompt, setLang, setProjectName, setTheme, setView } from '../store/actions';
+import { closeConfirm, dismissToast, openPasswordPrompt, setLang, setProjectName, setSimple, setTheme, setView } from '../store/actions';
 import type { View } from '../store/store';
 import { useStore } from '../store/store';
 import { Icon } from './Icon';
@@ -37,6 +37,7 @@ import { BehindPlanDialog } from './BehindPlanDialog';
 import { MonthlyReportDialog } from './MonthlyReportDialog';
 import { monthlyMonths } from '../core/monthlyReport';
 import { behindPlan, hasBehindTables } from '../core/behindPlan';
+import { inMenu } from '../core/simpleMode';
 import { useSx } from './sheet/sxText';
 
 const THEME_SWATCH: Record<ThemeId, [string, string]> = {
@@ -80,10 +81,15 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const [net, setNet] = useState(onlineOn());
   const [csvOn, setCsvOn] = useState(csvSafe());
+  const simple = useStore((s) => s.simple);
   return (
     <Modal title={t('about.title')} narrow onClose={onClose} footer={<button className="btn" onClick={onClose}>{t('about.close')}</button>}>
       <div className="about" data-testid="about">
         <p>{t('about.desc')}</p>
+        <label className="about-net" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '8px 0' }}>
+          <input type="checkbox" data-testid="about-simple" checked={simple} onChange={(e) => setSimple(e.target.checked)} />
+          <span><b>{t('about.simple')}</b><br /><span className="hint">{t('about.simpleHint')}</span></span>
+        </label>
         <label className="about-net" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '8px 0' }}>
           <input type="checkbox" data-testid="about-online" checked={net} onChange={(e) => { setNet(e.target.checked); setOnline(e.target.checked); }} />
           <span><b>{t('about.online')}</b><br /><span className="hint">{t('about.onlineHint')}</span></span>
@@ -117,6 +123,7 @@ export function Sidebar() {
   const t = useT();
   const fmt = useFmt();
   const view = useStore((s) => s.view);
+  const simple = useStore((s) => s.simple);
   const [about, setAbout] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [guide, setGuide] = useState<string | null | undefined>(undefined);
@@ -137,7 +144,7 @@ export function Sidebar() {
   const nDecisions = useStore((s) => s.decisions.length);
   const nSheets = useStore((s) => s.sheets.length);
 
-  const item = (v: View, icon: IconName, label: Key, count: number) => (
+  const item = (v: View, icon: IconName, label: Key, count: number) => inMenu(v, simple, view) && (
     <button className={`nav-item${view === v ? ' active' : ''}`} onClick={() => setView(v)} aria-current={view === v ? 'page' : undefined}>
       <Icon name={icon} />
       <span>{t(label)}</span>
@@ -178,6 +185,7 @@ export function Sidebar() {
 
       <div className="sidebar-foot">
         {t('sidebar.foot')}
+        {simple && <button type="button" className="about-link" data-testid="simple-off" title={t('simple.showAll')} aria-label={t('simple.showAll')} onClick={() => setSimple(false)}>{t('simple.showAll')}</button>}
         <button type="button" className="about-link" data-testid="guide-open" title={t('guide.link')} onClick={() => openGuide()}>{t('guide.link')}</button>
         <button type="button" className="about-link" data-testid="privacy-open" title={t('privacy.link')} onClick={() => setPrivacy(true)}>{t('privacy.link')}</button>
         <button type="button" className="about-link" data-testid="about-open" title={t('about.link')} onClick={() => setAbout(true)}>{t('about.link')}</button>

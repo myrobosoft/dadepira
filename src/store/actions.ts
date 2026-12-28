@@ -127,6 +127,15 @@ export function setTheme(theme: ThemeId): void {
   }
 }
 
+export function setSimple(simple: boolean): void {
+  setState({ simple });
+  try {
+    localStorage.setItem('dadepira.simple', simple ? '1' : '0');
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function setView(view: View): void {
   setState({ view });
 }
