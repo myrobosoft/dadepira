@@ -31,6 +31,12 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - name: Check the signing key (before the long build)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: bash scripts/android-keystore-check.sh
       - name: Android SDK pieces
         shell: bash
         run: |
@@ -72,7 +78,7 @@ jobs:
           APK=$(find src-tauri/gen/android -name '*unsigned*.apk' | head -n1)
           [ -n "$APK" ] || { echo "no APK found"; find src-tauri/gen/android -name '*.apk'; exit 1; }
           if [ -n "${KS_B64:-}" ]; then
-            echo "$KS_B64" | base64 -d > release.jks
+            printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > release.jks
             KS=release.jks; PASS="$KS_PASS"; ALIAS="$KS_ALIAS"
           else
             keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dadepira -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=DadePira debug"
