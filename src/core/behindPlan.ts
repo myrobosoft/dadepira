@@ -1,13 +1,14 @@
 // "Behind plan": one list of what is late or off track across the work-management templates (plan vs actual, project tasks,
-// OKR key results, budget). Pure: it only reads the tables.
+// OKR key results, budget), including spending above the budget. Pure: it only reads the tables.
 import type { Table } from './types';
 import { findPlanTables } from './planItem';
+import { hasMoney } from './planMoney';
 import { findProjectTables, isIsoDate } from './projectTasks';
 import { findOkrTables } from './okr';
 import { findBudgetTables } from './budgetActual';
 
 export type BehindSource = 'plan' | 'tasks' | 'okr' | 'budget';
-export type BehindKind = 'behind' | 'missing' | 'overdue' | 'blocked' | 'late' | 'noCheckin' | 'wrongWay';
+export type BehindKind = 'behind' | 'missing' | 'overdue' | 'blocked' | 'late' | 'noCheckin' | 'wrongWay' | 'overBudget' | 'noBudget';
 export interface BehindItem {
   source: BehindSource; kind: BehindKind; level: 'red' | 'yellow'; table: string; name: string;
   /** progress against plan to date (plan), expected share (tasks "late"), progress (OKR) – in percent */
@@ -20,6 +21,20 @@ export interface BehindItem {
 export const GREEN_FROM = 95;
 export const YELLOW_FROM = 80;
 const LATE_GAP = 25;
+/** Plan items with money: the same tolerance as the monthly report (more than 105 % of the budget), red above 120 %. */
+export const OVER_FROM = 200 - GREEN_FROM;
+const OVER_RED = 200 - YELLOW_FROM;
+/** Budget lines: the same limits as the status column of the budget template (above 100 %, red above 110 %). */
+const LINE_OVER = 100, LINE_RED = 110;
+/** Income tables have the same shape, with a target instead of a budget; more income than the target is not overspending. */
+const isSpending = (t: Table) => /budget|بودجه|هزینه/i.test(t.columns[4].name);
+
+function spending(source: BehindSource, table: string, name: string, budget: number, cost: number, from: number, red: number): BehindItem[] {
+  if (cost <= 0) return [];
+  if (budget <= 0) return [{ source, kind: 'noBudget', level: 'yellow', table, name }];
+  const pct = Math.round((1000 * cost) / budget) / 10;
+  return pct > from ? [{ source, kind: 'overBudget', level: pct > red ? 'red' : 'yellow', table, name, pct }] : [];
+}
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const dayNo = (s: unknown): number | null => (typeof s === 'string' && isIsoDate(s) ? Math.round(Date.parse(s.trim() + 'T00:00:00Z') / 86400000) : null);
@@ -46,6 +61,12 @@ function planItems(tables: Table[]): BehindItem[] {
       if (plan > 0) {
         const pct = (100 * done) / plan;
         if (pct < GREEN_FROM) out.push({ source: 'plan', kind: 'behind', level: pct < YELLOW_FROM ? 'red' : 'yellow', table: t.name, name, pct: Math.round(pct * 10) / 10 });
+      }
+      // spending to date: only the months that have a cost, so a month not entered yet does not look like saving
+      if (hasMoney(t)) {
+        const spent = rs.filter((r) => num(r[7]));
+        const total = (col: number) => spent.reduce((a, r) => a + (num(r[col]) ? (r[col] as number) : 0), 0);
+        out.push(...spending('plan', t.name, name, total(6), total(7), OVER_FROM, OVER_RED));
       }
       if (lost.length) out.push({ source: 'plan', kind: 'missing', level: 'yellow', table: t.name, name, months: lost, count: lost.length });
     }
@@ -107,6 +128,15 @@ function budgetItems(tables: Table[]): BehindItem[] {
     const byMonth = new Map<number, { label: string; n: number }>();
     for (const r of rows) if ((r[2] as number) < lastReported && !num(r[5])) { const m = byMonth.get(r[2] as number) ?? { label: String(r[3] ?? r[2]), n: 0 }; m.n++; byMonth.set(r[2] as number, m); }
     for (const [, m] of [...byMonth].sort((a, b) => a[0] - b[0])) out.push({ source: 'budget', kind: 'missing', level: 'yellow', table: t.name, name: m.label, months: [m.label], count: m.n });
+    if (!isSpending(t)) continue;
+    const lines = new Map<string, { budget: number; cost: number }>();
+    for (const r of rows) {
+      if (!num(r[5])) continue;
+      const key = String(r[1] ?? ''), x = lines.get(key) ?? { budget: 0, cost: 0 };
+      x.budget += num(r[4]) ? r[4] : 0; x.cost += r[5];
+      lines.set(key, x);
+    }
+    for (const [name, x] of lines) out.push(...spending('budget', t.name, name, x.budget, x.cost, LINE_OVER, LINE_RED));
   }
   return out;
 }

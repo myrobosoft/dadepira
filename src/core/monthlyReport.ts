@@ -1,7 +1,7 @@
 // The monthly report: one chosen month of the plan-vs-actual (and budget / income) tables as a ready-to-print report.
 // Percentages follow the plan template and "Behind plan": to-date = results over the plan of the months that have a result
 // (record weights applied); the overall figure is the average of the items' to-date percentages, weighted by item weight.
-import { GREEN_FROM, YELLOW_FROM } from './behindPlan';
+import { GREEN_FROM, OVER_FROM, YELLOW_FROM } from './behindPlan';
 import { findBudgetTables } from './budgetActual';
 import { findPlanTables } from './planItem';
 import { hasMoney } from './planMoney';
@@ -139,7 +139,7 @@ export function monthlyFigures(tables: Table[], month: number): { plans: PlanFig
 export const monthName = (label: string) => label.replace(/^\s*[0-9۰-۹]+\s*[-.)]?\s*(?=\D)/, '');
 
 /** spending more than this share of the budget is called out (the mirror of "green from 95 % of the plan") */
-export const OVER_FROM = 200 - GREEN_FROM;
+export { OVER_FROM };
 const overBudget = (i: ItemFigures) => !!i.money && (i.money.pct !== null ? i.money.pct > OVER_FROM : i.money.cumCost > 0);
 
 /** items that belong in the "causes and actions" table */

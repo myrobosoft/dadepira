@@ -73,3 +73,24 @@ test('tables that are not work-management tables give an empty list', () => {
   assert.equal(hasBehindTables([other]), false);
   assert.equal(hasBehindTables([plan([])]), true);
 });
+
+const money = (rows: (string | number | null)[][]): Table => ({ name: 'Plan and actual', pk: [], columns: [
+  { name: 'Item', type: 'text' }, { name: 'Month no', type: 'integer' }, { name: 'Month', type: 'text' }, { name: 'Plan', type: 'real' }, { name: 'Actual', type: 'real' }, { name: 'Weight', type: 'real' }, { name: 'Budget', type: 'real' }, { name: 'Cost', type: 'real' }], rows });
+
+test('plan money: spending to date above the budget is listed; months without a cost are left out', () => {
+  const r = behindPlan([money([
+    ['Fine', 1, 'Jan', 10, 10, 1, 100, 105], ['Fine', 2, 'Feb', 10, null, 1, 100, null],
+    ['Over', 1, 'Jan', 10, 10, 1, 100, 110],
+    ['Far', 1, 'Jan', 10, 10, 1, 100, 130],
+    ['Free', 1, 'Jan', 10, 10, 1, 0, 5],
+  ])]);
+  assert.deepEqual(r.map((x) => [x.name, x.kind, x.level, x.pct]), [['Far', 'overBudget', 'red', 130], ['Over', 'overBudget', 'yellow', 110], ['Free', 'noBudget', 'yellow', undefined]]);
+});
+
+test('budget lines over budget are listed; the same numbers in an income table are not', () => {
+  const lines = (target: string): Table => ({ name: 'Lines', pk: [], columns: [{ name: 'Category', type: 'text' }, { name: 'Line', type: 'text' }, { name: 'Month no', type: 'integer' }, { name: 'Month', type: 'text' }, { name: target, type: 'real' }, { name: 'Actual', type: 'real' }],
+    rows: [['P', 'S', 1, 'Jan', 100, 120], ['P', 'T', 1, 'Jan', 100, 105], ['P', 'U', 1, 'Jan', 100, 100]] });
+  assert.deepEqual(behindPlan([lines('Budget')]).map((x) => [x.name, x.level]), [['S', 'red'], ['T', 'yellow']]);
+  assert.deepEqual(behindPlan([lines('بودجه')]).length, 2);
+  assert.deepEqual(behindPlan([lines('Target')]), []);
+});
