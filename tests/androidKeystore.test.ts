@@ -45,7 +45,7 @@ test('android signing secrets are checked before the build', { skip }, () => {
     [[b64, 'wrong-pass', 'dadepira'], /PASSWORD does not open/],
     [[b64, 'test-pass', 'other'], /ALIAS is not a key/],
   ] as const) {
-    const r = check(...args);
+    const r = check(args[0], args[1], args[2]);
     assert.equal(r.code, 1, `${why}: ${r.out}`);
     assert.match(r.out, why);
     assert.ok(!r.out.includes(b64.slice(0, 40)) && !r.out.includes('test-pass') && !r.out.includes('wrong-pass'), 'secrets are never printed');
