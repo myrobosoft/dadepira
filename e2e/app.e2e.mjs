@@ -836,7 +836,8 @@ t('forms: the form editor tabs live in the one shared ribbon, in design mode onl
   assert.ok((await page.locator('.rb-tab').count()) >= 2, 'the ribbon still has the global tabs');
   await page.locator('[data-testid="form-mode-design"]').click();
   await page.waitForSelector('.wd-app .wd-edwrap');
-  assert.ok((await page.locator('.ribbon .wd-tab').count()) >= 5);
+  // the ribbon tabs arrive a moment after the editor itself (they are moved there by an effect), so wait for them
+  await page.locator('.ribbon .wd-tab').nth(4).waitFor();
 });
 
 // opening a file while the app restored the last project asks "Replace current project?"
