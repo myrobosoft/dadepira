@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 - Simple mode (About ▸ Simple mode, off by default): the side menu lists only Data, Dashboards, Presentations and Reports; monthly report and behind plan stay on the Tools tab. Nothing is deleted, and it can be turned off at any time.
 - Easier reading: small labels are at least 11 px.
 - Behind plan also lists spending above the budget: plan items with money, and budget lines (income tables are not counted).
