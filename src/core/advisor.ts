@@ -1296,6 +1296,27 @@ function explorePlan(c: Ctx): StepDef[] {
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
     return idx.slice(0, cap).sort((a, b) => a - b);
   };
+  /**
+   * Hopkins also calls a single bell-shaped cloud "clusterable". So the best K-means split must be clearly better than the best split of
+   * clouds that have no groups but the same size and correlations. Positive long-tailed columns (amounts, counts) are compared on a log
+   * scale, where a tail no longer looks like a group.
+   */
+  const beatsOneCloud = (X: number[][]): { real: boolean; sil: number; limit: number } => {
+    const sub = sampleRows(X.length, 300).map((i) => X[i]);
+    const tail = sub[0].map((_, j) => { const v = sub.map((r) => r[j]); const m = S.mean(v), sd = Math.sqrt(S.mean(v.map((x) => (x - m) ** 2))); return Math.min(...v) > 0 && S.mean(v.map((x) => (x - m) ** 3)) > sd ** 3; });
+    const Z: number[][] = T.cluster.standardize(sub.map((r) => r.map((x, j) => (tail[j] ? Math.log(x) : x)))).Z;
+    const best = (M: number[][]): number => {
+      let top = -1;
+      for (let k = 2; k <= Math.min(8, Math.floor(M.length / 4)); k++) top = Math.max(top, T.cluster.silhouette(M, T.cluster.kmeans(M, k, { nInit: 3, seed: 11 }).labels).mean);
+      return top;
+    };
+    const rand = T.rng(29), gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math.PI * rand());
+    // random mixtures of the rows: a normal cloud with exactly the covariance of the data
+    const cloud = () => Z.map(() => { const row = new Array<number>(Z[0].length).fill(0); for (const z of Z) { const g = gauss(); for (let j = 0; j < row.length; j++) row[j] += g * z[j]; } return row.map((x) => x / Math.sqrt(Z.length)); });
+    const ref = Array.from({ length: 12 }, () => best(T.cluster.standardize(cloud()).Z));
+    const m = S.mean(ref), sil = best(Z), limit = m + 2.5 * Math.sqrt(ref.reduce((a, x) => a + (x - m) ** 2, 0) / (ref.length - 1));
+    return { real: sil > limit, sil, limit };
+  };
   const tendency: StepDef = {
     id: 'tendency', title: L('Is there cluster structure?', 'آیا ساختار خوشه‌ای هست؟'), why: L('Hopkins statistic: near 0.5 = no structure, near 1 = clustered.', 'آمارهٔ هاپکینز: نزدیک ۰٫۵ = بدون ساختار، نزدیک ۱ = خوشه‌ای.'),
     run: () => {
@@ -1309,6 +1330,11 @@ function explorePlan(c: Ctx): StepDef[] {
       if (h < 0.6) {
         c.state.final = { headline: L(`No clear cluster structure (Hopkins ${fm(h, 2)}).`, `ساختار خوشه‌ای روشنی نیست (هاپکینز ${fm(h, 2)}).`), bullets: [] };
         return { status: 'ok', summary: L(`Hopkins ${fm(h, 2)}: the data look uniformly spread; clustering would invent groups.`, `هاپکینز ${fm(h, 2)}: داده یکنواخت پخش است؛ خوشه‌بندی گروه‌هایی ساختگی می‌سازد.`), tables: [{ head: ['Hopkins'], rows: [[fm(h, 2)]] }] };
+      }
+      const one = beatsOneCloud(X);
+      if (!one.real) {
+        c.state.final = { headline: L('No clear cluster structure: the data look like one cloud.', 'ساختار خوشه‌ای روشنی نیست: داده شبیه یک تودهٔ یکپارچه است.'), bullets: [] };
+        return { status: 'ok', summary: L(`Splitting the data is no better than splitting a single cloud with the same spread (silhouette ${fm(one.sil, 2)}, needed above ${fm(one.limit, 2)}); groups would be invented.`, `تقسیم داده بهتر از تقسیم یک تودهٔ یکپارچه با همان پراکندگی نیست (سیلوئت ${fm(one.sil, 2)}، لازم: بیش از ${fm(one.limit, 2)})؛ گروه‌ها ساختگی می‌شدند.`), tables: [{ head: ['Hopkins'], rows: [[fm(h, 2)]] }] };
       }
       return { status: 'ok', summary: L(`Hopkins ${fm(h, 2)}: the data are clusterable.`, `هاپکینز ${fm(h, 2)}: داده خوشه‌پذیر است.`), tables: [{ head: ['Hopkins'], rows: [[fm(h, 2)]] }], revise: { reason: L('Clustering tendency found.', 'گرایش به خوشه دیده شد.'), steps: [chooseK, validateK, finishCluster] } };
     },
@@ -1355,7 +1381,7 @@ function explorePlan(c: Ctx): StepDef[] {
       c.state.labels = { rows: e.idx, values: km.labels.map((v: number) => v + 1), name: 'cluster' };
       const ok = (c.state.ari as number) >= 0.6 && c.state.kStable;
       c.state.disagree = !ok;
-      c.state.final = { headline: ok ? L(`${k} stable clusters found.`, `${k} خوشهٔ پایدار پیدا شد.`) : L(`${k} clusters found, but they are not clearly separated.`, `${k} خوشه یافت شد ولی به‌روشنی جدا نیستند.`), bullets: [L('All numeric columns count equally (after standardising): remove IDs and irrelevant columns if the groups look blurred.', 'همهٔ ستون‌های عددی (پس از استانداردسازی) هم‌وزن‌اند؛ اگر گروه‌ها محو بودند، ستون‌های شناسه و بی‌ربط را کنار بگذارید.'), L('The cluster number can be saved as a new column.', 'شمارهٔ خوشه را می‌توان به‌صورت ستون جدید ذخیره کرد.')] };
+      c.state.final = { headline: ok ? L(`${k} stable clusters found.`, `${k} خوشهٔ پایدار پیدا شد.`) : L(`${k} clusters found, but they are not clearly separated.`, `${k} خوشه یافت شد ولی به‌روشنی جدا نیستند.`), bullets: [L('All numeric columns count equally (after standardising): remove IDs and irrelevant columns if the groups look blurred.', 'همهٔ ستون‌های عددی (پس از استانداردسازی) هم‌وزن‌اند؛ اگر گروه‌ها محو بودند، ستون‌های شناسه و بی‌ربط را کنار بگذارید.'), L('The cluster number can be saved as a new column.', 'شمارهٔ خوشه را می‌توان به‌صورت ستون جدید ذخیره کرد.'), ...(k === 8 ? [L('The search tries at most 8 clusters; there may be more groups.', 'جست‌وجو حداکثر ۸ خوشه را می‌آزماید؛ شاید گروه‌ها بیشتر باشند.')] : [])] };
       return { status: 'ok', summary: c.state.final.headline, tables: [{ head: [L('Cluster', 'خوشه'), 'n', ...e.cols], rows }] };
     },
   };

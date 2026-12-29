@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Clustering no longer reports groups in data that is one cloud, a long tail (amounts, incomes) or just two correlated columns; it says when the limit of 8 clusters is reached.
+
 ## 0.11.0
 - Simple mode (About ▸ Simple mode, off by default): the side menu lists only Data, Dashboards, Presentations and Reports; monthly report and behind plan stay on the Tools tab. Nothing is deleted, and it can be turned off at any time.
 - Easier reading: small labels are at least 11 px.

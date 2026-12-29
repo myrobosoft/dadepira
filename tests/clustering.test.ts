@@ -49,3 +49,33 @@ test('clusters: a table of 6000 rows finishes in seconds (Ward is run on a sampl
   assert.ok(/3 stable clusters/.test(rep.headline), rep.headline);
   assert.equal(rep.labels!.values.length, 6000);
 });
+
+test('clusters: one cloud of points is not split into groups', () => {
+  for (const seed of [21, 22, 23]) {
+    const N = mkN(seed);
+    const rep = analyze(tbl(['a', 'b', 'c'], Array.from({ length: 300 }, () => [N(), N(), N()])), sp);
+    assert.ok(/No clear cluster structure/.test(rep.headline), `${seed}: ${rep.headline}`);
+    assert.equal(rep.labels, undefined);
+  }
+});
+
+test('clusters: a long tail (income-like amounts) is not reported as groups', () => {
+  const N = mkN(31);
+  const rep = analyze(tbl(['a', 'b', 'c'], Array.from({ length: 300 }, () => [Math.exp(N()), Math.exp(N()), Math.exp(N())])), sp);
+  assert.ok(/No clear cluster structure/.test(rep.headline), rep.headline);
+  assert.equal(rep.labels, undefined);
+});
+
+test('clusters: two correlated columns without groups are not split', () => {
+  const N = mkN(41);
+  const rows = Array.from({ length: 300 }, () => { const x = N(); return [x, x + 0.3 * N()]; });
+  const rep = analyze(tbl(['a', 'b'], rows), sp);
+  assert.ok(/No clear cluster structure/.test(rep.headline), rep.headline);
+});
+
+test('clusters: when the search limit is reached the report says there may be more', () => {
+  const N = mkN(51); const rows: number[][] = [];
+  for (let g = 0; g < 10; g++) for (let i = 0; i < 40; i++) rows.push([10 * (g % 4) + 0.8 * N(), 10 * Math.floor(g / 4) + 0.8 * N()]);
+  const rep = analyze(tbl(['a', 'b'], rows), sp);
+  assert.ok(rep.bullets.some((b) => /at most 8/.test(b)), JSON.stringify([rep.headline, rep.bullets]));
+});
