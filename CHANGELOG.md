@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.1
 - The in-app guide covers the light copy, Persian letters and input in queries, CSV cleaning, the analysis cautions and slide editing on a phone.
 - Single-file page: “Light copy” saves a second, smaller file with only the pages you choose, without the document editor and analysis assistant if you like. All data is in it and the original is not changed.
 - Queries: sorting text follows the Persian alphabet (پ چ ژ ک گ in their places), and division in calculated fields keeps decimals (25/4 is 6.25, no longer 6).
