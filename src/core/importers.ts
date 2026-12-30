@@ -1,4 +1,4 @@
-import { coerce, detectType } from './typeDetect';
+import { coerce, detectType, looseNumber } from './typeDetect';
 import type { Cell, ColType, Table } from './types';
 
 export type ImportErrorCode = 'empty' | 'json_invalid' | 'json_no_records' | 'unsupported' | 'binary' | 'bad_excel' | 'bad_sqlite';
@@ -353,6 +353,27 @@ export function tidyTable(headers: string[], raw: (string | null)[][]): { header
   headers = headers.map((h) => fixLetters(h));
   for (const r of raw) for (let c = 0; c < w; c++) { const v = r[c]; if (typeof v === 'string' && /[يك]/.test(v)) r[c] = fixLetters(v); }
   if (letters > 0) notes.push({ en: 'Arabic letters ي / ك were changed to the Persian ی / ک so the same word is not counted twice.', fa: 'حروف عربی «ي» و «ك» به «ی» و «ک» فارسی تبدیل شد تا یک کلمه دوبار شمرده نشود.' });
+
+  // marks nobody sees (right-to-left marks, the typographic minus) and "no value" signs must not turn a number column into text
+  for (let c = 0; c < w; c++) {
+    const numbers: { r: (string | null)[]; t: string }[] = [];
+    const blanks: (string | null)[][] = [];
+    let other = false, changed = false;
+    for (const r of raw) {
+      const v = r[c];
+      if (typeof v !== 'string' || v.trim() === '') continue;
+      const t = v.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u2212/g, '-').trim();
+      if (/^(-|–|—|n\/a|na|#n\/a|null|ندارد|نامشخص)$/i.test(t)) blanks.push(r);
+      else if (looseNumber(t) !== null) { numbers.push({ r, t }); if (t !== v.trim()) changed = true; }
+      else { other = true; break; }
+    }
+    if (other || numbers.length < 2 || blanks.length >= numbers.length) continue;
+    if (changed) for (const x of numbers) x.r[c] = x.t;
+    if (blanks.length) {
+      for (const r of blanks) r[c] = null;
+      notes.push({ en: `Column “${headers[c]}”: ${blanks.length} cell(s) with “-”, N/A or similar were read as empty, so the column stays numeric.`, fa: `ستون «${headers[c]}»: ${blanks.length} خانه با «-»، N/A یا مانند آن خالی خوانده شد تا ستون عددی بماند.` });
+    }
+  }
 
   // numbers dressed up as text
   for (let c = 0; c < w; c++) {

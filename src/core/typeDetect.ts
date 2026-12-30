@@ -105,6 +105,8 @@ export function detectType(values: ReadonlyArray<string | null | undefined>): Co
     if (v === '') continue;
     seen++;
     const n = stripGrouping(normalizeDigits(v));
+    // 16 digits and more are card or account numbers: Excel keeps only 15, and summing them means nothing
+    if ((allInt || allReal) && /^[+-]?\d{16,}$/.test(n)) allInt = allReal = false;
     if (allInt && !isSafeInt(n)) allInt = false;
     if (allReal && !isNumber(n)) allReal = false;
     if (allBool && !BOOL_RE.test(v)) allBool = false;
