@@ -1,3 +1,4 @@
+import { readLight } from './lightCopy';
 // Lazy loader for the supplied rich-text editor (vendor/word-editor.single.html, split by scripts/extract-word-editor.mjs).
 // It is loaded from public/vendor/ only when the Reports page is opened, so it costs nothing elsewhere.
 
@@ -63,6 +64,7 @@ export function loadEditorPlugins(): Promise<unknown[]> {
   pluginsLoading = (async () => {
     try {
       const emb = document.getElementById('dd-wd-plugins');
+      if (readLight()?.editor === false) return [];
       if (emb?.textContent) return JSON.parse(emb.textContent) as unknown[];
       const r = await fetch(url('plugins.json'));
       return r.ok ? ((await r.json()) as unknown[]) : [];
@@ -82,6 +84,17 @@ export function loadWordEditor(): Promise<WdApi> {
   if (w.Wd) return Promise.resolve(w.Wd);
   if (loading) return loading;
   loading = new Promise<WdApi>((resolve, reject) => {
+    if (readLight()?.editor === false) {
+      const css = document.getElementById('dd-wd-css');
+      if (css && !document.getElementById('wd-css')) {
+        const st = document.createElement('style');
+        st.id = 'wd-css';
+        st.textContent = css.textContent;
+        document.head.appendChild(st);
+      }
+      reject(new Error('this light copy has no editor'));
+      return;
+    }
     // Standalone build: the editor sources are embedded in the page itself.
     const embJs = document.getElementById('dd-wd-js');
     const embCss = document.getElementById('dd-wd-css');

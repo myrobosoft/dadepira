@@ -4,6 +4,7 @@ import { setSqlDecisions } from '../core/mcdm/sqlFuncs';
 import { isEncryptedText } from '../core/crypto';
 import { trackFileDirty } from './fileState';
 import { noteChange, startVersions } from './versions';
+import { readLight } from '../core/lightCopy';
 import { hashEmbedded, readEmbeddedData, readEmbeddedStart, unpackText } from '../core/standalone';
 import { idbDeleteProject, idbGet, parseProject } from '../core/storage';
 import { isSplitManifest, loadSplit, saveSplit } from '../core/splitStore';
@@ -177,7 +178,10 @@ export async function startPersistence(): Promise<void> {
   // so opening the file again continues where the user left off, and other projects' auto-saves are never touched.
   const embedded = readEmbeddedData();
   const encryptedEmbed = embedded !== null && isEncryptedText(embedded);
-  const key = embedded === null ? PROJECT_KEY : `${PROJECT_KEY}:${hashEmbedded(embedded)}`;
+  // a light copy keeps its own draft: editing it must never show up in the full file it was made from
+  const light = readLight();
+  const key = embedded === null ? PROJECT_KEY : `${PROJECT_KEY}:${hashEmbedded(embedded)}${light ? ':light' : ''}`;
+  if (light) setState({ lightViews: light.views });
   activeKey = key;
   const autoOn = !noAutoList().includes(key);
   setState({ autosaveOn: autoOn });
@@ -205,6 +209,7 @@ export async function startPersistence(): Promise<void> {
       /* nothing usable */
     }
   }
+  if (light && !light.views.includes(getState().view) && !getState().kiosk) setState({ view: light.views[0] });
   setState({ hydrated: true, saveStatus: 'idle' });
   // a newer auto-saved copy than the file itself means the file is out of date
   trackFileDirty(embedded !== null && stored !== undefined);

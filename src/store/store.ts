@@ -1,3 +1,4 @@
+import type { LightOptions } from '../core/lightCopy';
 import type { Survey } from '../core/survey';
 import type { DecisionDef } from '../core/mcdm/decision';
 import { useSyncExternalStore } from 'react';
@@ -31,13 +32,15 @@ export interface ConfirmRequest {
 }
 
 /** Asks for a password: to protect a file being saved, or to open a protected one (whose text is kept here). */
-export type PasswordPrompt = { mode: 'encrypt'; as: 'json' | 'html' } | { mode: 'decrypt'; text: string; /** show the full-screen sign-in page instead of the dialog */ login?: boolean };
+export type PasswordPrompt = { mode: 'encrypt'; as: 'json' | 'html'; /** save a light copy with these options instead of the full page */ light?: LightOptions } | { mode: 'decrypt'; text: string; /** show the full-screen sign-in page instead of the dialog */ login?: boolean };
 
 export interface AppState {
   lang: Lang;
   theme: ThemeId;
   /** the side menu lists only the everyday pages (kept in this browser, not in the project) */
   simple: boolean;
+  /** Pages listed in the menu of a light copy; null in the full app. */
+  lightViews: View[] | null;
   view: View;
   hydrated: boolean;
   /** Full-screen runner of a standalone page: only the opened item, no menus (Shift+click opens the workspace). Never saved. */
@@ -105,6 +108,7 @@ export const initialState: AppState = {
   lang: 'fa',
   theme: 'light',
   simple: false,
+  lightViews: null,
   view: 'data',
   hydrated: false,
   kiosk: false,

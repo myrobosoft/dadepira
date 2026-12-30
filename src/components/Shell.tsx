@@ -16,7 +16,7 @@ import { useFmt, useT } from '../i18n';
 import type { Key } from '../i18n';
 import { closeConfirm, dismissToast, openPasswordPrompt, setLang, setProjectName, setSimple, setTheme, setView } from '../store/actions';
 import type { View } from '../store/store';
-import { useStore } from '../store/store';
+import { setState, useStore } from '../store/store';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { GuideDialog, openGuide } from './GuideDialog';
@@ -32,6 +32,7 @@ import { Modal, useClickOutside } from './ui';
 import { FunctionsDialog } from './FunctionsDialog';
 import { MacroDialog } from './MacroDialog';
 import { StandaloneDialog } from './StandaloneDialog';
+import { LightCopyDialog } from './LightCopyDialog';
 import { RibbonBtn, RibbonGroup, RibbonTab } from './AppRibbon';
 import { BehindPlanDialog } from './BehindPlanDialog';
 import { MonthlyReportDialog } from './MonthlyReportDialog';
@@ -124,6 +125,7 @@ export function Sidebar() {
   const fmt = useFmt();
   const view = useStore((s) => s.view);
   const simple = useStore((s) => s.simple);
+  const lightViews = useStore((s) => s.lightViews);
   const [about, setAbout] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [guide, setGuide] = useState<string | null | undefined>(undefined);
@@ -144,7 +146,7 @@ export function Sidebar() {
   const nDecisions = useStore((s) => s.decisions.length);
   const nSheets = useStore((s) => s.sheets.length);
 
-  const item = (v: View, icon: IconName, label: Key, count: number) => inMenu(v, simple, view) && (
+  const item = (v: View, icon: IconName, label: Key, count: number) => inMenu(v, simple, view, lightViews) && (
     <button className={`nav-item${view === v ? ' active' : ''}`} onClick={() => setView(v)} aria-current={view === v ? 'page' : undefined}>
       <Icon name={icon} />
       <span>{t(label)}</span>
@@ -185,7 +187,7 @@ export function Sidebar() {
 
       <div className="sidebar-foot">
         {t('sidebar.foot')}
-        {simple && <button type="button" className="about-link" data-testid="simple-off" title={t('simple.showAll')} aria-label={t('simple.showAll')} onClick={() => setSimple(false)}>{t('simple.showAll')}</button>}
+        {(simple || lightViews) && <button type="button" className="about-link" data-testid="simple-off" title={t('simple.showAll')} aria-label={t('simple.showAll')} onClick={() => { setSimple(false); setState({ lightViews: null }); }}>{t('simple.showAll')}</button>}
         <button type="button" className="about-link" data-testid="guide-open" title={t('guide.link')} onClick={() => openGuide()}>{t('guide.link')}</button>
         <button type="button" className="about-link" data-testid="privacy-open" title={t('privacy.link')} onClick={() => setPrivacy(true)}>{t('privacy.link')}</button>
         <button type="button" className="about-link" data-testid="about-open" title={t('about.link')} onClick={() => setAbout(true)}>{t('about.link')}</button>
@@ -220,6 +222,7 @@ export function Topbar() {
   const [sqlOpen, setSqlOpen] = useState(false);
   const [verOpen, setVerOpen] = useState(false);
   const [saOpen, setSaOpen] = useState(false);
+  const [lcOpen, setLcOpen] = useState(false);
   const accessLevel = useStore((s) => s.accessLevel);
   const hasAccess = useStore((s) => !!s.accessConfig);
   const nFns = useStore((s) => s.functions.filter((f) => !f.kind || f.kind === 'fn').length);
@@ -280,6 +283,7 @@ export function Topbar() {
         <RibbonGroup label={sx('Single file (web page)', 'فایل یکتا (صفحهٔ وب)')}>
           <RibbonBtn icon="globe" small label={sx('Web page', 'صفحهٔ وب')} data-testid="save-html" disabled={!standalone} title={noHtml ?? t('save.html')} onClick={() => void saveStandaloneHtml(undefined, undefined, true)} />
           <RibbonBtn icon="lock" small label={sx('With password', 'با رمز')} data-testid="save-html-encrypted" disabled={!standalone} title={noHtml ?? t('save.htmlEnc')} onClick={() => openPasswordPrompt({ mode: 'encrypt', as: 'html' })} />
+          <RibbonBtn icon="globe" small label={sx('Light copy', 'نسخهٔ سبک')} data-testid="save-html-light" disabled={!standalone} title={noHtml ?? sx('A second, smaller file with only the parts you choose; this one stays as it is', 'یک فایل دوم و کم‌حجم‌تر فقط با بخش‌های دلخواه؛ همین فایل دست نمی‌خورد')} onClick={() => setLcOpen(true)} />
           <RibbonBtn icon="globe" small label={sx('Start options', 'گزینه‌های شروع')} data-testid="save-html-opts" disabled={!standalone} title={noHtml ?? t('save.htmlOpts')} onClick={() => setSaOpen(true)} />
         </RibbonGroup>
         <RibbonGroup label={sx('More', 'بیشتر')}>
@@ -320,6 +324,7 @@ export function Topbar() {
       {verOpen && <VersionsDialog onClose={() => setVerOpen(false)} />}
       {sqlOpen && <SqlExportDialog onClose={() => setSqlOpen(false)} />}
       {saOpen && <StandaloneDialog onClose={() => setSaOpen(false)} />}
+      {lcOpen && <LightCopyDialog onClose={() => setLcOpen(false)} />}
     </>
   );
 }

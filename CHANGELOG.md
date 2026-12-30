@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Single-file page: “Light copy” saves a second, smaller file with only the pages you choose, without the document editor and analysis assistant if you like. All data is in it and the original is not changed.
 - Queries: sorting text follows the Persian alphabet (پ چ ژ ک گ in their places), and division in calculated fields keeps decimals (25/4 is 6.25, no longer 6).
 - Queries: filter values like “1,000”, Persian digits in number and date filters, and Arabic ي / ك now find their rows instead of returning nothing; in hand-written SQL, «،», «؛» and Persian digits outside quotes work.
 - Arabic ي / ك: typed, pasted and imported text is stored with the Persian ی / ک; searching and matching treat them as the same; Project check has a button that repairs an existing project.

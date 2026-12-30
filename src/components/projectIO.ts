@@ -6,6 +6,7 @@ import { excelBaseName, isExcelName, xlsxMacroInfo, xlsxToSheets } from '../core
 import type { ImportDraft } from '../core/importers';
 import { downloadText, safeFileName } from '../core/exporters';
 import { DecryptError, decryptText, encryptText, isEncryptedText } from '../core/crypto';
+import { readLight, type LightOptions } from '../core/lightCopy';
 import { buildStandaloneHtml, canSaveStandalone, packText, unpackText } from '../core/standalone';
 import { ProjectFormatError, parseProject, serializeProject } from '../core/storage';
 import { tr } from '../i18n';
@@ -283,13 +284,30 @@ export async function saveStandaloneHtml(password?: string, start?: StandaloneSt
   // plain full-project saves overwrite the same file each time; protected or start-item copies are separate files
   const sameFile = !password && !start;
   if (!sameFile || asNew) forgetFile('html');
+  // a light copy saves under its own name, so it can never overwrite the full file
+  const suffix = readLight() ? '.light' : '';
   const html = buildStandaloneHtml(data, at);
   const r = sameFile
-    ? await writeToFile('html', `${safeFileName(name)}.dadepira.html`, html, 'text/html', '.html', (n, t) => downloadText(n, t, 'text/html'))
-    : (downloadText(`${safeFileName(name)}.dadepira.html`, html, 'text/html'), 'download');
+    ? await writeToFile('html', `${safeFileName(name)}${suffix}.dadepira.html`, html, 'text/html', '.html', (n, t) => downloadText(n, t, 'text/html'))
+    : (downloadText(`${safeFileName(name)}${suffix}.dadepira.html`, html, 'text/html'), 'download');
   if (r === null) return;
   if (sameFile || (password && !start)) markFileSaved(r === 'download' ? null : r);
   toast('success', tr(password ? 'standalone.savedEncrypted' : r !== 'download' ? 'standalone.overwritten' : 'standalone.saved', { file: r }));
+}
+
+/** Downloads a second, lighter page next to the original. Nothing in the open project or its file is changed. */
+export async function saveLightHtml(light: LightOptions, password?: string): Promise<void> {
+  if (!canSaveStandalone()) {
+    toast('error', tr('standalone.unavailable'), 6000);
+    return;
+  }
+  const name = getState().projectName.trim() || tr('project.untitled');
+  const packed = await packText(currentProjectJson(name));
+  const html = buildStandaloneHtml(password ? await encryptText(packed, password) : packed, undefined, light);
+  const file = `${safeFileName(name)}.light.dadepira.html`;
+  downloadText(file, html, 'text/html');
+  const mb = (new Blob([html]).size / 1048576).toFixed(1);
+  toast('success', getState().lang === 'fa' ? `نسخهٔ سبک ذخیره شد: ${file} (${mb} مگابایت). فایل اصلی تغییری نکرده است.` : `Light copy saved: ${file} (${mb} MB). The original file is unchanged.`, 8000);
 }
 
 /**

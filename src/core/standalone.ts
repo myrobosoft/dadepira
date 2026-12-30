@@ -1,6 +1,8 @@
 // Support for the single-file offline build (scripts/make-standalone.mjs).
 // In that build the page knows its own pristine HTML, so it can write a copy of itself with the project JSON embedded.
 
+import { trimTemplate, type LightOptions } from './lightCopy';
+
 interface DdWindow {
   __DD_STANDALONE?: boolean;
   __DD_TEMPLATE?: string;
@@ -73,9 +75,10 @@ function escapeForScript(json: string): string {
 const EMBED_RE = new RegExp(`<script id="${EMBED_ID}"[^>]*>[\\s\\S]*?</script>`);
 
 /** A complete copy of the app page with `data` embedded. Throws if this is not the standalone build. */
-export function buildStandaloneHtml(data: string, start?: StartInfo | null): string {
+export function buildStandaloneHtml(data: string, start?: StartInfo | null, light?: LightOptions): string {
   if (!canSaveStandalone()) throw new Error('not standalone');
-  const tpl = (w.__DD_TEMPLATE as string).replace(EMBED_RE, '');
+  const clean = (w.__DD_TEMPLATE as string).replace(EMBED_RE, '');
+  const tpl = light ? trimTemplate(clean, light) : clean;
   const meta = start ? ` data-open="${encodeURIComponent(JSON.stringify(start))}"` : '';
   const tag = `<script id="${EMBED_ID}" type="application/json"${meta}>${escapeForScript(data)}</script>`;
   const marker = '<div id="root"></div>';

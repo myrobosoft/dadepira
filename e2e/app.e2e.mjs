@@ -4,6 +4,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SQL, fixture, loadBrowser, newPage, newProfilePage, openApp, openProject, startApp } from './helpers.mjs';
 
 /** Opens a sidebar view by its name (English or Persian); looking by name keeps the tests working when views are added or reordered. */
@@ -1096,4 +1099,38 @@ t('result entry app: press a row, type the actual, save, and it is in the table'
   await frame.getByRole('button', { name: /^(Save|ذخیره)$/ }).click();
   await frame.locator('.dlg').waitFor({ state: 'detached' });
   await frame.locator('tbody tr').first().getByText(/1,234|۱٬۲۳۴|1234/).waitFor();
+});
+
+const singleFile = fileURLToPath(new URL('../dist-standalone/dadepira.html', import.meta.url));
+
+t('light copy: a second smaller file with the chosen pages; the data is complete', async (page) => {
+  if (!fs.existsSync(singleFile)) {
+    assert.ok(!process.env.E2E_REQUIRED, 'the single-file build is missing');
+    return;
+  }
+  await openApp(page, pathToFileURL(singleFile).href);
+  await openProject(page, fixture('plan.json'));
+  await openTab(page, 'file');
+  await page.locator('[data-testid="save-html-light"]').click();
+  await page.locator('[data-testid="lc-dashboard"]').uncheck();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-testid="lc-go"]').click()]);
+  assert.match(download.suggestedFilename(), /\.light\.dadepira\.html$/);
+  const copy = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dadepira-light-')), 'light.html');
+  await download.saveAs(copy);
+  assert.ok(fs.statSync(copy).size < fs.statSync(singleFile).size - 1_000_000, 'the editor and assistant were not left out');
+
+  const light = await newPage(browser);
+  try {
+    await openApp(light, pathToFileURL(copy).href);
+    const menu = () => light.locator('.sidebar nav button').allInnerTexts().then((a) => a.join(' '));
+    assert.match(await menu(), /Data|داده/i);
+    assert.doesNotMatch(await menu(), /Dashboard|داشبورد|Present|ارائه/i);
+    assert.equal(await light.locator('#dd-wd-js').count(), 0);
+    await light.locator('[data-testid="simple-off"]').click();
+    assert.match(await menu(), /Dashboard|داشبورد/i);
+    assert.deepEqual(light.errors, []);
+  } finally {
+    await light.context().close();
+    fs.rmSync(path.dirname(copy), { recursive: true, force: true });
+  }
 });

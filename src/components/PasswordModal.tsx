@@ -5,7 +5,7 @@ import type { Key } from '../i18n';
 import { closePasswordPrompt } from '../store/actions';
 import { useStore } from '../store/store';
 import type { PasswordPrompt } from '../store/store';
-import { openEncryptedProject, saveEncryptedProject, saveStandaloneHtml } from './projectIO';
+import { openEncryptedProject, saveEncryptedProject, saveLightHtml, saveStandaloneHtml } from './projectIO';
 import { Icon } from './Icon';
 import { Modal } from './ui';
 
@@ -33,7 +33,8 @@ function Inner({ prompt }: { prompt: PasswordPrompt }) {
     setError(null);
     try {
       if (prompt.mode === 'encrypt') {
-        if (prompt.as === 'html') await saveStandaloneHtml(pw);
+        if (prompt.light) await saveLightHtml(prompt.light, pw);
+        else if (prompt.as === 'html') await saveStandaloneHtml(pw);
         else await saveEncryptedProject(pw);
         closePasswordPrompt();
       } else {
