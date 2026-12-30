@@ -32,7 +32,7 @@ test('section ids are unique and the sections for the newer features exist', () 
 
 test('the guide mentions the newer features in both languages', () => {
   const all = texts().map((x) => x.t.join(' ')).join('\n');
-  for (const word of ['Project check', 'بررسی پروژه', 'Refresh data', 'به‌روزرسانی داده', 'Slide check', 'Outline view', 'Fields per step', 'only warn', 'فقط هشدار']) {
+  for (const word of ['Project check', 'بررسی پروژه', 'Refresh data', 'به‌روزرسانی داده', 'Slide check', 'Outline view', 'Fields per step', 'only warn', 'فقط هشدار', 'Light copy', 'نسخهٔ سبک', 'Persian alphabet', 'الفبای فارسی', 'Chance findings']) {
     assert.ok(all.includes(word), `missing: ${word}`);
   }
 });
