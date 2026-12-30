@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 - Clustering no longer reports groups in data that is one cloud, a long tail (amounts, incomes) or just two correlated columns; it says when the limit of 8 clusters is reached.
 
 ## 0.11.0
