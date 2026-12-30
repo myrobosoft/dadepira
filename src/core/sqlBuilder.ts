@@ -1,4 +1,5 @@
-import { normalizeDigits, normalizeJdate } from './typeDetect';
+import { faLetters } from './persianLetters';
+import { looseNumber, normalizeDigits, normalizeJdate } from './typeDetect';
 import type { ColType, QFilter, QField, QJoin, QueryDef, Table } from './types';
 
 /** Quotes an SQL identifier. */
@@ -22,7 +23,8 @@ export function sqlLiteral(value: string, type: ColType | undefined): string {
   if (type === 'integer' || type === 'real') {
     const n = normalizeDigits(v);
     if (NUM_RE.test(n)) return String(Number(n));
-    return quoteString(value);
+    const loose = looseNumber(v); // "1,000", "۱٬۰۰۰", "50%"
+    return loose === null ? quoteString(value) : String(loose);
   }
   if (type === 'boolean') {
     const l = v.toLowerCase();
@@ -31,7 +33,7 @@ export function sqlLiteral(value: string, type: ColType | undefined): string {
     return quoteString(value);
   }
   if (type === 'jdate') return quoteString(normalizeJdate(v) ?? normalizeDigits(v));
-  return quoteString(type === 'date' ? v : value);
+  return quoteString(type === 'date' ? normalizeDigits(v) : value);
 }
 
 function escapeLike(v: string): string {
@@ -106,6 +108,11 @@ export function safeExpr(expr: string | undefined): string | null {
   return depth === 0 ? e : null;
 }
 
+/** SQLite divides two whole numbers as whole numbers (25/4 = 6); a calculated field means 6.25. */
+export function realDivision(expr: string): string {
+  return expr.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|(?:\s*\*\s*1\.0(?![\d.]))?\s*\//g, (m) => (m.endsWith('/') ? ' * 1.0 /' : m));
+}
+
 /** The fields that make it into the SQL: real columns of included tables, and valid formulas. */
 export function usableFields(q: QueryDef): QField[] {
   const present = new Set(activeTableNames(q).map((s) => s.toLowerCase()));
@@ -130,7 +137,7 @@ export function fieldAliases(fields: QField[]): Map<string, string> {
 }
 
 export function fieldRef(f: QField): string {
-  return isFormula(f) ? `(${safeExpr(f.expr) ?? 'NULL'})` : qref(f.table, f.column);
+  return isFormula(f) ? `(${realDivision(safeExpr(f.expr) ?? 'NULL')})` : qref(f.table, f.column);
 }
 
 function fieldExpr(f: QField): string {
@@ -150,6 +157,9 @@ function fieldExpr(f: QField): string {
 function columnType(tables: Table[], table: string, column: string): ColType | undefined {
   return tables.find((t) => t.name === table)?.columns.find((c) => c.name === column)?.type;
 }
+
+/** A value typed with an Arabic keyboard (ي ك) must find both the Persian and the Arabic spelling. */
+const spellings = (v: string): string[] => (faLetters(v) === v ? [v] : [faLetters(v), v]);
 
 /** Returns the SQL condition for a filter, or null when it is incomplete. */
 export function filterCondition(f: QFilter, tables: Table[]): string | null {
@@ -174,6 +184,7 @@ export function filterCondition(f: QFilter, tables: Table[]): string | null {
     case 'lte': {
       if (v.trim() === '') return null;
       const op = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' }[f.op];
+      if ((f.op === 'eq' || f.op === 'neq') && spellings(v).length > 1) return `${ref} ${f.op === 'eq' ? 'IN' : 'NOT IN'} (${spellings(v).map((s) => sqlLiteral(s, type)).join(', ')})`;
       return `${ref} ${op} ${sqlLiteral(v, type)}`;
     }
     case 'contains':
@@ -181,14 +192,14 @@ export function filterCondition(f: QFilter, tables: Table[]): string | null {
     case 'endsWith': {
       if (v === '') return null;
       const target = type === 'text' || type === 'date' || type === 'jdate' ? ref : `CAST(${ref} AS TEXT)`;
-      const esc = escapeLike(v);
-      const pattern =
-        f.op === 'contains'
-          ? `'%' || ${esc} || '%'`
-          : f.op === 'startsWith'
-            ? `${esc} || '%'`
-            : `'%' || ${esc}`;
-      return `${target} LIKE ${pattern} ESCAPE '\\'`;
+      // numbers and dates are stored with Latin digits and no thousands separators
+      const typed = type === 'integer' || type === 'real' ? [normalizeDigits(v).replace(/[,،]/g, '')] : type === 'date' || type === 'jdate' ? [normalizeDigits(v)] : spellings(v);
+      const likes = typed.map((x) => {
+        const esc = escapeLike(x);
+        const pattern = f.op === 'contains' ? `'%' || ${esc} || '%'` : f.op === 'startsWith' ? `${esc} || '%'` : `'%' || ${esc}`;
+        return `${target} LIKE ${pattern} ESCAPE '\\'`;
+      });
+      return likes.length > 1 ? `(${likes.join(' OR ')})` : likes[0];
     }
     case 'between': {
       if (v.trim() === '' || f.value2.trim() === '') return null;
@@ -200,7 +211,7 @@ export function filterCondition(f: QFilter, tables: Table[]): string | null {
         .map((s) => s.trim())
         .filter((s) => s !== '');
       if (items.length === 0) return null;
-      return `${ref} IN (${items.map((s) => sqlLiteral(s, type)).join(', ')})`;
+      return `${ref} IN (${items.flatMap(spellings).map((s) => sqlLiteral(s, type)).join(', ')})`;
     }
   }
 }
@@ -271,7 +282,7 @@ export function buildSql(q: QueryDef, tables: Table[]): string {
   const having = safeExpr(q.having);
   if (having && hasAgg) {
     lines.push('HAVING');
-    lines.push(`  ${having}`);
+    lines.push(`  ${realDivision(having)}`);
   }
 
   const orders = q.orders

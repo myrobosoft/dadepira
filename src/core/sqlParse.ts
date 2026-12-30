@@ -546,7 +546,7 @@ function run(src: string, tables: Table[]): ParseResult {
       } else out += src.slice(t.s, t.e);
       prev = t.e;
     }
-    return out;
+    return out.replace(/ \* 1\.0 \//g, ' /'); // added back by the builder (realDivision)
   }
   for (const raw of items) {
     if (raw.length === 0) throw new Fail('There is an empty item in the SELECT list (a stray comma?).');
@@ -610,7 +610,14 @@ function run(src: string, tables: Table[]): ParseResult {
       continue;
     }
     // any other expression -> calculated field
-    const ex = safeExpr(rewrite(body));
+    // the builder writes a calculated field as "(expr)": drop that pair, or each round trip would add one
+    let inner = body;
+    if (body.length > 2 && isP(body[0], '(') && !isKw(body[1], 'SELECT')) {
+      let depth = 0;
+      const close = body.findIndex((t) => (isP(t, '(') ? ++depth : isP(t, ')') ? --depth : depth) === 0);
+      if (close === body.length - 1) inner = body.slice(1, -1);
+    }
+    const ex = safeExpr(rewrite(inner));
     if (!ex) throw new Fail('A SELECT expression contains ; or a comment, which the designer cannot use.');
     fields.push({ id: uid('f'), table: '', column: '', agg: '', alias: al, expr: ex });
     notes.push({ level: 'info', text: `“${ex.length > 40 ? ex.slice(0, 40) + '…' : ex}” became a calculated field.` });

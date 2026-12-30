@@ -2,7 +2,8 @@ import { indexColumns } from './tableDesign';
 import { ddStat, expandSqlStats, needsJalali, needsStat, sqlJalaliFunctions } from './sqlExtra';
 import { mcdmSqlFunctions, sqlDecisions } from './mcdm/sqlFuncs';
 import { qi } from './sqlBuilder';
-import { normalizeJdate } from './typeDetect';
+import { persianOrderBy, persianSortKey } from './persianSort';
+import { normalizeDigits, normalizeJdate } from './typeDetect';
 import type { Cell, ColType, QueryResult, Table } from './types';
 import { XlError } from './a1';
 import type { Res } from './formula';
@@ -87,6 +88,19 @@ export function stripSqlNoise(sql: string): string {
   return out;
 }
 
+/**
+ * A Persian keyboard types «،», «؛» and ۱۲۳ where SQL needs , ; and 123. Outside quotes and comments these are only ever mistakes,
+ * so they are read as meant. Digits that are part of a name (جدول۱) are left alone.
+ */
+export function latinPunctuation(sql: string): string {
+  if (!/[\u060C\u061B\u06F0-\u06F9\u0660-\u0669]/.test(sql)) return sql;
+  return sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?\*\/|[\p{L}\p{N}_]+(?:[\u066B.][\p{N}]+)?|،|؛/gu, (m) => {
+    if (m === '،') return ',';
+    if (m === '؛') return ';';
+    return /^[\u06F0-\u06F9\u0660-\u0669]+(?:[\u066B.][\u06F0-\u06F9\u0660-\u06690-9]+)?$/.test(m) ? normalizeDigits(m) : m;
+  });
+}
+
 /** Throws unless `sql` is exactly one read-only statement. */
 export function assertReadOnlySingle(sql: string): void {
   const clean = stripSqlNoise(sql).trim();
@@ -162,6 +176,7 @@ export class Engine {
   }
 
   async run(sql: string, tables: Table[], version: number, maxRows = 200_000): Promise<QueryResult> {
+    sql = latinPunctuation(sql);
     if (isTransform(sql)) {
       // Access-style crosstab: run the grouped SELECT, then spread the pivot values over columns
       let plan;
@@ -211,7 +226,16 @@ export class Engine {
           this.driver!.registerFunction(f.name, impl);
         }
       }
-      let r = this.driver!.query(sql, maxRows);
+      const sorted = this.driver!.registerFunction ? persianOrderBy(sql) : null;
+      if (sorted) this.driver!.registerFunction!('DD_SORT', (v: unknown) => persianSortKey(v));
+      let r;
+      try {
+        r = this.driver!.query(sorted ?? sql, maxRows);
+        if (sorted) sql = sorted;
+      } catch (e) {
+        if (!sorted) throw e;
+        r = this.driver!.query(sql, maxRows); // e.g. ORDER BY of a UNION accepts column names only
+      }
       for (let pass = 0; used.length && udfPending() > 0 && pass < 3; pass++) {
         await udfFlush();
         r = this.driver!.query(sql, maxRows);
