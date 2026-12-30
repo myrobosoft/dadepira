@@ -8,6 +8,8 @@
 - Arabic ي / ك: typed, pasted and imported text is stored with the Persian ی / ک; searching and matching treat them as the same; Project check has a button that repairs an existing project.
 - CSV import: invisible right-to-left marks, the “−” sign and “-” / N/A cells no longer turn a number column into text; card-length numbers (16 digits and more) stay text.
 - Count, several-category and ordered-category analyses count how many effects they test, so chance findings are much rarer; a count effect found by the negative-binomial model must also hold in the scaled Poisson test.
+
+## 0.12.0
 - Clustering no longer reports groups in data that is one cloud, a long tail (amounts, incomes) or just two correlated columns; it says when the limit of 8 clusters is reached.
 
 ## 0.11.0
