@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Count, several-category and ordered-category analyses count how many effects they test, so chance findings are much rarer; a count effect found by the negative-binomial model must also hold in the scaled Poisson test.
 - Clustering no longer reports groups in data that is one cloud, a long tail (amounts, incomes) or just two correlated columns; it says when the limit of 8 clusters is reached.
 
 ## 0.11.0

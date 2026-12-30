@@ -762,6 +762,11 @@ function logisticPlan(c: Ctx): StepDef[] {
 
 // ------------------------------------------------------------------ 4b. counts (Poisson) and several categories (multinomial)
 
+/** With several tests some predictor passes by luck: each p is held to alpha divided by the number of tests (Bonferroni). */
+const passes = (p: number, tests: number, alpha: number) => p * Math.max(1, tests) < alpha;
+/** Said when something passes on its own but not after counting all the tests. */
+const luckNote = (c: Ctx, names: string[], tests: number) => c.L(`${names.join(', ')}: below the level on its own, but with ${tests} tests this easily happens by chance, so it is not counted.`, `${names.join('، ')}: به‌تنهایی زیر سطح معناداری است، اما با ${tests} آزمون چنین چیزی به‌سادگی تصادفی رخ می‌دهد و حساب نشده است.`);
+
 function poissonPlan(c: Ctx): StepDef[] {
   const { L, alpha } = c;
   const fit: StepDef = {
@@ -821,11 +826,15 @@ function poissonPlan(c: Ctx): StepDef[] {
       const m = c.state.glm;
       const nb = c.state.nb as { coefs: typeof m.coefs } | undefined;
       const k = nb ? 1 : (c.state.scale as number) || 1;
-      const sig = (nb ?? m).coefs.slice(1).map((q: { name: string; ratio: number; est: number; se: number }) => ({ q, p: normalP2(q.est / (q.se * k)) })).filter((r: { p: number }) => r.p < alpha);
+      // the negative-binomial errors are too small when the counts do not really follow that model, so the scaled Poisson test must agree
+      const wide = (c.state.scale as number) || 1;
+      const all = (nb ?? m).coefs.slice(1).map((q: { name: string; ratio: number; est: number; se: number }, i: number) => ({ q, p: nb ? Math.max(normalP2(q.est / q.se), normalP2(m.coefs[i + 1].est / (m.coefs[i + 1].se * wide))) : normalP2(q.est / (q.se * k)) }));
+      const sig = all.filter((r: { p: number }) => passes(r.p, all.length, alpha));
+      const luck: string[] = all.filter((r: { p: number }) => r.p < alpha && !passes(r.p, all.length, alpha)).map((r: { q: { name: string } }) => r.q.name);
       c.state.disagree = false;
       c.state.final = {
         headline: sig.length ? L(`${sig.length} predictor(s) change the expected count.`, `${sig.length} پیش‌بین شمارش مورد انتظار را تغییر می‌دهند.`) : L('No predictor changes the expected count clearly.', 'هیچ پیش‌بینی شمارش مورد انتظار را به‌روشنی تغییر نمی‌دهد.'),
-        bullets: [sig.length ? L(`Significant: ${sig.map((r: { q: { name: string; ratio: number } }) => `${r.q.name} (×${fm(r.q.ratio, 2)})`).join(', ')}.`, `معنادار: ${sig.map((r: { q: { name: string; ratio: number } }) => `${r.q.name} (×${fm(r.q.ratio, 2)})`).join('، ')}.`) : L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.'), L('A rate ratio above 1 raises the expected count, below 1 lowers it.', 'نسبت نرخ بالای ۱ شمارش را بیشتر و زیر ۱ کمتر می‌کند.')],
+        bullets: [sig.length ? L(`Significant: ${sig.map((r: { q: { name: string; ratio: number } }) => `${r.q.name} (×${fm(r.q.ratio, 2)})`).join(', ')}.`, `معنادار: ${sig.map((r: { q: { name: string; ratio: number } }) => `${r.q.name} (×${fm(r.q.ratio, 2)})`).join('، ')}.`) : L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.'), L('A rate ratio above 1 raises the expected count, below 1 lowers it.', 'نسبت نرخ بالای ۱ شمارش را بیشتر و زیر ۱ کمتر می‌کند.'), ...(luck.length ? [luckNote(c, luck, all.length)] : [])],
       };
       return { status: 'ok', summary: c.state.final.headline };
     },
@@ -869,12 +878,14 @@ function multinomialPlan(c: Ctx): StepDef[] {
     id: 'summary', title: L('Summary', 'جمع‌بندی'), why: L('Which predictors separate the categories.', 'کدام پیش‌بین‌ها رسته‌ها را از هم جدا می‌کنند.'),
     run: () => {
       const m = c.state.mn;
-      const sig = new Set<string>();
-      m.blocks.forEach((b: { coefs: { name: string; p: number }[] }) => b.coefs.slice(1).forEach((k) => { if (k.p < alpha) sig.add(k.name); }));
+      const sig = new Set<string>(), raw = new Set<string>();
+      const coefs: { name: string; p: number }[] = m.blocks.flatMap((b: { coefs: { name: string; p: number }[] }) => b.coefs.slice(1));
+      coefs.forEach((k) => { if (k.p < alpha) raw.add(k.name); if (passes(k.p, coefs.length, alpha)) sig.add(k.name); });
+      const luck = [...raw].filter((n) => !sig.has(n));
       c.state.disagree = false;
       c.state.final = {
         headline: sig.size ? L(`${sig.size} predictor(s) help to tell the categories apart (accuracy ${fm(m.accuracy, 2)} vs ${fm(c.state.mnBase as number, 2)} by guessing the commonest).`, `${sig.size} پیش‌بین به تشخیص رسته‌ها کمک می‌کنند (درستی ${fm(m.accuracy, 2)} در برابر ${fm(c.state.mnBase as number, 2)} با حدس رستهٔ رایج).`) : L('No predictor clearly tells the categories apart.', 'هیچ پیش‌بینی رسته‌ها را به‌روشنی از هم جدا نمی‌کند.'),
-        bullets: [sig.size ? L(`Significant in at least one comparison: ${[...sig].join(', ')}.`, `دست‌کم در یک مقایسه معنادار: ${[...sig].join('، ')}.`) : L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.')],
+        bullets: [sig.size ? L(`Significant in at least one comparison: ${[...sig].join(', ')}.`, `دست‌کم در یک مقایسه معنادار: ${[...sig].join('، ')}.`) : L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.'), ...(luck.length ? [luckNote(c, luck, coefs.length)] : [])],
       };
       return { status: 'ok', summary: c.state.final.headline };
     },
@@ -940,11 +951,12 @@ function ordinalPlan(c: Ctx): StepDef[] {
     id: 'summary', title: L('Summary', 'جمع‌بندی'), why: L('Which predictors push the answer up or down.', 'کدام پیش‌بین‌ها پاسخ را بالا یا پایین می‌برند.'),
     run: () => {
       const m = c.state.ord;
-      const sig = m.coefs.filter((k: { p: number }) => k.p < alpha) as { name: string; ratio: number }[];
+      const sig = m.coefs.filter((k: { p: number }) => passes(k.p, m.coefs.length, alpha)) as { name: string; ratio: number }[];
+      const luck: string[] = m.coefs.filter((k: { p: number }) => k.p < alpha && !passes(k.p, m.coefs.length, alpha)).map((k: { name: string }) => k.name);
       c.state.disagree = false;
       c.state.final = {
         headline: sig.length ? L(`${sig.length} predictor(s) shift the outcome up or down.`, `${sig.length} پیش‌بین پاسخ را بالا یا پایین می‌برند.`) : L('No predictor clearly shifts the outcome.', 'هیچ پیش‌بینی پاسخ را به‌روشنی جابه‌جا نمی‌کند.'),
-        bullets: sig.length ? sig.map((k) => k.ratio > 1 ? L(`Higher ${k.name} → higher categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های بالاتر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`) : L(`Higher ${k.name} → lower categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های پایین‌تر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`)) : [L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.')],
+        bullets: [...(luck.length ? [luckNote(c, luck, m.coefs.length)] : []), ...(sig.length ? sig.map((k) => k.ratio > 1 ? L(`Higher ${k.name} → higher categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های بالاتر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`) : L(`Higher ${k.name} → lower categories more likely (odds ×${fm(k.ratio, 2)} per unit).`, `${k.name} بیشتر ← رسته‌های پایین‌تر محتمل‌تر (شانس ×${fm(k.ratio, 2)} به‌ازای هر واحد).`)) : [L('Nothing is significant at this level.', 'در این سطح چیزی معنادار نیست.')])],
       };
       return { status: 'ok', summary: c.state.final.headline };
     },

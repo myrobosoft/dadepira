@@ -198,3 +198,18 @@ test('ordinal plan checks proportional odds: data that follow it pass, data that
   assert.equal(bad.verdict, 'caution');
   assert.match(bad.bullets.join(' '), /Proportional odds is doubtful for x1/);
 });
+
+test('count, several-category and ordered models: pure noise is rarely reported as an effect', () => {
+  const claims = { poisson: 0, multinomial: 0, ordinal: 0 };
+  for (let seed = 1; seed <= 60; seed++) {
+    const r = rng(seed * 7919 + 11); for (let i = 0; i < 20; i++) r();
+    const data = Array.from({ length: 80 }, () => [Math.floor(3 * Math.exp(1.3 * norm(r))), ['p', 'q', 's'][Math.floor(r() * 3)], 1 + Math.floor(r() * 5), norm(r), norm(r)]);
+    for (const [kind, col, type, extra] of [['poisson', 0, 'integer', { counts: true }], ['multinomial', 1, 'text', {}], ['ordinal', 2, 'integer', { ordinal: true }]] as const) {
+      const rep = analyze(mk(['y', 'a', 'b'], [type, 'real', 'real'], data.map((d) => [d[col], d[3], d[4]])), sp({ outcome: 'y', predictors: ['a', 'b'], ...extra }));
+      assert.equal(rep.design, kind);
+      if (/predictor\(s\)/.test(rep.headline)) claims[kind]++;
+    }
+  }
+  // about 5 % is expected by chance; before the correction these were 19, 13 and 7 of 60 or so
+  assert.ok(claims.poisson <= 9 && claims.multinomial <= 6 && claims.ordinal <= 6, JSON.stringify(claims));
+});
