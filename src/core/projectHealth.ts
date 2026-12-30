@@ -1,4 +1,5 @@
 import { findIssues } from './audit';
+import { fixLetters } from './persianLetters';
 import type { Issue } from './audit';
 import { auditIntegrity } from './integrity';
 import { queryTables } from './dashInfo';
@@ -10,7 +11,7 @@ import { cellName } from './a1';
 
 export type HealthKind =
   | 'sheetError' | 'sheetBrokenRef' | 'sheetTextNum' | 'sheetFormulaText' | 'sheetInconsistent' | 'sheetHardcoded'
-  | 'tableDesign' | 'tableDuplicates' | 'orphans' | 'queryMissingTable' | 'widgetMissingQuery';
+  | 'tableDesign' | 'tableDuplicates' | 'arabicLetters' | 'orphans' | 'queryMissingTable' | 'widgetMissingQuery';
 
 export interface HealthItem {
   kind: HealthKind;
@@ -97,6 +98,16 @@ export function projectHealth(p: { sheets: Sheet[]; tables: Table[]; relations: 
   for (const d of p.dashboards) {
     const lost = d.widgets.filter((w) => w.queryId && !p.queries.some((q) => q.id === w.queryId));
     if (lost.length) out.push({ kind: 'widgetMissingQuery', level: 'warn', where: d.name, area: 'dashboard', count: lost.length, example: lost[0].title });
+  }
+
+  // Arabic ي / ك beside Persian ی / ک: one word counted as two
+  for (const t of p.tables) {
+    const n = fixLetters({ tables: [t], sheets: [], queries: [] }).cells;
+    if (n) out.push({ kind: 'arabicLetters', level: 'warn', where: t.name, area: 'data', count: n, example: '' });
+  }
+  for (const sh of p.sheets) {
+    const n = fixLetters({ tables: [], sheets: [sh], queries: [] }).cells;
+    if (n) out.push({ kind: 'arabicLetters', level: 'warn', where: sh.name, area: 'sheets', count: n, example: '' });
   }
 
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'warn' ? -1 : 1));

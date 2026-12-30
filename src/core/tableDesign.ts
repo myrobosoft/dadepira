@@ -1,6 +1,7 @@
 // Table design in the style of Access: primary key, autonumber, default values, required / unique, limits, allowed list,
 // lookup into another table. The design lives on the columns (Column.spec) and on the table (Table.pk), so it is saved with
 // the project, follows renames and travels with shared projects.
+import { foldLetters } from './persianLetters';
 import { serialFromUtc, serialToJalali } from './numfmt';
 import { checkId, type IdCheck } from './idCheck';
 import { maskComplete, maskExample } from './inputMask';
@@ -50,7 +51,7 @@ export const hardErrors = (e: DesignError[]): DesignError[] => e.filter((x) => !
 const SOFT_CODES: DesignCode[] = ['min', 'max', 'minLen', 'maxLen', 'pattern', 'list', 'check', 'mask', 'rule'];
 
 const empty = (v: Cell | undefined): boolean => v === null || v === undefined || v === '';
-const key = (v: Cell): string => (typeof v === 'string' ? v.trim().toLowerCase() : String(v));
+const key = (v: Cell): string => (typeof v === 'string' ? foldLetters(v.trim()) : String(v));
 
 export const hasDesign = (t: Table): boolean => !!t.pk?.length || !!t.rules?.length || t.columns.some((c) => c.spec && Object.keys(c.spec).length > 0);
 

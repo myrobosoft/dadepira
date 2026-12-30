@@ -53,6 +53,7 @@ import { diffCells, recordChanges } from '../core/sheetHistory';
 import { matchChanges, parseTrigger, triggerCtx } from '../core/macroTrigger';
 import type { CellChange } from '../core/macroTrigger';
 import { sheetUndo } from './sheetUndo';
+import { fixLetters } from '../core/persianLetters';
 import type { CustomFn } from '../core/udf';
 import { emptyApp, migrateApp } from '../core/appBuilder';
 import type { Sheet } from '../core/sheet';
@@ -1374,6 +1375,17 @@ export function addSheet(sheet: Sheet, activate = true): void {
 }
 
 /** Replaces the sheet list (structural edits touch several sheets at once). */
+/** Persian ی / ک everywhere they were typed or imported as Arabic. One undo step for the tables and one for the sheets. */
+export function fixArabicLetters(): void {
+  const st = getState();
+  const r = fixLetters(st);
+  if (!r.cells) return;
+  if (r.tables.some((t, i) => t !== st.tables[i])) setState(touchTables(r.tables));
+  if (r.sheets.some((x, i) => x !== st.sheets[i])) { sheetUndo.push(st.sheets); setState({ sheets: r.sheets }); }
+  setState({ queries: r.queries });
+  toast('success', st.lang === 'fa' ? `${r.cells} خانه درست شد.` : `${r.cells} cell(s) fixed.`);
+}
+
 export function setSheets(fn: (sheets: Sheet[]) => Sheet[]): void {
   setState((s) => {
     const sheets = fn(s.sheets);

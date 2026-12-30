@@ -1,3 +1,4 @@
+import { faLetters } from './persianLetters';
 // Excel (.xlsx) export and import without any library: a minimal ZIP writer/reader plus the parts of SpreadsheetML we use.
 import { colName, isErr, parseCellRef, colIndex } from './a1';
 import { expandStructured, tableMap } from './tables';
@@ -679,6 +680,7 @@ function parseSheet(xml: string, name: string, id: string, shared: string[], xfs
         const n = Number(unesc(v));
         raw = Number.isFinite(n) ? String(n) : textRaw(unesc(v));
       }
+      if (raw[0] !== '=') raw = faLetters(raw);
       if (raw === '' && !xf) continue;
       (data[pos.r] ??= [])[pos.c] = raw;
       if (xf) fmt[fmtKey(pos.r, pos.c)] = { ...xf };

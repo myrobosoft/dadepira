@@ -1,5 +1,6 @@
 // Referential integrity for relations (like Access "Enforce referential integrity"): a child value must exist in the
 // parent, deleting a parent row can be refused / cascade / empty the children, changing a parent key can cascade.
+import { foldLetters } from './persianLetters';
 import type { Cell, Relation, Table } from './types';
 
 export interface Integrity {
@@ -9,7 +10,7 @@ export interface Integrity {
   onUpdate?: 'restrict' | 'cascade';
 }
 
-const key = (v: Cell | undefined): string => (v === null || v === undefined || v === '' ? '' : typeof v === 'string' ? v.trim().toLowerCase() : String(v));
+const key = (v: Cell | undefined): string => (v === null || v === undefined || v === '' ? '' : typeof v === 'string' ? foldLetters(v.trim()) : String(v));
 const isEmpty = (v: Cell | undefined) => key(v) === '';
 
 export interface Ends { parent: { table: string; column: string }; child: { table: string; column: string } }

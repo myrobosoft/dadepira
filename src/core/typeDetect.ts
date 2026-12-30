@@ -1,5 +1,6 @@
 import type { Cell, ColType } from './types';
 import { jalaliMonthLength } from './numfmt';
+import { faLetters } from './persianLetters';
 
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -176,7 +177,7 @@ export function coerce(raw: unknown, type: ColType): Cell | undefined {
     case 'image':
       return isImageData(s) ? s : undefined;
     default:
-      return String(raw);
+      return type === 'text' ? faLetters(String(raw)) : String(raw);
   }
 }
 

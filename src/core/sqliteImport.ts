@@ -1,5 +1,6 @@
 // Reading the tables of a SQLite database file (.db, .sqlite …) so they can be imported like CSV files.
 // Only SELECTs and one metadata query are run; nothing in the file is executed or changed.
+import { faLetters } from './persianLetters';
 import type { SqlDriver } from './engine';
 import { qi } from './sqlBuilder';
 import type { Cell } from './types';
@@ -26,7 +27,8 @@ export interface SqliteTable {
 
 const clean = (v: unknown): { v: Cell; blob: boolean } => {
   if (v === null || v === undefined) return { v: null, blob: false };
-  if (typeof v === 'number' || typeof v === 'string') return { v, blob: false };
+  if (typeof v === 'number') return { v, blob: false };
+  if (typeof v === 'string') return { v: faLetters(v), blob: false };
   if (typeof v === 'bigint') return { v: Number(v), blob: false };
   if (typeof v === 'boolean') return { v: v ? 1 : 0, blob: false };
   return { v: null, blob: true }; // Uint8Array / ArrayBuffer: a BLOB

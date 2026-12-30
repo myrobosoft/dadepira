@@ -1,4 +1,5 @@
 // Table tools of the Data page: column filters, profiling, cleaning, de-duplication, find & replace, pasting.
+import { foldLetters } from './persianLetters';
 import { coerce, displayCell } from './typeDetect';
 import type { Cell, ColType, Column, Table } from './types';
 
@@ -11,16 +12,16 @@ export function cellMatches(v: Cell, type: ColType, f: ColFilter): boolean {
   if (f.op === 'empty') return v === null || v === '';
   if (f.op === 'notEmpty') return v !== null && v !== '';
   if (v === null) return f.op === 'neq' || f.op === 'notContains';
-  const shown = displayCell(v, type).toLowerCase();
-  const q = f.value.trim().toLowerCase();
+  const shown = foldLetters(displayCell(v, type));
+  const q = foldLetters(f.value.trim());
   const numeric = typeof v === 'number' && q !== '' && !Number.isNaN(Number(q));
   switch (f.op) {
     case 'contains': return shown.includes(q);
     case 'notContains': return !shown.includes(q);
     case 'startsWith': return shown.startsWith(q);
     case 'endsWith': return shown.endsWith(q);
-    case 'eq': return numeric ? v === Number(q) : shown === q || String(v).toLowerCase() === q;
-    case 'neq': return numeric ? v !== Number(q) : !(shown === q || String(v).toLowerCase() === q);
+    case 'eq': return numeric ? v === Number(q) : shown === q || foldLetters(String(v)) === q;
+    case 'neq': return numeric ? v !== Number(q) : !(shown === q || foldLetters(String(v)) === q);
     case 'gt': case 'gte': case 'lt': case 'lte': {
       const a = numeric ? (v as number) : String(v).toLowerCase();
       const b = numeric ? Number(q) : q;

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { projectHealth } from '../core/projectHealth';
 import type { HealthItem, HealthKind } from '../core/projectHealth';
-import { setView } from '../store/actions';
+import { fixArabicLetters, setView } from '../store/actions';
 import { useStore } from '../store/store';
 import type { View } from '../store/store';
 import { Modal } from './ui';
@@ -19,6 +19,7 @@ export function healthText(s: (en: string, fa: string) => string, i: HealthItem)
     sheetHardcoded: { what: s(`${n} typed number(s) sit among formulas.`, `${n} عدد دستی میان فرمول‌ها نشسته است.`), fix: s('They will not update when the data changes.', 'با عوض شدن داده به‌روز نمی‌شوند.') },
     tableDesign: { what: s(`${n} value(s) break this table's own rules.`, `${n} مقدار قواعد خودِ این جدول را نقض می‌کند.`), fix: s('Open the table design to see which.', 'طراحی جدول را باز کنید تا ببینید کدام.') },
     tableDuplicates: { what: s(`${n} row(s) are exact copies of another row.`, `${n} ردیف نسخهٔ عیناً تکراری ردیف دیگری است.`), fix: s('Counts and totals may be inflated; remove them if they are not real.', 'شمارش و جمع‌ها ممکن است زیاد درآیند؛ اگر واقعی نیستند حذفشان کنید.') },
+    arabicLetters: { what: s(`${n} cell(s) use the Arabic ي / ك.`, `${n} خانه «ي» یا «ك» عربی دارد.`), fix: s('“علي” and “علی” are counted and searched as two words; the button below changes them all.', '«علي» و «علی» دو کلمهٔ جدا شمرده و جست‌وجو می‌شوند؛ دکمهٔ پایین همه را درست می‌کند.') },
     orphans: { what: s(`${n} row(s) refer to something that does not exist.`, `${n} ردیف به چیزی اشاره می‌کند که وجود ندارد.`), fix: s('Fix the value or add the missing parent row.', 'مقدار را درست کنید یا ردیف اصلی را اضافه کنید.') },
     queryMissingTable: { what: s('This query reads a table that no longer exists.', 'این پرسمان جدولی را می‌خواند که دیگر وجود ندارد.'), fix: s('Charts built on it show nothing; pick another table.', 'نمودارهای وابسته به آن خالی‌اند؛ جدول دیگری انتخاب کنید.') },
     widgetMissingQuery: { what: s(`${n} chart(s) use a deleted query.`, `${n} نمودار از پرسمانِ حذف‌شده استفاده می‌کند.`), fix: s('Edit them and choose a query.', 'ویرایششان کنید و پرسمان انتخاب کنید.') },
@@ -47,6 +48,9 @@ export function ProjectHealthDialog({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p className="hint">{s('Read-only: nothing is changed. Click one to go to that part.', 'فقط خواندنی است و چیزی عوض نمی‌شود. روی هر مورد بزنید تا به آن بخش بروید.')}</p>
+            {items.some((it) => it.kind === 'arabicLetters') && (
+              <p><button type="button" className="btn" data-testid="fix-letters" onClick={() => fixArabicLetters()}>{s('Change ي / ك to Persian ی / ک everywhere', 'تبدیل «ي» و «ك» عربی به فارسی در همه‌جا')}</button></p>
+            )}
             {items.map((it, k) => {
               const m = healthText(s, it);
               return (

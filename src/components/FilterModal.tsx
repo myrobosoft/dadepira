@@ -1,3 +1,4 @@
+import { foldLetters } from '../core/persianLetters';
 import { useMemo, useState } from 'react';
 import { labelOf } from '../core/chartData';
 import type { DashFilter, DateRange } from '../core/types';
@@ -46,7 +47,7 @@ export function FilterModal({ queryIds, initial, onSave, onClose }: { queryIds: 
     return [...set].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [ids, results, col]);
   const dateLike = useMemo(() => values.filter((v) => dateToSerial(v) !== null).length, [values]);
-  const shown = values.filter((v) => v.toLowerCase().includes(search.trim().toLowerCase()));
+  const shown = values.filter((v) => foldLetters(v).includes(foldLetters(search.trim())));
   void queries;
 
   const toggle = (v: string) =>

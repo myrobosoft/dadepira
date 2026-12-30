@@ -1,3 +1,4 @@
+import { foldLetters } from '../core/persianLetters';
 import { findPlanTables } from '../core/planItem';
 import { findOkrTables } from '../core/okr';
 import { findProjectTables } from '../core/projectTasks';
@@ -334,7 +335,7 @@ function Datasheet({ table }: { table: Table }) {
         const r = table.rows[i];
         for (let c = 0; c < r.length; c++) {
           const v = r[c];
-          if (v !== null && displayCell(v, table.columns[c].type).toLowerCase().includes(q)) {
+          if (v !== null && foldLetters(displayCell(v, table.columns[c].type)).includes(foldLetters(q))) {
             idx.push(i);
             break;
           }
