@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Data analysis assistant updated to version 1.29 (also the statistics behind the Analysis page).
 - Import: choose the text encoding of a CSV or text file when the preview shows strange characters; UTF-16 files without a byte-order mark are now read.
 
 ## 0.12.1
