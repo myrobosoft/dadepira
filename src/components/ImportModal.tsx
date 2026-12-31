@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSx } from './sheet/sxText';
 import { deleteTemplate, loadTemplates, matchTemplate, saveTemplate } from '../core/importTemplates';
 import type { ImportTemplate } from '../core/importTemplates';
-import { buildCsvDraftAsync, draftToTableAsync } from '../core/importers';
+import { buildCsvDraftAsync, decodeWith, draftToTableAsync, ENCODINGS } from '../core/importers';
 import type { ImportDraft } from '../core/importers';
 import { uniqueName } from '../core/ids';
 import { useFmt, useT } from '../i18n';
@@ -38,7 +38,22 @@ export function ImportModal() {
     if (!d.csv) return;
     try {
       const next = await buildCsvDraftAsync(d.fileName, d.csv.text, options, (p) => setProgress({ label: d.fileName, pct: p }));
-      updateDraft(idx, { ...next, name: d.name, appendTo: d.appendTo });
+      updateDraft(idx, { ...next, csv: keepFile(next), name: d.name, appendTo: d.appendTo });
+    } catch {
+      toast('error', t('import.err.empty'));
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  // a re-read draft must not lose the file it came from
+  const keepFile = (next: ImportDraft) => next.csv && { ...next.csv, bytes: d.csv?.bytes, encoding: d.csv?.encoding };
+
+  const reEncode = async (encoding: string) => {
+    if (!d.csv?.bytes) return;
+    try {
+      const next = await buildCsvDraftAsync(d.fileName, decodeWith(d.csv.bytes, encoding), d.csv.options, (p) => setProgress({ label: d.fileName, pct: p }));
+      updateDraft(idx, { ...next, csv: next.csv && { ...next.csv, bytes: d.csv.bytes, encoding }, name: d.name, appendTo: d.appendTo });
     } catch {
       toast('error', t('import.err.empty'));
     } finally {
@@ -95,7 +110,7 @@ export function ImportModal() {
       const types = next.headers.map((h, i) => tpl.types[tpl.renames?.[h] ?? h] ?? next.types[i]);
       const hasRen = !!tpl.renames && Object.keys(tpl.renames).length > 0;
       const headers = next.headers.map((h) => tpl.renames?.[h] ?? h);
-      updateDraft(idx, { ...next, types, headers, orig: hasRen ? next.headers : undefined, skip: tpl.skips?.length ? next.headers.map((h) => tpl.skips!.includes(h)) : undefined, name: d.name, appendTo: d.appendTo });
+      updateDraft(idx, { ...next, csv: keepFile(next), types, headers, orig: hasRen ? next.headers : undefined, skip: tpl.skips?.length ? next.headers.map((h) => tpl.skips!.includes(h)) : undefined, name: d.name, appendTo: d.appendTo });
       toast('success', sx(`Template “${tpl.name}” applied.`, `قالب «${tpl.name}» اعمال شد.`));
     } catch {
       toast('error', t('import.err.empty'));
@@ -220,6 +235,16 @@ export function ImportModal() {
                 {tables.map((x) => <option key={x.name} value={x.name}>{sx('Add rows to: ', 'افزودن ردیف به: ')}{x.name}</option>)}
               </select>
               {appendPlan && <div className="hint" data-testid="imp-append-info">{sx(`${appendPlan.matched} of ${appendTarget!.columns.length} columns match by name.`, `${appendPlan.matched} از ${appendTarget!.columns.length} ستون با نام می‌خواند.`)}{appendPlan.missing.length > 0 && sx(` Stay empty: ${appendPlan.missing.join(', ')}.`, ` خالی می‌مانند: ${appendPlan.missing.join('، ')}.`)}{appendPlan.extra.length > 0 && sx(` Left out: ${appendPlan.extra.join(', ')}.`, ` کنار گذاشته می‌شوند: ${appendPlan.extra.join('، ')}.`)}</div>}
+            </div>
+          )}
+
+          {d.csv?.bytes && (
+            <div className="field">
+              <label className="label" htmlFor="imp-enc">{sx('Text encoding', 'کدگذاری متن')}</label>
+              <select id="imp-enc" className="select" data-testid="imp-enc" value={d.csv.encoding ?? 'auto'} disabled={busy} onChange={(e) => void reEncode(e.target.value)}>
+                {ENCODINGS.map((x) => <option key={x.value} value={x.value}>{sx(x.en, x.fa)}</option>)}
+              </select>
+              <div className="hint">{sx('Change it if the preview shows strange characters.', 'اگر در پیش‌نمایش حروف عجیب می‌بینید، عوضش کنید.')}</div>
             </div>
           )}
 

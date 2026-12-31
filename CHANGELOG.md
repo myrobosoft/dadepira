@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Import: choose the text encoding of a CSV or text file when the preview shows strange characters; UTF-16 files without a byte-order mark are now read.
+
 ## 0.12.1
 - The in-app guide covers the light copy, Persian letters and input in queries, CSV cleaning, the analysis cautions and slide editing on a phone.
 - Single-file page: “Light copy” saves a second, smaller file with only the pages you choose, without the document editor and analysis assistant if you like. All data is in it and the original is not changed.

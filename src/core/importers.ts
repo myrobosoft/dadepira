@@ -31,7 +31,7 @@ export interface ImportDraft {
   headers: string[];
   raw: (string | null)[][];
   types: ColType[];
-  csv?: { text: string; options: CsvOptions; detectedDelimiter: string; layout?: Layout };
+  csv?: { text: string; options: CsvOptions; detectedDelimiter: string; layout?: Layout; /** the file as read, so another encoding can be tried */ bytes?: ArrayBuffer; encoding?: string };
   /** Header names before the user renamed them (used by import templates). */
   orig?: string[];
   /** Columns the user does not want to import. */
@@ -51,15 +51,51 @@ export interface ImportDraft {
 export function looksBinary(buf: ArrayBuffer): boolean {
   const b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 4096));
   if (b.length >= 2 && ((b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0xfe && b[1] === 0xff))) return false; // UTF-16 text has NULs
+  if (bomlessUtf16(b)) return false;
   let ctrl = 0;
   for (const x of b) { if (x === 0) return true; if (x < 9 || (x > 13 && x < 32)) ctrl++; }
   return b.length > 0 && ctrl / b.length > 0.02;
+}
+
+/** UTF-16 without a BOM: the NUL bytes of commas, digits and line ends all fall on the same side of each pair. */
+function bomlessUtf16(b: Uint8Array): 'utf-16le' | 'utf-16be' | null {
+  const nul = [0, 0];
+  const len = Math.min(b.length, 4096) & ~1;
+  for (let i = 0; i < len; i++) if (b[i] === 0) nul[i & 1]++;
+  const enough = Math.max(2, len / 2 * 0.05);
+  const enc = nul[0] === 0 && nul[1] >= enough ? 'utf-16le' : nul[1] === 0 && nul[0] >= enough ? 'utf-16be' : null;
+  if (!enc) return null;
+  const text = new TextDecoder(enc).decode(b.subarray(0, len));
+  // binary data decodes to control characters or broken surrogates; a table does not
+  return /[\x00-\x08\x0E-\x1F\uFFFD]/.test(text) || !/[\r\n\t,;]/.test(text) ? null : enc;
+}
+
+/** Encodings the import window offers when the automatic choice shows strange characters. */
+export const ENCODINGS: { value: string; en: string; fa: string }[] = [
+  { value: 'auto', en: 'Automatic', fa: 'خودکار' },
+  { value: 'utf-8', en: 'UTF-8', fa: 'UTF-8' },
+  { value: 'windows-1256', en: 'Persian / Arabic (Windows-1256)', fa: 'فارسی / عربی (Windows-1256)' },
+  { value: 'iso-8859-6', en: 'Arabic (ISO-8859-6)', fa: 'عربی (ISO-8859-6)' },
+  { value: 'utf-16le', en: 'UTF-16 (LE)', fa: 'UTF-16 (LE)' },
+  { value: 'utf-16be', en: 'UTF-16 (BE)', fa: 'UTF-16 (BE)' },
+  { value: 'windows-1252', en: 'Western European (Windows-1252)', fa: 'اروپای غربی (Windows-1252)' },
+  { value: 'windows-1254', en: 'Turkish (Windows-1254)', fa: 'ترکی (Windows-1254)' },
+  { value: 'windows-1251', en: 'Cyrillic (Windows-1251)', fa: 'سیریلیک (Windows-1251)' },
+  { value: 'gb18030', en: 'Chinese (GB18030)', fa: 'چینی (GB18030)' },
+];
+
+/** Decodes with the encoding the user picked ('auto' = work it out). */
+export function decodeWith(buf: ArrayBuffer, encoding: string): string {
+  if (encoding === 'auto') return decodeBytes(buf);
+  return new TextDecoder(encoding).decode(buf).replace(/^\uFEFF/, '');
 }
 
 export function decodeBytes(buf: ArrayBuffer): string {
   const b = new Uint8Array(buf);
   if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf).replace(/^﻿/, '');
   if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(buf).replace(/^﻿/, '');
+  const wide = bomlessUtf16(b);
+  if (wide) return new TextDecoder(wide).decode(buf);
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^﻿/, '');
   } catch {

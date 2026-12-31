@@ -138,7 +138,8 @@ export async function filesToDrafts(files: File[], onProject?: (text: string) =>
         onProject(text);
         continue;
       }
-      drafts.push(await buildDraftAsync(f.name, text, (p) => setProgress({ label: f.name, pct: p })));
+      const draft = await buildDraftAsync(f.name, text, (p) => setProgress({ label: f.name, pct: p }));
+      drafts.push(draft.csv ? { ...draft, csv: { ...draft.csv, bytes: buf } } : draft);
     } catch (e) {
       const code = e instanceof ImportError ? e.code : null;
       toast('error', tr('import.fail', { file: f.name, reason: code ? tr(`import.err.${code}`) : `${tr('import.err.other')} (${e instanceof Error ? e.message : String(e)})` }), 9000);

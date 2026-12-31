@@ -1134,3 +1134,14 @@ t('light copy: a second smaller file with the chosen pages; the data is complete
     fs.rmSync(path.dirname(copy), { recursive: true, force: true });
   }
 });
+
+t('import: choosing another text encoding re-reads the file', async (page) => {
+  await openApp(page);
+  await page.locator('input[type="file"][accept*=".csv"]').first().setInputFiles({ name: 'cafe.csv', mimeType: 'text/csv', buffer: Buffer.from('name,city\nSe\u00f1or,\u00c4rger\n', 'latin1') });
+  const preview = page.locator('.preview-scroll');
+  await preview.waitFor();
+  assert.doesNotMatch(await preview.innerText(), /Señor/);
+  await page.locator('[data-testid="imp-enc"]').selectOption('windows-1252');
+  await page.waitForFunction(() => document.querySelector('.preview-scroll')?.textContent?.includes('Ärger'));
+  assert.equal(await page.locator('[data-testid="imp-enc"]').inputValue(), 'windows-1252');
+});
