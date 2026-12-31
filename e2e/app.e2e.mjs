@@ -1136,7 +1136,7 @@ t('light copy: a second smaller file with the chosen pages; the data is complete
 });
 
 t('import: choosing another text encoding re-reads the file', async (page) => {
-  await openApp(page);
+  await openApp(page, app.url);
   await page.locator('input[type="file"][accept*=".csv"]').first().setInputFiles({ name: 'cafe.csv', mimeType: 'text/csv', buffer: Buffer.from('name,city\nSe\u00f1or,\u00c4rger\n', 'latin1') });
   const preview = page.locator('.preview-scroll');
   await preview.waitFor();
