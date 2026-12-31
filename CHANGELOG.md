@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Phones: the panel handles and the save marker no longer look oversized or cover the row checkboxes.
+
 ## 0.13.0
 - Data analysis assistant updated to version 1.29 (also the statistics behind the Analysis page).
 - Import: choose the text encoding of a CSV or text file when the preview shows strange characters; UTF-16 files without a byte-order mark are now read.

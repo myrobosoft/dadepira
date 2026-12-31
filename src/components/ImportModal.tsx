@@ -93,7 +93,7 @@ export function ImportModal() {
     setProgress(null);
     if (out.length) addTables(out);
     clearImports();
-    if (out.length || !appended) toast('success', t('import.done', { n: out.length }));
+    if (out.length || !appended) toast('success', t('import.done', { n: fmt(out.length) }));
   };
 
   const rowsShown = d.raw.slice(0, 8);

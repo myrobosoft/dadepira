@@ -2923,7 +2923,11 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
   .sx-handle::after { content: ''; position: absolute; inset: -16px; }
   .sx-ch .sx-rs { width: 22px; inset-inline-end: -11px; }
   .sx-rh .sx-rs.row { height: 22px; bottom: -11px; }
-  .btn.sm, .btn.icon-only, .sort, select.chip, .panel-toggle, .theme-tile, .file-square, .about-link { min-height: 34px; min-width: 34px; }
+  .btn.sm, .btn.icon-only, .sort, select.chip, .theme-tile, .about-link { min-height: 34px; min-width: 34px; }
+  /* these two keep their small look; only the area that takes a tap is bigger */
+  .file-square { position: relative; }
+  .file-square::after { content: ''; position: absolute; inset: -11px; }
+  .panel-toggle::after { content: ''; position: absolute; inset: -5px -6px; }
   .btn.sm { padding-inline: 12px; }
   .about-link { display: inline-flex; align-items: center; }
   input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
@@ -2931,6 +2935,10 @@ td.rownum .rowck, th.rownum input { margin-inline-end: 4px; vertical-align: midd
   td:has(> .rowck), th:has(> .rowck) { min-width: 40px; }
   .nav-item { min-height: 40px; }
   .tab, .import-tab { min-height: 34px; }
+}
+/* narrow screens: the menu handle stays inside the menu, so it does not sit on the row checkboxes */
+@media (max-width: 600px) {
+  .app:not(.c-nav) .panel-toggle[data-testid='panel-toggle-nav'] { margin-inline-start: -12px; width: 12px; }
 }
 
 .rc-steps { margin: 4px 0; padding-inline-start: 20px; font-size: 12.5px; }

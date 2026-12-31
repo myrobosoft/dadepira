@@ -4,7 +4,7 @@ import type { View } from '../store/store';
 
 export const LIGHT_GROUPS = [
   { id: 'sheets', views: ['sheets'], en: 'Sheets (like Excel)', fa: 'برگه‌ها (مانند اکسل)' },
-  { id: 'data', views: ['data', 'relations', 'query', 'forms', 'apps'], en: 'Tables, queries, forms and apps (like Access)', fa: 'جدول، پرسمان، فرم و اپ (مانند اکسس)' },
+  { id: 'data', views: ['data', 'relations', 'query', 'forms', 'apps'], en: 'Tables, queries, forms and apps (like Access)', fa: 'جدول، کوئری، فرم و اپ (مانند اکسس)' },
   { id: 'dashboard', views: ['dashboard'], en: 'Dashboards', fa: 'داشبورد' },
   { id: 'present', views: ['present'], en: 'Presentations', fa: 'ارائه' },
   { id: 'report', views: ['report'], en: 'Reports and documents (needs the editor)', fa: 'گزارش و سند (ویرایشگر لازم دارد)' },
